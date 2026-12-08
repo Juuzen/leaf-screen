@@ -13,6 +13,7 @@ export const demoBattle: BattleState = {
   intro: null,
   effects: [],
   transition: null,
+  battleAbilities: {},
   backgroundAssetId: null,
   presentation: {
     ...createDefaultPresentation(),

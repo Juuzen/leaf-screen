@@ -87,8 +87,6 @@ export function migratePersistedBattle(persisted: unknown, fromVersion: number):
     data = { ...data, battle: { outcome: null, ...data.battle } }
   }
 
-  // v9 belongs to feat/phase-17-side-hud (abilities remembered during a battle).
-
   if (fromVersion < 10 && data?.battle) {
     // v10: the encounter's own fade. The waiting background is gone: its key is dropped by Zod.
     data = { ...data, battle: { fadeSeconds: null, ...data.battle } }
@@ -107,6 +105,11 @@ export function migratePersistedBattle(persisted: unknown, fromVersion: number):
         presentation: { ...presentation, audio: { ...createDefaultAudio(), ...levels } },
       },
     }
+  }
+
+  if (fromVersion < 12 && data?.battle) {
+    // v12: free actions remembered for the current battle (none in older saves). There is no v9.
+    data = { ...data, battle: { battleAbilities: {}, ...data.battle } }
   }
 
   return data

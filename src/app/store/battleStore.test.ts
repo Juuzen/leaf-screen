@@ -228,5 +228,14 @@ describe('battle store', () => {
       expect(battle.outcome).toBeNull()
       expect(battle.phase).toBe('preparation')
     })
+
+    it('upgrades a v11 save: no remembered free actions, the rest as it was', () => {
+      const { battleAbilities: _none, ...v11 } = { ...createEmptyBattle(), name: 'Agguato' }
+      const storage = memoryStorage({
+        [BATTLE_STORAGE_KEY]: JSON.stringify({ state: { battle: v11 }, version: 11 }),
+      })
+      const { battle } = createBattleStore({ storage }).getState()
+      expect(battle).toEqual({ ...v11, battleAbilities: {} })
+    })
   })
 })

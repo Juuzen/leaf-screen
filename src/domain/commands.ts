@@ -2,6 +2,7 @@ import { ActionSchema, type Action } from './action'
 import type { SceneEffect, Transition } from './ambience'
 import { MAX_VOLUME, SILENT_PLAN, type AudioPlan, type Intro } from './audio'
 import {
+  abilityOwnerKey,
   BattleStateSchema,
   findCombatant,
   PresentationSchema,
@@ -24,7 +25,7 @@ import { domainError, type DomainError } from './errors'
 import type { BattleEvent } from './events'
 import { OutcomeSchema, type Outcome } from './outcome'
 import type { StatusId } from './status'
-import { renamedCopy } from './unit'
+import { AbilitySchema, renamedCopy, type Ability } from './unit'
 
 type EditableFields =
   'name' | 'maxHp' | 'maxMp' | 'hp' | 'mp' | 'spriteAssetId' | 'portraitAssetId' | 'flipSprite'
@@ -93,6 +94,13 @@ export type BattleCommand =
   | { type: 'END_INTRO' }
   /** A choreographed action (attack, spell…) on one or more targets: one undo step. */
   | { type: 'PERFORM_ACTION'; action: Action }
+  /**
+   * Keeps a free action among the combatant's abilities until the encounter ends (shared by
+   * copies of the same sheet). One with the same name, case aside, is replaced in place.
+   */
+  | { type: 'REMEMBER_ABILITY'; id: CombatantId; ability: Ability }
+  /** Drops an ability remembered with REMEMBER_ABILITY. */
+  | { type: 'FORGET_ABILITY'; id: CombatantId; abilityId: string }
   /** The battle is over: its banner goes up and the screen stays as it is. */
   | { type: 'END_BATTLE'; outcome: Outcome }
   /** Takes the banner down and goes on fighting (e.g. an ending chosen by mistake). */
@@ -369,6 +377,7 @@ export function applyCommand(state: BattleState, command: BattleCommand): Comman
         effects: command.effects ?? [],
         transition: command.transition ?? null,
         combatants: [],
+        battleAbilities: {},
         presentation: mergePresentation(state.presentation, {
           revealAllEnemyStats: false,
           enemyPanel: { visible: false },
@@ -500,6 +509,36 @@ export function applyCommand(state: BattleState, command: BattleCommand): Comman
     case 'PERFORM_ACTION':
       return performAction(state, command.action)
 
+    case 'REMEMBER_ABILITY': {
+      const current = findCombatant(state, command.id)
+      if (!current) return notFound(command.id)
+      const parsed = AbilitySchema.safeParse(command.ability)
+      if (!parsed.success) return fail(domainError('INVALID_ABILITY', parsed.error.message))
+      const ability = parsed.data
+      const key = abilityOwnerKey(current)
+      const list = state.battleAbilities[key] ?? []
+      const sameName = (a: Ability) =>
+        a.name.toLocaleLowerCase() === ability.name.toLocaleLowerCase()
+      const next = list.some(sameName)
+        ? list.map((a) => (sameName(a) ? { ...ability, id: a.id } : a))
+        : [...list, ability]
+      // GM-only: the Display gets the new snapshot but has nothing to play.
+      return ok({ ...state, battleAbilities: { ...state.battleAbilities, [key]: next } }, [])
+    }
+
+    case 'FORGET_ABILITY': {
+      const current = findCombatant(state, command.id)
+      if (!current) return notFound(command.id)
+      const key = abilityOwnerKey(current)
+      const list = state.battleAbilities[key] ?? []
+      if (!list.some((a) => a.id === command.abilityId)) return ok(state, [])
+      const battleAbilities = { ...state.battleAbilities }
+      const next = list.filter((a) => a.id !== command.abilityId)
+      if (next.length > 0) battleAbilities[key] = next
+      else delete battleAbilities[key]
+      return ok({ ...state, battleAbilities }, [])
+    }
+
     case 'START_BATTLE':
       // An ended battle goes on with RESUME_BATTLE, not by starting again.
       if (state.phase !== 'preparation') return ok(state, [])
@@ -542,6 +581,7 @@ export function applyCommand(state: BattleState, command: BattleCommand): Comman
           effects: [],
           transition: null,
           combatants: [],
+          battleAbilities: {},
           presentation: mergePresentation(state.presentation, {
             revealAllEnemyStats: false,
             enemyPanel: { visible: false },

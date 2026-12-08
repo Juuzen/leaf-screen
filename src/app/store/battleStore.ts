@@ -17,7 +17,7 @@ import { STORAGE_KEYS } from '@/shared/lib/storageKeys'
 import { migratePersistedBattle } from './migrations'
 
 export const BATTLE_STORAGE_KEY = STORAGE_KEYS.battle
-export const BATTLE_STORAGE_VERSION = 11
+export const BATTLE_STORAGE_VERSION = 12
 
 /** Published after every state change; the sync layer forwards it to the Display. */
 export type BattleChange = { state: BattleState; events: BattleEvent[] }

@@ -10,11 +10,14 @@ export const isFieldHidden = (battle: Pick<BattleState, 'phase'>): boolean =>
  * What the players are allowed to see. During preparation the
  * scene stays on their screen, so no combatant is sent at all (enemies being set up stay secret, not just
  * hidden by CSS); during the intro the field is on their screen, still empty. Once the battle has started (and after it ends, until the encounter does)
- * they see everything. Pure, so the Master can use it for both the sync and its preview.
+ * they see everything except the GM's remembered free actions. Pure, so the Master can use it for both the sync and its preview.
  */
 export function projectForPlayers(battle: BattleState): BattleState {
-  if (!isFieldHidden(battle)) return battle
-  return { ...battle, combatants: [] }
+  // The GM's remembered free actions are none of the players' business.
+  const shown =
+    Object.keys(battle.battleAbilities).length > 0 ? { ...battle, battleAbilities: {} } : battle
+  if (!isFieldHidden(battle)) return shown
+  return { ...shown, combatants: [] }
 }
 
 function subjectOf(event: BattleEvent): CombatantId | null {

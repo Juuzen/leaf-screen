@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useUnit } from '@/app/library/hooks'
 import { useBattleStore } from '@/app/store'
-import type { Ability, Combatant, Unit } from '@/domain'
+import { battleAbilitiesOf, type Ability, type Combatant, type Unit } from '@/domain'
 import { GameTerm, KIND_SYMBOLS, ResourceGauge, StateTag, StatusIcons } from '@/features/display'
 import { Button } from '@/shared/ui/Button'
 import { Toggle } from '@/shared/ui/fields'
@@ -51,41 +51,89 @@ function AbilityMeta({ ability }: { ability: Ability }) {
   )
 }
 
-/** What the selected combatant can do: its sheet's saved abilities, then a free action. */
+function AbilityButton({ ability }: { ability: Ability }) {
+  const openAbility = useActionDraft((s) => s.openAbility)
+  return (
+    <button
+      type="button"
+      onClick={() => openAbility(ability)}
+      className="card group flex w-full min-w-0 items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-panel hover:ring-focus/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+    >
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="truncate font-display text-base font-semibold text-ink-strong">
+          {ability.name}
+        </span>
+        <AbilityMeta ability={ability} />
+      </span>
+      <ChevronRight
+        className="h-4 w-4 shrink-0 text-faint group-hover:text-accent-ink"
+        aria-hidden="true"
+      />
+    </button>
+  )
+}
+
+const sameName = (a: string, b: string) => a.toLocaleLowerCase() === b.toLocaleLowerCase()
+
+/**
+ * What the selected combatant can do: its sheet's saved abilities, the free actions its sheet
+ * used in this battle (kept until the encounter ends), then a new free action.
+ */
 function AbilityList({ actor, unit }: { actor: Combatant; unit: Unit | undefined }) {
   const { t } = useTranslation()
   const openAbility = useActionDraft((s) => s.openAbility)
+  const dispatch = useBattleStore((s) => s.dispatch)
   const abilities = unit?.abilities ?? []
+  const remembered = useBattleStore((s) => battleAbilitiesOf(s.battle, actor))
+  // A free action named like a sheet ability adds nothing: the sheet's one is right above.
+  const battleOnly = remembered.filter((r) => !abilities.some((a) => sameName(a.name, r.name)))
 
   return (
     <div className="flex flex-col gap-2">
       <h3 className="text-xs font-medium tracking-wide text-muted uppercase">
         {t('master.ability.title')}
       </h3>
-      {abilities.length === 0 && actor.unitId !== null && unit !== undefined && (
-        <p className="text-sm text-faint">{t('master.ability.none')}</p>
-      )}
+      {abilities.length === 0 &&
+        battleOnly.length === 0 &&
+        actor.unitId !== null &&
+        unit !== undefined && <p className="text-sm text-faint">{t('master.ability.none')}</p>}
       <ul className="flex flex-col gap-1.5">
         {abilities.map((a) => (
           <li key={a.id}>
-            <button
-              type="button"
-              onClick={() => openAbility(a)}
-              className="card group flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-panel hover:ring-focus/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            >
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="truncate font-display text-base font-semibold text-ink-strong">
-                  {a.name}
-                </span>
-                <AbilityMeta ability={a} />
-              </span>
-              <ChevronRight
-                className="h-4 w-4 shrink-0 text-faint group-hover:text-accent-ink"
-                aria-hidden="true"
-              />
-            </button>
+            <AbilityButton ability={a} />
           </li>
         ))}
+      </ul>
+      {battleOnly.length > 0 && (
+        <section aria-labelledby="battle-abilities" className="flex flex-col gap-1.5">
+          <h4
+            id="battle-abilities"
+            className="pt-2 text-xs font-medium tracking-wide text-muted uppercase"
+          >
+            {t('master.ability.battle')}
+          </h4>
+          <ul className="flex flex-col gap-1.5">
+            {battleOnly.map((a) => (
+              <li key={a.id} className="flex items-stretch gap-1.5">
+                <AbilityButton ability={a} />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() =>
+                    dispatch({ type: 'FORGET_ABILITY', id: actor.id, abilityId: a.id })
+                  }
+                  aria-label={t('master.ability.forget', { name: a.name })}
+                  title={t('master.ability.forgetHint')}
+                  className="h-auto! hover:text-danger-ink"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <ul className="flex flex-col gap-1.5">
         <li>
           <button
             type="button"
