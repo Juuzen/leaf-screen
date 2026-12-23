@@ -6,11 +6,16 @@ import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// Windows: started from `c:\` instead of `C:\`, two entries would each bundle their own React.
+const root = realpathSync.native(process.cwd())
+process.chdir(root)
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
   // Relative base: the build works from any sub-path (e.g. GitHub Pages), from a local static
   // server and from the desktop app's app:// protocol.
   base: './',
+  root,
   resolve: {
     alias: {
       // Real path: a Windows terminal may start in `c:`, while Vite's root is always `C:`. With two
@@ -24,6 +29,10 @@ export default defineConfig(({ mode }) => ({
     cssTarget: ['chrome123', 'firefox120', 'safari17.5'],
     // The licenses of the bundled fonts and libraries, shown in Settings next to public/licenses.
     license: { fileName: 'licenses/libraries.md' },
+    // SPIKE: the phones have a page of their own, without library nor service worker.
+    rolldownOptions: {
+      input: { index: 'index.html', companion: 'companion.html' },
+    },
   },
   plugins: [
     react(),

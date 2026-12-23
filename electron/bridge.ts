@@ -22,7 +22,21 @@ export type UpdateStatus =
   | { state: 'ready'; version: string }
   | { state: 'error'; message: string }
 
+/** SPIKE: what the phones' server tells the Master. */
+export type CompanionEvent =
+  { type: 'open' | 'close'; peerId: string } | { type: 'message'; peerId: string; data: string }
+export type CompanionAddress = { port: number; addresses: string[] }
+
 export type LeafScreenBridge = {
+  /** SPIKE. */
+  companion?: {
+    /** Opens the room to the local network; open already, every phone says HELLO again. */
+    start: (code: string) => Promise<CompanionAddress>
+    stop: () => Promise<void>
+    send: (peerId: string, data: string) => Promise<void>
+    setImage: (id: string, data: Uint8Array, mime: string) => Promise<void>
+    onEvent: (listener: (event: CompanionEvent) => void) => () => void
+  }
   isDesktop: true
   /** Version of the installed app (package.json). */
   getVersion: () => Promise<string>
@@ -62,3 +76,8 @@ export type IpcChannel =
   | 'update:get-status'
   | 'update:install'
   | 'file:save-leaf'
+  | 'companion:start'
+  | 'companion:stop'
+  | 'companion:send'
+  | 'companion:set-image'
+  | 'companion:event'

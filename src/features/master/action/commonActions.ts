@@ -18,6 +18,7 @@ export const hinderAbility = (name: string): Ability => ({
   check: null,
   target: '',
   duration: '',
+  rules: null,
   mpCostHint: null,
   amountHint: null,
 })

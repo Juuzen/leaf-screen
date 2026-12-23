@@ -545,6 +545,7 @@ describe('battle abilities (remembered free actions)', () => {
       check: null,
       target: '',
       duration: '',
+      rules: null,
     })
     expect(abilityFromAction({ ...action, name: '  ' }, 'a2')).toBeNull()
     const spell = abilityFromAction({ ...action, mpCost: 5, targets: [action.targets[1]!] }, 'a3')

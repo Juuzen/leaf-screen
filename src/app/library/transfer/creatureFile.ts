@@ -272,6 +272,7 @@ export function parseCreature(
     check: null,
     target: '',
     duration: '',
+    rules: null,
     ...fields,
   })
 

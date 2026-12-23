@@ -37,6 +37,7 @@ const lyra = createUnit({
       check: null,
       target: '',
       duration: '',
+      rules: null,
       kind: 'damage',
       statuses: ['shaken'],
       mpCostHint: 10,

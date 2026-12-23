@@ -21,6 +21,7 @@ const STYLE: Record<Fx['kind'], string> = {
   crisis: 'text-crisis-ink text-5xl tracking-widest uppercase',
   ko: 'text-ko-glint text-6xl tracking-widest',
   revive: 'text-revive-ink text-5xl tracking-widest uppercase',
+  miss: 'text-scrim-ink text-5xl tracking-widest',
   status: 'text-5xl', // colour: the status badge's (see className below)
 }
 
@@ -40,6 +41,8 @@ function labelOf(fx: Fx, t: TFunction): string | null {
       return t('display.ko')
     case 'revive':
       return `${t('display.revive')}!`
+    case 'miss':
+      return t('display.miss')
     case 'status':
       return fx.status ? `${t(`status.${fx.status}`)}!` : null
   }

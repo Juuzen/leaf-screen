@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { ActionKindSchema, type Action } from './action'
+import { AbilityRulesSchema, CharacterSchema } from './character'
 import { EffectRefSchema } from './effect'
 import { ElementSchema } from './element'
 import { TurnsSchema, type NewCombatant } from './combatant'
@@ -59,6 +60,8 @@ export const AbilitySchema = z.object({
     .default(null),
   target: z.string().max(100).default(''),
   duration: z.string().max(100).default(''),
+  /** SPIKE: what the app works out by itself; null = the GM types the numbers, as always. */
+  rules: AbilityRulesSchema.nullable().default(null),
 })
 export type Ability = z.infer<typeof AbilitySchema>
 
@@ -84,6 +87,7 @@ export function abilityFromAction(action: Action, id: string): Ability | null {
     check: null,
     target: '',
     duration: '',
+    rules: null,
     kind: change?.kind ?? null,
     statuses: [...new Set(action.targets.flatMap((t) => t.addStatuses))],
     mpCostHint: action.mpCost > 0 ? action.mpCost : null,
@@ -115,6 +119,8 @@ export const UnitSchema = z
     abilities: z.array(AbilitySchema),
     /** What the rules know of an enemy; null = PV and PM typed by hand. Older sheets have none. */
     profile: ProfileSchema.nullable().default(null),
+    /** SPIKE: the full sheet of a party member; null for enemies and older sheets. */
+    character: CharacterSchema.nullable().default(null),
     updatedAt: z.number(),
   })
   .refine((u) => u.hp <= u.maxHp, { message: 'hp cannot exceed maxHp', path: ['hp'] })
@@ -142,6 +148,7 @@ export function createUnit(input: NewUnit): Unit {
     notes: '',
     abilities: [],
     profile: null,
+    character: null,
     updatedAt: 0,
     ...input,
   }

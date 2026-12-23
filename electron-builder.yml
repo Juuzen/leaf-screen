@@ -1,7 +1,8 @@
 # Desktop packages: `npm run electron:build:win` / `npm run electron:build:linux`.
 # Releases are published by .github/workflows/release.yml when main gets a new version.
-appId: io.github.juuzen.leafscreen
-productName: Leaf Screen
+# SPIKE: installs beside the real app, not over it.
+appId: io.github.juuzen.leafscreen.spike
+productName: Leaf Screen Spike
 directories:
   output: release
   buildResources: build
@@ -20,9 +21,9 @@ nsis:
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
-  artifactName: Leaf-Screen-Setup-${version}.${ext}
+  artifactName: Leaf-Screen-Spike-Setup-${version}.${ext}
 portable:
-  artifactName: Leaf-Screen-${version}-portable.${ext}
+  artifactName: Leaf-Screen-Spike-${version}-portable.${ext}
 linux:
   target:
     - AppImage

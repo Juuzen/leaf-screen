@@ -92,6 +92,7 @@ describe('library files', () => {
           check: null,
           target: '',
           duration: '',
+          rules: null,
           kind: 'damage',
           statuses: [],
           mpCostHint: null,
@@ -182,6 +183,7 @@ describe('library files', () => {
       check: null,
       target: '',
       duration: '',
+      rules: null,
     })
   })
 })

@@ -335,7 +335,11 @@ function performAction(state: BattleState, input: Action, takesTurn: boolean): C
       : []
   const hits: BattleEvent[][] = []
   const statuses: BattleCommand[] = []
-  for (const { id, change, addStatuses, removeStatuses } of action.targets) {
+  for (const { id, change, addStatuses, removeStatuses, unchanged } of action.targets) {
+    if (unchanged) {
+      hits.push(unchanged === 'missed' ? [{ type: 'MISSED', id }] : [])
+      continue
+    }
     const blow: BattleCommand[] = change
       ? [{ type: KIND_COMMAND[change.kind], id, amount: change.amount }]
       : []

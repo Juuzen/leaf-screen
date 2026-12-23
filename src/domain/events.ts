@@ -14,6 +14,8 @@ export type BattleEvent =
   | { type: 'COMBATANT_REMOVED'; id: CombatantId }
   | { type: 'COMBATANT_MOVED'; id: CombatantId; toIndex: number }
   | { type: 'DAMAGED'; id: CombatantId; amount: number; hp: number }
+  /** An action failed on this target. */
+  | { type: 'MISSED'; id: CombatantId }
   | { type: 'HEALED'; id: CombatantId; amount: number; hp: number }
   | { type: 'HP_SET'; id: CombatantId; hp: number }
   | { type: 'MP_SPENT'; id: CombatantId; amount: number; mp: number }

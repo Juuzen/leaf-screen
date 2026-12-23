@@ -21,17 +21,20 @@ import {
   mimeTypeOf,
   resolveAppFile,
 } from './appProtocol.js'
-import type { DisplayInfo, IpcChannel, UpdateStatus } from './bridge.js'
+import { lanAddresses, startCompanionServer, type CompanionServer } from './companionServer.js'
+import type { CompanionAddress, DisplayInfo, IpcChannel, UpdateStatus } from './bridge.js'
 import { createDesktopSettings } from './desktopSettings.js'
 import { chooseDisplay, displayLabel } from './displayPlacement.js'
 import { isLicenseUrl } from './license.js'
-import { installUpdate, startAutoUpdates } from './updater.js'
+import { installUpdate } from './updater.js'
 
 /** Set by `npm run electron:dev`: pages come from the Vite dev server instead of the build. */
 const DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL
 const RENDERER_DIR = path.join(import.meta.dirname, '../dist')
 const PRELOAD = path.join(import.meta.dirname, 'preload.cjs')
 const BACKGROUND = '#14112b'
+/** SPIKE: the automatic test runs hidden, with the phones' door on the loopback only. */
+const TEST_NAME = app.isPackaged ? undefined : process.env.LEAF_COMPANION_TEST_NAME
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -45,6 +48,9 @@ protocol.registerSchemesAsPrivileged([
     },
   },
 ])
+
+// SPIKE: its own library, never the GM's real one.
+if (!TEST_NAME) app.setPath('userData', path.join(app.getPath('appData'), 'Leaf Screen Spike'))
 
 // One copy at a time: two Masters would fight over the same player screen and library.
 if (!app.requestSingleInstanceLock()) app.quit()
@@ -72,6 +78,7 @@ function webPreferences(extra: Electron.WebPreferences = {}): Electron.WebPrefer
     sandbox: true,
     nodeIntegration: false,
     spellcheck: false,
+    ...(TEST_NAME && { backgroundThrottling: false }),
     ...extra,
   }
 }
@@ -90,6 +97,7 @@ function createMasterWindow(): void {
     webPreferences: webPreferences(),
   })
   masterWindow.once('ready-to-show', () => {
+    if (TEST_NAME) return
     masterWindow?.maximize()
     masterWindow?.show()
   })
@@ -152,8 +160,10 @@ async function openDisplayWindow(): Promise<void> {
       win.setFullScreen(false)
     }
   })
-  await placeDisplayWindow(win)
-  win.once('ready-to-show', () => win.show())
+  if (!TEST_NAME) {
+    await placeDisplayWindow(win)
+    win.once('ready-to-show', () => win.show())
+  }
   await win.loadURL(pageUrl('/display'))
 }
 
@@ -196,7 +206,41 @@ function registerIpc(): void {
   handle('display:close', () => displayWindow?.close())
   handle('update:get-status', () => updateStatus)
   handle('update:install', () => installUpdate())
+  handle('companion:start', startCompanion)
+  handle('companion:stop', stopCompanion)
+  handle('companion:send', (peerId, data) => companion?.server.send(String(peerId), String(data)))
+  handle('companion:set-image', (id, data, mime) => {
+    if (!(data instanceof Uint8Array) || mime !== 'image/webp') throw new Error('Bad image')
+    companion?.server.setImage(String(id), data, mime)
+  })
   handle('file:save-leaf', (name, data) => saveLeafFile(name, data))
+}
+
+// ── Companion (spike) ────────────────────────────────────────────────────────
+
+let companion: { server: CompanionServer; code: string } | null = null
+
+async function startCompanion(code: unknown): Promise<CompanionAddress> {
+  if (typeof code !== 'string' || !/^[A-Z2-9]{10}$/.test(code)) throw new Error('Bad room code')
+  if (companion?.code !== code) {
+    await companion?.server.close()
+    companion = null
+    companion = {
+      code,
+      server: await startCompanionServer({
+        root: RENDERER_DIR,
+        code,
+        onEvent: (event) => masterWindow?.webContents.send('companion:event', event),
+        ...(TEST_NAME && { host: '127.0.0.1', names: [TEST_NAME] }),
+      }),
+    }
+  } else companion.server.dropAll()
+  return { port: companion.server.port, addresses: lanAddresses() }
+}
+
+async function stopCompanion(): Promise<void> {
+  await companion?.server.close()
+  companion = null
 }
 
 /** Saves an exported .leaf file where the GM chooses; false when they cancel. */
@@ -271,7 +315,8 @@ void app.whenReady().then(() => {
   serveApp()
   registerIpc()
   createMasterWindow()
-  startAutoUpdates(reportUpdate)
+  // SPIKE: no updates, or the real app would take its place.
+  reportUpdate(updateStatus)
 
   // A monitor unplugged mid-session: bring the player screen back where it can be seen.
   screen.on('display-removed', () => {

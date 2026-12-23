@@ -74,6 +74,7 @@ describe('Effect Studio', () => {
       check: null,
       target: '',
       duration: '',
+      rules: null,
       kind: 'damage',
       statuses: [],
       mpCostHint: null,

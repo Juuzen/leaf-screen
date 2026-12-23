@@ -5,6 +5,8 @@ import { useBattleShowLink } from '@/app/show/battleLink'
 import { useBattleTimer } from '@/app/show/battleTimer'
 import { useLiveSceneRefresh } from '@/app/show/liveScene'
 import { useTextAutoHide } from '@/app/show/textAutoHide'
+import { ProposalQueue } from '@/spike/companion/ProposalQueue'
+import { useCompanionRoom } from '@/spike/companion/useCompanionRoom'
 
 import { FloatingPreview } from '../preview/FloatingPreview'
 import { InterruptBattleDialog } from '../stage/InterruptBattleDialog'
@@ -26,6 +28,7 @@ export function MasterLayout() {
   // After the link: it reads the intro that the link has just put on air.
   useBattleTimer()
   useTextAutoHide()
+  useCompanionRoom()
   // The Regia has its own on-air monitor; the floating one would cover it.
   const onStage = useMatch('/master/stage') !== null
 
@@ -41,6 +44,7 @@ export function MasterLayout() {
       {/* Above every section: the GM can keep an eye on the player screen while editing sheets. */}
       {!onStage && <FloatingPreview />}
       <InterruptBattleDialog />
+      <ProposalQueue />
     </div>
   )
 }

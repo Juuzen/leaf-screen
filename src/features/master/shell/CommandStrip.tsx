@@ -6,6 +6,7 @@ import { useMatch } from 'react-router'
 import { isDesktop } from '@/app/platform/desktop'
 import { openPlayerScreen } from '@/app/platform/displayWindow'
 import { Button } from '@/shared/ui/Button'
+import { CompanionPanel } from '@/spike/companion/CompanionPanel'
 
 import { ErrorBanner } from '../controls/ErrorBanner'
 import { usePreviewWindow } from '../preview/previewWindowStore'
@@ -91,6 +92,7 @@ export function CommandStrip({ displays }: { displays: number }) {
       <div className="flex min-h-16 flex-wrap items-center gap-x-6 gap-y-2 px-6 py-3">
         <DisplayConnection displays={displays} />
         <DesktopControls />
+        <CompanionPanel />
         <div className="ml-auto flex min-w-0 items-center gap-3">
           <PreviewToggle />
           <ShortcutHelp />

@@ -2,13 +2,27 @@
 // imported as types only, so nothing else ends up in the emitted file.
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 
-import type { LeafScreenBridge, IpcChannel, UpdateStatus } from './bridge'
+import type { CompanionEvent, LeafScreenBridge, IpcChannel, UpdateStatus } from './bridge'
 
 const invoke = <T,>(channel: IpcChannel, ...args: unknown[]): Promise<T> =>
   ipcRenderer.invoke(channel, ...args) as Promise<T>
 
 const bridge: LeafScreenBridge = {
   isDesktop: true,
+  companion: {
+    start: (code) => invoke('companion:start', code),
+    stop: () => invoke('companion:stop'),
+    send: (peerId, data) => invoke('companion:send', peerId, data),
+    setImage: (id, data, mime) => invoke('companion:set-image', id, data, mime),
+    onEvent(listener) {
+      const channel: IpcChannel = 'companion:event'
+      const forward = (_event: IpcRendererEvent, event: CompanionEvent) => listener(event)
+      ipcRenderer.on(channel, forward)
+      return () => {
+        ipcRenderer.removeListener(channel, forward)
+      }
+    },
+  },
   getVersion: () => invoke('app:version'),
   listDisplays: () => invoke('displays:list'),
   getDisplayPreference: () => invoke('displays:get-preference'),

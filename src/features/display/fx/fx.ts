@@ -1,7 +1,8 @@
 import type { BattleEvent, CombatantId, StatusId } from '@/domain'
 
 /** A short-lived visual effect on one combatant (floating text, shake, glow…). */
-export type FxKind = 'damage' | 'heal' | 'mpLoss' | 'mpGain' | 'crisis' | 'ko' | 'revive' | 'status'
+export type FxKind =
+  'damage' | 'heal' | 'mpLoss' | 'mpGain' | 'crisis' | 'ko' | 'revive' | 'status' | 'miss'
 
 export type Fx = {
   /** Unique and increasing: also tells components which hit is the latest. */
@@ -29,6 +30,9 @@ export function eventsToFx(events: readonly BattleEvent[], firstId: number): Fx[
     switch (event.type) {
       case 'DAMAGED':
         add('damage', event.id, event.amount)
+        break
+      case 'MISSED':
+        add('miss', event.id)
         break
       case 'HEALED':
         add('heal', event.id, event.amount)

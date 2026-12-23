@@ -247,6 +247,7 @@ export function newAbilityDraft(id: string, name: string): AbilityDraft {
     check: null,
     target: '',
     duration: '',
+    rules: null,
     mpCostHint: '',
     amountHint: '',
   }

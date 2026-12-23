@@ -22,10 +22,18 @@ export const ActionTargetSchema = z
     addStatuses: uniqueStatuses,
     /** Statuses cleared on impact. */
     removeStatuses: uniqueStatuses,
+    /**
+     * Nothing changes here, on purpose. missed: the action failed, and the players read it.
+     * told: it worked, but what it does is for the GM to tell.
+     */
+    unchanged: z.enum(['missed', 'told']).optional(),
   })
-  .refine((t) => t.change !== null || t.addStatuses.length + t.removeStatuses.length > 0, {
-    message: 'a target needs at least one effect',
-  })
+  .refine(
+    (t) => t.unchanged || t.change !== null || t.addStatuses.length + t.removeStatuses.length > 0,
+    {
+      message: 'a target needs at least one effect',
+    },
+  )
   .refine((t) => !t.addStatuses.some((s) => t.removeStatuses.includes(s)), {
     message: 'a status cannot be both added and removed',
   })
