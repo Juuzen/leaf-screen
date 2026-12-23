@@ -44,7 +44,7 @@ export function LayoutSection({
           </ScaledStage>
         </div>
       </button>
-      <div className="flex min-w-56 flex-1 flex-col gap-3">
+      <div className="flex min-w-[min(14rem,100%)] flex-1 flex-col gap-3">
         <p className="max-w-prose text-sm text-slate-300">{t('scenes.layout.hint')}</p>
         <p className="text-sm text-slate-400 tabular-nums">
           {sprites === 0
@@ -54,7 +54,7 @@ export function LayoutSection({
               : t('scenes.layout.customized', { count: customized })}
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="primary" onClick={onOpen}>
+          <Button onClick={onOpen}>
             <MonitorPlay className="h-4 w-4" aria-hidden="true" />
             {t('scenes.layout.open')}
           </Button>

@@ -6,9 +6,10 @@ import { desktopBridge } from '@/app/platform/desktop'
 import type { HeadingLook } from '@/domain'
 
 import { LibraryBlock } from '../assets/LibraryPage'
-import { HeadingStyleFields, PlaceGrid } from '../scenes/heading/HeadingFields'
 import { FADE_CHOICES, PICTURE_FADE_CHOICES } from '../scenes/secondsChoices'
 import { SecondsSelect } from '../scenes/SecondsSelect'
+import { PlaceGrid } from '../scenes/texts/PlaceGrid'
+import { StyleBar } from '../scenes/texts/StyleBar'
 import { TransitionSelect } from '../scenes/TransitionSelect'
 import { MonitorPicker } from '../shell/DesktopControls'
 import { TransferBlock } from '../transfer/TransferBlock'
@@ -36,6 +37,7 @@ function SceneDefaults({ part }: { part: 'picture' | 'music' }) {
       <div className="flex flex-wrap gap-x-8 gap-y-4">
         {field('fadeSeconds', t('settings.transition'), t('sceneEditor.cut'), PICTURE_FADE_CHOICES)}
         <TransitionSelect
+          className="w-64"
           label={t('ambience.transition')}
           value={defaults.transition ?? 'none'}
           onChange={(choice) =>
@@ -65,7 +67,7 @@ function HeadingDefaults() {
     void library.saveShowDefaults({ ...defaults, heading: { ...heading, ...changes } })
   return (
     <div className="flex flex-col gap-5">
-      <HeadingStyleFields value={heading} onChange={set} />
+      <StyleBar value={heading} onChange={set} />
       <div className="flex flex-wrap items-start gap-x-8 gap-y-5">
         <PlaceGrid value={heading.place} onChange={(place) => set({ place })} />
         <SecondsSelect

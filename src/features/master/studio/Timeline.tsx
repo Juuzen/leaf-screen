@@ -141,7 +141,7 @@ export function Timeline({ effect, plan, clock, selectedId, onSelect, onChange }
               {marks.map((ms) => (
                 <span
                   key={ms}
-                  className="absolute bottom-0 border-l border-slate-600 pl-1 text-[11px] leading-4 text-slate-400 tabular-nums"
+                  className="absolute bottom-0 border-l border-slate-600 pl-1 text-xs leading-4 text-slate-400 tabular-nums"
                   style={{ left: ms * pxPerMs }}
                 >
                   {read(ms)}
@@ -258,7 +258,7 @@ export function Timeline({ effect, plan, clock, selectedId, onSelect, onChange }
                 setImpact(effect.impactMs + by)
               }}
             >
-              <span className="absolute top-0 left-1/2 -translate-x-1/2 rounded bg-amber-300 px-1.5 text-[11px] leading-4 font-semibold text-slate-950 group-focus-visible:ring-2 group-focus-visible:ring-white">
+              <span className="absolute top-0 left-1/2 -translate-x-1/2 rounded bg-amber-300 px-1.5 text-xs leading-4 font-semibold text-slate-950 group-focus-visible:ring-2 group-focus-visible:ring-white">
                 {t('studio.timeline.impact')}
               </span>
               <span className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-amber-300" />

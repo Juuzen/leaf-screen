@@ -16,6 +16,7 @@ import { Button } from '@/shared/ui/Button'
 
 import { PreviewButton } from '../assets/AssetPicker'
 import { FADE_CHOICES } from '../scenes/secondsChoices'
+import { EditorSection, EmptyNote } from '../scenes/EditorSection'
 import { SecondsSelect } from '../scenes/SecondsSelect'
 import { AddAsset } from '../assets/AddAsset'
 import { LoopFields, PausesFields, VolumeSlider } from './TrackFields'
@@ -55,7 +56,7 @@ function TrackRow<L extends MusicLink | AmbientLink>({
       aria-label={name}
       className="flex flex-col gap-3 rounded-lg bg-slate-900/60 p-2.5 ring-1 ring-slate-800"
     >
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         {star && (
           <Button
             variant="ghost"
@@ -73,7 +74,7 @@ function TrackRow<L extends MusicLink | AmbientLink>({
         )}
         {asset && <PreviewButton asset={asset} />}
         <span
-          className={`min-w-0 flex-1 truncate text-sm ${asset ? 'text-slate-100' : 'text-slate-400'}`}
+          className={`min-w-24 flex-1 truncate text-sm ${asset ? 'text-slate-100' : 'text-slate-400'}`}
         >
           {name}
         </span>
@@ -148,8 +149,6 @@ type Props = {
   onChange: (audio: SceneAudio) => void
 }
 
-const LIST_TITLE = 'text-xs font-medium tracking-wide text-slate-400 uppercase'
-
 /** The sound of a scene or an encounter: the music to pick from, and the ambient sounds. */
 export function AudioSection({ audio, defaultFade, onChange }: Props) {
   const { t } = useTranslation()
@@ -161,11 +160,29 @@ export function AudioSection({ audio, defaultFade, onChange }: Props) {
     links.map((l) => (l.id === next.id ? next : l))
 
   return (
-    <div className="flex flex-col gap-6">
-      <section aria-label={t('audio.music')} className="flex flex-col gap-2">
-        <h4 className={LIST_TITLE}>{t('audio.music')}</h4>
-        <p className="max-w-prose text-sm text-slate-400">{t('audio.musicHint')}</p>
-        {audio.music.length > 0 && (
+    <div className="grid items-start gap-8 @4xl:grid-cols-2">
+      <EditorSection
+        title={t('audio.music')}
+        hint={t('audio.musicHint')}
+        action={
+          <AddAsset
+            role="music"
+            use="music"
+            label={t('audio.addMusic')}
+            onAdd={(assetId) => {
+              const id = crypto.randomUUID()
+              // The first one starts by itself: that is what a scene with one track wants.
+              set({
+                music: [...audio.music, { id, assetId, settings: {} }],
+                defaultMusicId: audio.music.length === 0 ? id : audio.defaultMusicId,
+              })
+            }}
+          />
+        }
+      >
+        {audio.music.length === 0 ? (
+          <EmptyNote>{t('audio.emptyMusic')}</EmptyNote>
+        ) : (
           <ul className="flex flex-col gap-2">
             {audio.music.map((link) => {
               const on = link.id === audio.defaultMusicId
@@ -188,41 +205,12 @@ export function AudioSection({ audio, defaultFade, onChange }: Props) {
             })}
           </ul>
         )}
-        <div>
-          <AddAsset
-            role="music"
-            use="music"
-            label={t('audio.addMusic')}
-            onAdd={(assetId) => {
-              const id = crypto.randomUUID()
-              // The first one starts by itself: that is what a scene with one track wants.
-              set({
-                music: [...audio.music, { id, assetId, settings: {} }],
-                defaultMusicId: audio.music.length === 0 ? id : audio.defaultMusicId,
-              })
-            }}
-          />
-        </div>
-      </section>
+      </EditorSection>
 
-      <section aria-label={t('audio.ambient')} className="flex flex-col gap-2">
-        <h4 className={LIST_TITLE}>{t('audio.ambient')}</h4>
-        <p className="max-w-prose text-sm text-slate-400">{t('audio.ambientHint')}</p>
-        {audio.ambient.length > 0 && (
-          <ul className="flex flex-col gap-2">
-            {audio.ambient.map((link) => (
-              <TrackRow
-                key={link.id}
-                link={link}
-                asset={byId.get(link.assetId)}
-                defaultFade={defaultFade}
-                onChange={(next) => set({ ambient: replace(audio.ambient, next) })}
-                onRemove={() => set({ ambient: audio.ambient.filter((l) => l.id !== link.id) })}
-              />
-            ))}
-          </ul>
-        )}
-        <div>
+      <EditorSection
+        title={t('audio.ambient')}
+        hint={t('audio.ambientHint')}
+        action={
           <AddAsset
             role="music"
             use="ambient"
@@ -237,8 +225,25 @@ export function AudioSection({ audio, defaultFade, onChange }: Props) {
               })
             }
           />
-        </div>
-      </section>
+        }
+      >
+        {audio.ambient.length === 0 ? (
+          <EmptyNote>{t('audio.emptyAmbient')}</EmptyNote>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {audio.ambient.map((link) => (
+              <TrackRow
+                key={link.id}
+                link={link}
+                asset={byId.get(link.assetId)}
+                defaultFade={defaultFade}
+                onChange={(next) => set({ ambient: replace(audio.ambient, next) })}
+                onRemove={() => set({ ambient: audio.ambient.filter((l) => l.id !== link.id) })}
+              />
+            ))}
+          </ul>
+        )}
+      </EditorSection>
     </div>
   )
 }

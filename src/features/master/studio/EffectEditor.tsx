@@ -379,7 +379,7 @@ function Transport({ clock, totalMs }: { clock: StudioClock; totalMs: number }):
       >
         <SkipBack className="h-4 w-4" aria-hidden="true" />
       </Button>
-      <Button variant="primary" className="w-32" onClick={toggle}>
+      <Button className="w-32" onClick={toggle}>
         {playing ? (
           <Pause className="h-4 w-4" aria-hidden="true" />
         ) : (

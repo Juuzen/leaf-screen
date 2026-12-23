@@ -9,8 +9,10 @@ import {
   MAX_TEXT_SIZE,
   MIN_TEXT_AUTO_HIDE_SECONDS,
   MIN_TEXT_SIZE,
+  TEXT_ALIGNS,
   TEXT_ANCHORS,
   type TextAnchor,
+  type TextStyle,
 } from './text'
 
 /** Where the heading's visibility sits among the texts' (see ShowState.textVisibility). */
@@ -64,6 +66,8 @@ const words = {
   /** Seconds between the start of the scene and the heading. Not used when manual. */
   delaySeconds: z.number().min(0).max(MAX_HEADING_DELAY_SECONDS),
   stay: z.enum(HEADING_STAYS),
+  /** null = towards the side of the screen it sits on. Older headings have none. */
+  align: z.enum(TEXT_ALIGNS).nullable().default(null),
   /** How long a timed heading stays, once it has fully appeared. */
   staySeconds: z.number().min(MIN_TEXT_AUTO_HIDE_SECONDS).max(MAX_TEXT_AUTO_HIDE_SECONDS),
 }
@@ -85,6 +89,7 @@ export const EMPTY_HEADING: Heading = {
   delaySeconds: 0,
   stay: 'timed',
   staySeconds: 5,
+  align: null,
   place: null,
   fontId: null,
   sizePx: null,
@@ -108,6 +113,19 @@ export function resolveHeading(heading: Heading, defaults: HeadingLook): LiveHea
     fadeSeconds: heading.fadeSeconds ?? defaults.fadeSeconds,
     delaySeconds: heading.stay === 'manual' ? 0 : heading.delaySeconds,
   }
+}
+
+/** How title and subtitle line up, chosen or following the place. */
+export function headingAlign({
+  align,
+  place,
+}: Pick<LiveHeading, 'align' | 'place'>): TextStyle['align'] {
+  if (align) return align
+  return place.anchor.endsWith('left')
+    ? 'left'
+    : place.anchor.endsWith('right')
+      ? 'right'
+      : 'center'
 }
 
 /** The stage point the heading's anchor sits on. */

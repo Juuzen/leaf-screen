@@ -1,5 +1,6 @@
 {
   "app": {
+    "info": "Informazioni: {{label}}",
     "title": "Fable Screen"
   },
   "master": {
@@ -94,7 +95,7 @@
       "resumeHint": "Toglie il banner e si torna a combattere.",
       "endScene": "Termina scena",
       "endSceneConfirm": "Conferma: termina la scena",
-      "endSceneHint": "Tutti escono dal campo; PV e PM del party tornano sulle schede. I giocatori vedono la schermata di attesa.",
+      "endSceneHint": "Tutti escono dal campo; PV e PM del party tornano sulle schede. I giocatori tornano alla scena che era in onda.",
       "suggest": {
         "victory": "Vittoria",
         "defeat": "Sconfitta"
@@ -251,12 +252,13 @@
     },
     "videoLibrary": {
       "title": "Immagini e video",
-      "intro": "Sfondi, effetti e immagini delle schede. Tutto resta in questo browser e funziona offline.",
+      "intro": "Tutte le immagini e i video che hai caricato, divisi per uso. Puoi rinominarli: il nome è quello che ritrovi quando li scegli. Tutto resta in questo browser e funziona offline.",
       "backgrounds": "Sfondi",
-      "backgroundsHint": "Per le scene e gli incontri. Immagini o video in loop (senza audio).",
-      "effectVideos": "Video degli effetti",
+      "backgroundsHint": "L'immagine di una scena o il campo di un incontro: un'immagine, una GIF o un video in loop. Si scelgono modificando la scena o l'incontro.",
+      "effectVideos": "Effetti delle abilità",
+      "effectVideosHint": "Si vedono una volta sola, durante un'azione in battaglia: un fendente, un'esplosione. Si usano nella pagina Effetti, per comporre l'animazione da dare alle abilità. Meglio .webm con trasparenza.",
       "art": "Immagini delle schede",
-      "artHint": "Sprite e ritratti caricati dalle schede di Party e Nemici."
+      "artHint": "Sprite e ritratti dei personaggi, di solito caricati dalle schede di Party e Nemici. Meglio PNG con sfondo trasparente."
     },
     "audioLibrary": {
       "title": "Audio",
@@ -442,6 +444,7 @@
       "hint": "Chi del gruppo entra in campo con questa scena."
     },
     "enemies": {
+      "hint": "Chi affrontano, e in quante copie.",
       "none": "Nessun nemico in questa scena.",
       "add": "Aggiungi nemico",
       "choose": "Scegli dal bestiario…",
@@ -453,7 +456,7 @@
       "missing": "Scheda eliminata"
     },
     "ambience": {
-      "background": "Sfondo"
+      "backgroundHint": "A tutto schermo dietro la battaglia. Video e GIF girano in loop, senza suono."
     },
     "layout": {
       "title": "Anteprima live",
@@ -541,7 +544,7 @@
     },
     "deleteAction": "Elimina scena",
     "copyName": "{{name}} (copia)",
-    "duplicate": "Duplica"
+    "duplicate": "Duplica scena"
   },
   "deploy": {
     "title": "Schiera",
@@ -591,6 +594,7 @@
     "emptyShelf": "Ancora nessun file qui: caricane uno, o trascinalo in questo riquadro.",
     "noMatch": "Nessun file corrisponde alla ricerca.",
     "drop": "Rilascia per caricare",
+    "dropHere": "Trascina qui un file, oppure:",
     "uploading": "Caricamento…",
     "accepts": {
       "art": "immagini (PNG, GIF, WebP…)",
@@ -709,6 +713,22 @@
     }
   },
   "sceneEditor": {
+    "tabs": {
+      "label": "Parti della scena",
+      "labelBattle": "Parti dell'incontro",
+      "picture": "Immagine",
+      "effects": "Effetti",
+      "heading": "Titolo",
+      "texts": "Testi",
+      "audio": "Audio",
+      "fighters": "Combattenti",
+      "layout": "Disposizione"
+    },
+    "background": "Immagine di sfondo",
+    "entrance": "Entrata in scena",
+    "preview": "Anteprima",
+    "closePreview": "Chiudi",
+    "previewHint": "Trascina il titolo e i testi per spostarli.",
     "back": "Torna alla Regia",
     "titleNarrative": "Scena",
     "titleBattle": "Incontro",
@@ -717,7 +737,7 @@
     "name": "Nome della scena",
     "namePlaceholder": "Es. Il molo all'alba",
     "picture": "Immagine o video",
-    "pictureHint": "A tutto schermo per i giocatori. Video e GIF girano in loop; i video sono muti, a meno di accendere il loro suono qui sotto, in Musica.",
+    "pictureHint": "A tutto schermo per i giocatori. Video e GIF girano in loop; i video sono muti, a meno di accendere il loro suono qui sotto.",
     "transition": "Dissolvenza in entrata",
     "cut": "Cambio netto",
     "seconds": "{{seconds}} s",
@@ -746,9 +766,22 @@
       "uploaded": "Caricati",
       "missing": "Font non più nella libreria"
     },
+    "timing": {
+      "appears": "Compare",
+      "appearsInfo": "Da solo, quando la scena va in onda; oppure resta nascosto finché non lo mostri tu dalla Regia (tasto {{keys}}).",
+      "withScene": "Con la scena",
+      "byHand": "Quando decido io",
+      "hides": "Sparisce",
+      "hidesInfo": "Il tempo che i giocatori hanno per leggerlo, contato da quando è comparso. Con «Mai» resta finché non lo nascondi tu o cambi scena.",
+      "never": "Mai",
+      "after": "Dopo {{seconds}} s"
+    },
     "style": {
+      "title": "Stile",
+      "reset": "Torna allo stile delle Impostazioni",
+      "alignInfo": "Come si allineano tra loro le righe del testo, ovunque sia sullo schermo. Con una riga sola non cambia nulla.",
       "font": "Font",
-      "size": "Grandezza",
+      "size": "Grandezza (px)",
       "px": "{{px}} px",
       "color": "Colore",
       "align": "Allineamento",
@@ -782,22 +815,16 @@
       "title": "Testi",
       "add": "Aggiungi testo",
       "newText": "Nuovo testo",
-      "hint": "Nomi di luoghi, date, una frase della storia. Trascinali sullo schermo qui accanto: si allineano al centro, ai terzi e ai margini (Alt per posizionarli liberamente). In Regia li mostri e nascondi con i tasti 1–9, nell’ordine di questo elenco.",
+      "hint": "Nomi di luoghi, date, una frase della storia. Trascinali sull'anteprima: si allineano al centro, ai terzi e ai margini (Alt per posizionarli liberamente). In Regia li mostri e nascondi con i tasti 1–9, nell’ordine di questo elenco.",
       "full": "Hai raggiunto il massimo di {{count}} testi per scena.",
       "list": "Testi della scena",
-      "pick": "Scegli un testo per modificarlo.",
+      "empty": "Nessun testo: aggiungine uno.",
       "startsHidden": "nascosto",
       "handle": "Testo {{number}}: {{text}}. Frecce per spostarlo, Maiusc per passi più lunghi.",
-      "inspector": "Testo {{number}}",
       "text": "Testo",
       "placeholder": "Es. Il porto di Lunaria",
       "manageFonts": "Carica un font",
-      "autoShow": "Compare con la scena",
-      "autoShowHint": "Visibile appena la scena va in onda; altrimenti lo mostri tu dalla Regia.",
-      "autoHide": "Si nasconde",
-      "autoHideNever": "Mai: lo nascondi tu",
-      "autoHideAfter": "Dopo {{seconds}} s",
-      "delete": "Elimina testo"
+      "delete": "Elimina testo {{number}}"
     }
   },
   "fonts": {
@@ -877,7 +904,8 @@
     "recall": "Richiama incontro",
     "recallHint": "Richiama un incontro (tasto I)",
     "back": "Torna agli incontri",
-    "delete": "Elimina incontro"
+    "delete": "Elimina incontro",
+    "duplicate": "Duplica incontro"
   },
   "heading": {
     "title": "Titolo e sottotitolo",
@@ -889,8 +917,8 @@
     "live": "Titolo e sottotitolo (0)",
     "place": "Posizione",
     "free": "Posizione libera",
-    "freeHint": "Oppure trascina il blocco sull'anteprima.",
-    "defaultPlace": "Predefinita",
+    "freeHint": "Oppure trascinalo sull'anteprima.",
+    "defaultPlace": "Torna alla posizione delle Impostazioni",
     "anchors": {
       "top-left": "In alto a sinistra",
       "top": "In alto al centro",
@@ -902,19 +930,13 @@
       "bottom": "In basso al centro",
       "bottom-right": "In basso a destra"
     },
-    "ownStyle": "Stile proprio",
-    "ownStyleHint": "Font, grandezza e colore solo per questa scena, invece di quelli delle Impostazioni.",
+    "alignInfo": "Come si allineano tra loro titolo e sottotitolo, ovunque sia il blocco. Con una riga sola non cambia nulla.",
     "fade": "Dissolvenza",
+    "fadeInfo": "Quanto ci mette a comparire e a svanire gradualmente. Con «Nessuna» appare e sparisce di colpo.",
     "noFade": "Nessuna",
-    "delay": "Compare",
-    "delayNone": "Con la scena",
-    "stay": "Permanenza",
-    "stays": {
-      "timed": "Va via da solo",
-      "fixed": "Resta per tutta la scena",
-      "manual": "Lo mostro e nascondo io"
-    },
-    "staySeconds": "Resta visibile",
+    "delay": "Ritardo",
+    "delayInfo": "Quanto aspettare, dopo che la scena va in onda, prima di mostrare il titolo. Utile per far vedere prima l'immagine.",
+    "delayNone": "Nessuno",
     "handle": "Titolo: {{text}}. Frecce per spostarlo, Maiusc per passi più lunghi.",
     "settings": "Titoli delle scene",
     "settingsHint": "Valgono per ogni scena che non ne indica di propri."
@@ -929,11 +951,15 @@
     "rotation": "Rotazione",
     "flipX": "Ribalta in orizzontale",
     "flipY": "Ribalta in verticale",
+    "center": "Centra",
+    "fit": "Adatta allo schermo",
+    "grid": "Griglia",
+    "keepCovered": "Copri sempre lo schermo",
+    "keepCoveredHint": "Niente bordi neri: l'immagine si sposta, e se serve si ingrandisce, per non lasciare zone scoperte",
     "reset": "Ripristina",
     "custom": "Inquadratura modificata."
   },
   "audio": {
-    "title": "Audio",
     "music": "Musica",
     "musicHint": "Ne suona una alla volta. Quella con la stella parte da sola; le altre le scegli dal vivo, dal mixer.",
     "ambient": "Suoni ambientali",
@@ -979,7 +1005,10 @@
     "tagsPlaceholder": "Es. porto, notte, tensione",
     "ambientShelf": "Suoni ambientali",
     "ambientShelfHint": "Sottofondi delle scene, anche più d'uno insieme. Una traccia può stare sia qui sia nella musica: lo scegli nelle sue impostazioni.",
+    "introTitle": "Intro",
     "intro": "Traccia di intro",
+    "emptyMusic": "Nessuna musica: la scena parte in silenzio.",
+    "emptyAmbient": "Nessun suono ambientale.",
     "introHint": "Suona una volta, per intero, prima della musica. Finché suona si vedono solo lo sfondo e gli effetti: i combattenti entrano quando finisce.",
     "introNoLength": "Di questo file non si conosce la durata: l'incontro partirà senza intro. Prova a ricaricarlo.",
     "introVolume": "Volume dell'intro",
@@ -987,15 +1016,45 @@
     "introPlaying": "Intro in corso: {{name}}. La musica qui sotto parte appena finisce."
   },
   "ambience": {
-    "title": "Effetti d'ambiente",
+    "title": "Effetti di scena",
     "hint": "Sopra l'immagine, anche più d'uno insieme. Se la scena dopo ha lo stesso effetto, continua senza interruzioni.",
-    "live": "Effetti d'ambiente, dal vivo",
+    "live": "Effetti di scena, dal vivo",
     "liveHint": "Compaiono e svaniscono in 2 secondi.",
     "on": "Effetti attivi",
+    "available": "Effetti disponibili",
+    "add": "Aggiungi alla scena",
+    "removeSelected": "Togli dalla scena",
+    "removeAll": "Togli tutti",
+    "opacityOf": "Opacità: {{name}}",
+    "pickHint": "Il primo degli effetti attivi è in primo piano, gli altri via via sotto. Ctrl o Maiusc per sceglierne più d'uno, doppio clic per spostarne uno; scegline uno solo per regolarne l'opacità.",
+    "kinds": {
+      "weather": "Meteo",
+      "nature": "Natura",
+      "fire": "Fuoco",
+      "light": "Luce e cielo",
+      "videos": "I tuoi video"
+    },
+    "move": {
+      "top": "Porta in primo piano",
+      "up": "Sposta su",
+      "down": "Sposta giù",
+      "bottom": "Porta in fondo"
+    },
     "remove": "Togli {{name}}",
     "addVideo": "Video WEBM",
+    "newEffect": {
+      "open": "Nuovo Effetto",
+      "title": "Nuovo effetto d'ambiente",
+      "file": "Scegli il video",
+      "fileHint": "Un video che copre tutta la scena in loop, finché è attivo: pioggia, nebbia, scintille. Meglio un .webm con trasparenza. Resta anche nella libreria Immagini e video.",
+      "preview": "Anteprima",
+      "noPreview": "Il browser non riesce a riprodurre questo video: i giocatori non lo vedrebbero.",
+      "name": "Nome dell'effetto",
+      "cancel": "Annulla",
+      "save": "Salva"
+    },
     "shelf": "Effetti d'ambiente",
-    "shelfHint": "Video WEBM con trasparenza da sovrapporre a scene e incontri, in loop.",
+    "shelfHint": "Coprono tutta la scena in loop, finché sono attivi: pioggia, nebbia, scintille. Si attivano in «Effetti di scena», modificando una scena o un incontro. Meglio .webm con trasparenza.",
     "transition": "Ingresso nell'incontro",
     "names": {
       "rain": "Pioggia",

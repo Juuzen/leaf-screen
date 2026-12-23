@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 
 import type { ResolvedAsset } from '@/app/assets/assetResolver'
-import { isDefaultFraming, type Framing } from '@/domain'
+import { isDefaultFraming, type Framing, type PictureSize } from '@/domain'
 
 type Props = {
   asset: ResolvedAsset
@@ -9,6 +9,8 @@ type Props = {
   framing?: Framing
   /** Called once the picture can be shown (image decoded, first video frame ready). */
   onReady?: () => void
+  /** Told the picture's own size once it is known. */
+  onSize?: (size: PictureSize) => void
   /** A video with its sound on (routed by the caller through `videoRef`); muted otherwise. */
   sound?: boolean
   videoRef?: (element: HTMLVideoElement | null) => void
@@ -28,7 +30,14 @@ function framingStyle(f: Framing | undefined): CSSProperties | undefined {
  * A full-stage background: a still image (or animated GIF), or a looping video, silent unless
  * its scene asks for its sound.
  */
-export function BackgroundMedia({ asset, framing, onReady, sound = false, videoRef }: Props) {
+export function BackgroundMedia({
+  asset,
+  framing,
+  onReady,
+  onSize,
+  sound = false,
+  videoRef,
+}: Props) {
   const className = 'absolute inset-0 h-full w-full object-cover'
   const style = framingStyle(framing)
   if (asset.kind === 'video') {
@@ -44,7 +53,10 @@ export function BackgroundMedia({ asset, framing, onReady, sound = false, videoR
         playsInline
         aria-hidden="true"
         data-testid="background-video"
-        onLoadedData={onReady}
+        onLoadedData={(e) => {
+          onSize?.({ width: e.currentTarget.videoWidth, height: e.currentTarget.videoHeight })
+          onReady?.()
+        }}
         onError={onReady}
       />
     )
@@ -55,7 +67,10 @@ export function BackgroundMedia({ asset, framing, onReady, sound = false, videoR
       alt=""
       className={className}
       style={style}
-      onLoad={onReady}
+      onLoad={(e) => {
+        onSize?.({ width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight })
+        onReady?.()
+      }}
       onError={onReady}
     />
   )

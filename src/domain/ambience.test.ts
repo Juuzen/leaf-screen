@@ -47,6 +47,13 @@ describe('ambient effects', () => {
     expect(updateEffects([rain, byHand], [rain], [])).toEqual([byHand])
   })
 
+  it('a new order in the scene reaches the air around what was put on by hand', () => {
+    const byHand: SceneEffect = { effect: 'fx:dust', opacity: 30 }
+    const dim = { ...rain, opacity: 20 } // turned down live
+    expect(updateEffects([dim, byHand, fog], [rain, fog], [fog, rain])).toEqual([fog, byHand, dim])
+    expect(updateEffects([fog, rain], [rain, fog], [rain, fog])).toEqual([fog, rain])
+  })
+
   it('lose a video deleted from the library', () => {
     const video: SceneEffect = { effect: 'asset:smoke', opacity: 50 }
     const cleared = mapSceneAssets(scene([rain, video]), () => null)

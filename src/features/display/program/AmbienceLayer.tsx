@@ -21,9 +21,12 @@ export type AmbienceTiming = { seconds: number; delay: number }
 
 function EffectOnAir({
   effect: { effect, opacity },
+  level,
   timing,
 }: {
   effect: SceneEffect
+  /** Above those with a lower one. */
+  level: number
   timing: AmbienceTiming
 }) {
   const [entered, setEntered] = useState(false)
@@ -33,6 +36,7 @@ function EffectOnAir({
     <motion.div
       data-testid={`effect-${effect}`}
       className="absolute inset-0"
+      style={{ zIndex: level }}
       initial={{ opacity: 0 }}
       animate={{ opacity: opacity / 100 }}
       exit="gone"
@@ -57,7 +61,7 @@ function EffectOnAir({
 
 /**
  * Rain, fog, embers… over the picture. It lives above the crossfade between scenes: an effect
- * that both have goes on without a break.
+ * that both have goes on without a break. The last effect is in front.
  */
 export function AmbienceLayer({
   effects,
@@ -66,11 +70,15 @@ export function AmbienceLayer({
   effects: readonly SceneEffect[]
   timing: AmbienceTiming
 }) {
+  // Always in the same order in the document: a video moved within it would stop.
+  const drawn = effects
+    .map((effect, level) => ({ effect, level }))
+    .toSorted((a, b) => (a.effect.effect < b.effect.effect ? -1 : 1))
   return (
-    <div className="pointer-events-none absolute inset-0" data-testid="ambience">
+    <div className="pointer-events-none absolute inset-0 isolate" data-testid="ambience">
       <AnimatePresence custom={timing} initial={false}>
-        {effects.map((e) => (
-          <EffectOnAir key={e.effect} effect={e} timing={timing} />
+        {drawn.map(({ effect, level }) => (
+          <EffectOnAir key={effect.effect} effect={effect} level={level} timing={timing} />
         ))}
       </AnimatePresence>
     </div>

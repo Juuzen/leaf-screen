@@ -52,7 +52,7 @@ export function SceneActions({ scene, onDeleted }: Props) {
     <div className="flex flex-wrap items-center gap-2">
       <Button variant="ghost" onClick={() => void duplicate()}>
         <Copy className="h-4 w-4" aria-hidden="true" />
-        {t('scenes.duplicate')}
+        {t(isEncounter(scene) ? 'encounters.duplicate' : 'scenes.duplicate')}
       </Button>
       <DeleteSceneButton scene={scene} onDeleted={onDeleted} />
     </div>

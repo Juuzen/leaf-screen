@@ -1,5 +1,6 @@
 {
   "app": {
+    "info": "About: {{label}}",
     "title": "Fable Screen"
   },
   "master": {
@@ -94,7 +95,7 @@
       "resumeHint": "Takes the banner down and goes back to fighting.",
       "endScene": "End scene",
       "endSceneConfirm": "Confirm: end the scene",
-      "endSceneHint": "Everyone leaves the field; party HP and MP go back to their sheets. The players see the waiting screen.",
+      "endSceneHint": "Everyone leaves the field; party HP and MP go back to their sheets. The players go back to the scene that was on air.",
       "suggest": {
         "victory": "Victory",
         "defeat": "Defeat"
@@ -251,12 +252,13 @@
     },
     "videoLibrary": {
       "title": "Images & video",
-      "intro": "Backgrounds, effects and sheet art. Everything stays in this browser and works offline.",
+      "intro": "All the images and videos you uploaded, sorted by use. You can rename them: the name is what you find when you choose them. Everything stays in this browser and works offline.",
       "backgrounds": "Backgrounds",
-      "backgroundsHint": "For scenes and encounters. Images or looping videos (no sound).",
-      "effectVideos": "Effect videos",
+      "backgroundsHint": "The picture of a scene or the field of an encounter: an image, a GIF or a looping video. You choose them when editing the scene or the encounter.",
+      "effectVideos": "Ability effects",
+      "effectVideosHint": "Seen once, during an action in battle: a slash, an explosion. You use them in the Effects page, to compose the animation given to abilities. Best .webm with transparency.",
       "art": "Sheet art",
-      "artHint": "Sprites and portraits uploaded from Party and Enemy sheets."
+      "artHint": "Sprites and portraits of the characters, usually uploaded from Party and Enemy sheets. Best PNG with a transparent background."
     },
     "audioLibrary": {
       "title": "Audio",
@@ -442,6 +444,7 @@
       "hint": "Which group members enter the field with this scene."
     },
     "enemies": {
+      "hint": "Who they face, and how many copies of each.",
       "none": "No enemies in this scene.",
       "add": "Add enemy",
       "choose": "Pick from the bestiary…",
@@ -453,7 +456,7 @@
       "missing": "Deleted sheet"
     },
     "ambience": {
-      "background": "Background"
+      "backgroundHint": "Full screen behind the battle. Videos and GIFs loop, without sound."
     },
     "layout": {
       "title": "Live preview",
@@ -541,7 +544,7 @@
     },
     "deleteAction": "Delete scene",
     "copyName": "{{name}} (copy)",
-    "duplicate": "Duplicate"
+    "duplicate": "Duplicate scene"
   },
   "deploy": {
     "title": "Deploy",
@@ -591,6 +594,7 @@
     "emptyShelf": "No files here yet: upload one, or drop it on this box.",
     "noMatch": "No file matches the search.",
     "drop": "Drop to upload",
+    "dropHere": "Drag a file here, or:",
     "uploading": "Uploading…",
     "accepts": {
       "art": "images (PNG, GIF, WebP…)",
@@ -709,6 +713,22 @@
     }
   },
   "sceneEditor": {
+    "tabs": {
+      "label": "Parts of the scene",
+      "labelBattle": "Parts of the encounter",
+      "picture": "Picture",
+      "effects": "Effects",
+      "heading": "Title",
+      "texts": "Texts",
+      "audio": "Audio",
+      "fighters": "Fighters",
+      "layout": "Layout"
+    },
+    "background": "Background picture",
+    "entrance": "Entrance",
+    "preview": "Preview",
+    "closePreview": "Close",
+    "previewHint": "Drag the title and the texts to move them.",
     "back": "Back to Stage",
     "titleNarrative": "Scene",
     "titleBattle": "Encounter",
@@ -717,7 +737,7 @@
     "name": "Scene name",
     "namePlaceholder": "E.g. The pier at dawn",
     "picture": "Image or video",
-    "pictureHint": "Full screen for the players. Videos and GIFs loop; videos are silent unless you turn their sound on below, under Music.",
+    "pictureHint": "Full screen for the players. Videos and GIFs loop; videos are silent unless you turn their sound on below.",
     "transition": "Crossfade in",
     "cut": "Hard cut",
     "seconds": "{{seconds}} s",
@@ -746,9 +766,22 @@
       "uploaded": "Uploaded",
       "missing": "Font no longer in the library"
     },
+    "timing": {
+      "appears": "Appears",
+      "appearsInfo": "By itself, when the scene goes on air; or it stays hidden until you show it from the Stage (key {{keys}}).",
+      "withScene": "With the scene",
+      "byHand": "When I decide",
+      "hides": "Goes away",
+      "hidesInfo": "The time the players have to read it, counted from when it has appeared. With “Never” it stays until you hide it or change scene.",
+      "never": "Never",
+      "after": "After {{seconds}} s"
+    },
     "style": {
+      "title": "Style",
+      "reset": "Back to the style in Settings",
+      "alignInfo": "How the lines of the text line up with one another, wherever it is on the screen. With a single line nothing changes.",
       "font": "Font",
-      "size": "Size",
+      "size": "Size (px)",
       "px": "{{px}} px",
       "color": "Colour",
       "align": "Alignment",
@@ -782,22 +815,16 @@
       "title": "Texts",
       "add": "Add text",
       "newText": "New text",
-      "hint": "Place names, dates, a line of the story. Drag them on the screen beside: they line up with the centre, the thirds and the margins (Alt places them freely). In the Regia, keys 1–9 show and hide them, in the order of this list.",
+      "hint": "Place names, dates, a line of the story. Drag them on the preview: they line up with the centre, the thirds and the margins (Alt places them freely). In the Regia, keys 1–9 show and hide them, in the order of this list.",
       "full": "You reached the limit of {{count}} texts per scene.",
       "list": "Texts of the scene",
-      "pick": "Pick a text to edit it.",
+      "empty": "No texts: add one.",
       "startsHidden": "hidden",
       "handle": "Text {{number}}: {{text}}. Arrows move it, Shift for longer steps.",
-      "inspector": "Text {{number}}",
       "text": "Text",
       "placeholder": "E.g. The port of Lunaria",
       "manageFonts": "Upload a font",
-      "autoShow": "Appears with the scene",
-      "autoShowHint": "Visible as soon as the scene goes on air; otherwise you show it from the Regia.",
-      "autoHide": "Hides",
-      "autoHideNever": "Never: you hide it",
-      "autoHideAfter": "After {{seconds}} s",
-      "delete": "Delete text"
+      "delete": "Delete text {{number}}"
     }
   },
   "fonts": {
@@ -877,7 +904,8 @@
     "recall": "Recall encounter",
     "recallHint": "Recall an encounter (I key)",
     "back": "Back to encounters",
-    "delete": "Delete encounter"
+    "delete": "Delete encounter",
+    "duplicate": "Duplicate encounter"
   },
   "heading": {
     "title": "Title and subtitle",
@@ -889,8 +917,8 @@
     "live": "Title and subtitle (0)",
     "place": "Position",
     "free": "Placed freely",
-    "freeHint": "Or drag the block on the preview.",
-    "defaultPlace": "Default",
+    "freeHint": "Or drag it on the preview.",
+    "defaultPlace": "Back to the position in Settings",
     "anchors": {
       "top-left": "Top left",
       "top": "Top centre",
@@ -902,19 +930,13 @@
       "bottom": "Bottom centre",
       "bottom-right": "Bottom right"
     },
-    "ownStyle": "Own style",
-    "ownStyleHint": "Font, size and colour just for this scene, instead of the ones in Settings.",
+    "alignInfo": "How title and subtitle line up with each other, wherever the block is. With a single line nothing changes.",
     "fade": "Fade",
+    "fadeInfo": "How long it takes to appear and to vanish gradually. With “None” it comes and goes at once.",
     "noFade": "None",
-    "delay": "Appears",
-    "delayNone": "With the scene",
-    "stay": "Stays",
-    "stays": {
-      "timed": "Goes away by itself",
-      "fixed": "For the whole scene",
-      "manual": "I show and hide it"
-    },
-    "staySeconds": "Stays visible",
+    "delay": "Delay",
+    "delayInfo": "How long to wait, once the scene is on air, before showing the title. Useful to let the picture be seen first.",
+    "delayNone": "None",
     "handle": "Title: {{text}}. Arrows move it, Shift for longer steps.",
     "settings": "Scene titles",
     "settingsHint": "Used by every scene that sets none of its own."
@@ -929,11 +951,15 @@
     "rotation": "Rotation",
     "flipX": "Flip horizontally",
     "flipY": "Flip vertically",
+    "center": "Centre",
+    "fit": "Fit to screen",
+    "grid": "Grid",
+    "keepCovered": "Always cover the screen",
+    "keepCoveredHint": "No black borders: the picture moves, and grows if needed, to leave nothing uncovered",
     "reset": "Reset",
     "custom": "Framing changed."
   },
   "audio": {
-    "title": "Audio",
     "music": "Music",
     "musicHint": "One plays at a time. The starred one starts by itself; pick the others live, from the mixer.",
     "ambient": "Ambient sounds",
@@ -979,7 +1005,10 @@
     "tagsPlaceholder": "E.g. harbour, night, tension",
     "ambientShelf": "Ambient sounds",
     "ambientShelfHint": "Backgrounds of the scenes, several at once. A track can be both here and in the music: choose it in its settings.",
+    "introTitle": "Intro",
     "intro": "Intro track",
+    "emptyMusic": "No music: the scene starts in silence.",
+    "emptyAmbient": "No ambient sounds.",
     "introHint": "Plays once, whole, before the music. Until it ends only the background and the effects show: then the fighters come in.",
     "introNoLength": "The length of this file is unknown: the encounter will start without the intro. Try uploading it again.",
     "introVolume": "Intro volume",
@@ -987,15 +1016,45 @@
     "introPlaying": "Intro playing: {{name}}. The music below starts as soon as it ends."
   },
   "ambience": {
-    "title": "Ambient effects",
+    "title": "Scene effects",
     "hint": "Over the picture, several at once. If the next scene has the same effect, it goes on without a break.",
-    "live": "Ambient effects, live",
+    "live": "Scene effects, live",
     "liveHint": "They come and go over 2 seconds.",
     "on": "Effects on",
+    "available": "Available effects",
+    "add": "Add to the scene",
+    "removeSelected": "Remove from the scene",
+    "removeAll": "Remove all",
+    "opacityOf": "Opacity: {{name}}",
+    "pickHint": "The first effect on is in front, the others further and further behind. Ctrl or Shift to choose several, double click to move one; choose just one to set its opacity.",
+    "kinds": {
+      "weather": "Weather",
+      "nature": "Nature",
+      "fire": "Fire",
+      "light": "Light and sky",
+      "videos": "Your videos"
+    },
+    "move": {
+      "top": "Bring to front",
+      "up": "Move up",
+      "down": "Move down",
+      "bottom": "Send to back"
+    },
     "remove": "Remove {{name}}",
     "addVideo": "WEBM video",
+    "newEffect": {
+      "open": "New Effect",
+      "title": "New ambient effect",
+      "file": "Choose the video",
+      "fileHint": "A video that covers the whole scene, looping, as long as it is on: rain, fog, sparks. Best a .webm with transparency. It also stays in the Images & video library.",
+      "preview": "Preview",
+      "noPreview": "The browser cannot play this video: the players would not see it.",
+      "name": "Name of the effect",
+      "cancel": "Cancel",
+      "save": "Save"
+    },
     "shelf": "Ambient effects",
-    "shelfHint": "WEBM videos with transparency to lay over scenes and encounters, looping.",
+    "shelfHint": "They cover the whole scene, looping, as long as they are on: rain, fog, sparks. You turn them on in “Scene effects”, when editing a scene or an encounter. Best .webm with transparency.",
     "transition": "Entering the encounter",
     "names": {
       "rain": "Rain",

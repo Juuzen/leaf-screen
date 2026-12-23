@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { AssetShelf } from './AssetShelf'
 import { LibraryPage } from './LibraryPage'
 
-/** Backgrounds, the videos of the effects, and the art uploaded from the sheets. */
+/** Backgrounds, the videos of the abilities' effects, ambient effects, and the art uploaded from the sheets. */
 export function VideoLibraryPage() {
   const { t } = useTranslation()
   return (
@@ -13,7 +13,11 @@ export function VideoLibraryPage() {
         title={t('master.videoLibrary.backgrounds')}
         hint={t('master.videoLibrary.backgroundsHint')}
       />
-      <AssetShelf role="effect" title={t('master.videoLibrary.effectVideos')} />
+      <AssetShelf
+        role="effect"
+        title={t('master.videoLibrary.effectVideos')}
+        hint={t('master.videoLibrary.effectVideosHint')}
+      />
       <AssetShelf role="overlay" title={t('ambience.shelf')} hint={t('ambience.shelfHint')} />
       <AssetShelf
         role="art"

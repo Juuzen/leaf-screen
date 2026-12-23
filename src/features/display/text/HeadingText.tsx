@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
 
-import { headingPosition, type LiveHeading } from '@/domain'
+import { headingAlign, headingPosition, type LiveHeading } from '@/domain'
 
 import { OverlayText } from './OverlayText'
 
@@ -9,10 +9,8 @@ type Props = Omit<
   'text' | 'textStyle' | 'position' | 'anchor'
 > & { heading: LiveHeading }
 
-/** Title and subtitle as one block, aligned to the side of the screen it sits on. */
+/** Title and subtitle as one block. */
 export function HeadingText({ heading, ...rest }: Props) {
-  const { anchor } = heading.place
-  const align = anchor.endsWith('left') ? 'left' : anchor.endsWith('right') ? 'right' : 'center'
   const { fontId, sizePx, color } = heading
   return (
     <OverlayText
@@ -25,9 +23,16 @@ export function HeadingText({ heading, ...rest }: Props) {
           )}
         </>
       }
-      textStyle={{ fontId, sizePx, color, align, outline: false, shadow: true }}
+      textStyle={{
+        fontId,
+        sizePx,
+        color,
+        align: headingAlign(heading),
+        outline: false,
+        shadow: true,
+      }}
       position={headingPosition(heading.place)}
-      anchor={anchor}
+      anchor={heading.place.anchor}
     />
   )
 }

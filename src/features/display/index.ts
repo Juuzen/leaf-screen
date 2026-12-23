@@ -18,5 +18,5 @@ export { computeStageScale, STAGE_HEIGHT, STAGE_WIDTH } from './stage/stageScale
 export { BUILTIN_FONTS, builtinFont, type BuiltinFont } from './text/fonts'
 export { HeadingText } from './text/HeadingText'
 export { OverlayText } from './text/OverlayText'
-export { anchorForAlign, anchorFractions, QUICK_TEXT_POSITION } from './text/textBox'
+export { anchorFractions, QUICK_TEXT_POSITION } from './text/textBox'
 export { useFontFamily } from './text/useFontFamily'

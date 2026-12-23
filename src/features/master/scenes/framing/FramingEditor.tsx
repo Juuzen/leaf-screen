@@ -1,21 +1,34 @@
-import { Crop, FlipHorizontal2, FlipVertical2, RotateCcw, X } from 'lucide-react'
+import {
+  Crop,
+  FlipHorizontal2,
+  FlipVertical2,
+  Focus,
+  Grid3x3,
+  Maximize,
+  RotateCcw,
+  X,
+} from 'lucide-react'
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useAssetLoad } from '@/app/assets/assetResolver'
 import {
   clampFraming,
+  coverFraming,
   DEFAULT_FRAMING,
+  fitFraming,
   isDefaultFraming,
   MAX_FRAMING_SCALE,
   MIN_FRAMING_SCALE,
+  minCoverScale,
   zoomAt,
   type Framing,
+  type PictureSize,
   type SceneMedia,
 } from '@/domain'
 import { BackgroundMedia } from '@/features/display'
 import { Button } from '@/shared/ui/Button'
-import { Slider } from '@/shared/ui/fields'
+import { Slider, Toggle } from '@/shared/ui/fields'
 
 import { FitStage } from '../layout/FitStage'
 
@@ -27,6 +40,8 @@ type Props = {
 
 /** The zoom slider works in powers of two, so every step feels the same. */
 const toSlider = (scale: number) => Math.log2(scale)
+/** Side of the reference grid's cells, in stage px: its lines cross in the screen's centre. */
+const GRID_CELL = 60
 const ARROWS: Record<string, [number, number]> = {
   ArrowLeft: [-1, 0],
   ArrowRight: [1, 0],
@@ -38,6 +53,9 @@ const ARROWS: Record<string, [number, number]> = {
 export function FramingEditor({ sceneName, media, onChange }: Props) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
+  // Working aids, not part of the scene: kept while its editor is open.
+  const [grid, setGrid] = useState(false)
+  const [keepCovered, setKeepCovered] = useState(false)
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Button size="sm" onClick={() => setOpen(true)}>
@@ -52,6 +70,10 @@ export function FramingEditor({ sceneName, media, onChange }: Props) {
           sceneName={sceneName}
           media={media}
           onChange={onChange}
+          grid={grid}
+          onGrid={setGrid}
+          keepCovered={keepCovered}
+          onKeepCovered={setKeepCovered}
           onClose={() => setOpen(false)}
         />
       )}
@@ -59,13 +81,39 @@ export function FramingEditor({ sceneName, media, onChange }: Props) {
   )
 }
 
-function FramingDialog({ sceneName, media, onChange, onClose }: Props & { onClose: () => void }) {
+type DialogProps = Props & {
+  grid: boolean
+  onGrid: (on: boolean) => void
+  keepCovered: boolean
+  onKeepCovered: (on: boolean) => void
+  onClose: () => void
+}
+
+function FramingDialog({
+  sceneName,
+  media,
+  onChange,
+  grid,
+  onGrid,
+  keepCovered,
+  onKeepCovered,
+  onClose,
+}: DialogProps) {
   const { t } = useTranslation()
   const dialog = useRef<HTMLDialogElement>(null)
   const asset = useAssetLoad(media.assetId)
   const { framing } = media
-  const set = (changes: Partial<Framing>) => onChange(clampFraming({ ...framing, ...changes }))
-  const flipClass = (on: boolean) => (on ? 'bg-indigo-500/20! ring-indigo-400!' : '')
+  /** null until the picture has loaded. */
+  const [size, setSize] = useState<PictureSize | null>(null)
+  const covering = keepCovered ? size : null
+  const change = (next: Framing) => onChange(covering ? coverFraming(next, covering) : next)
+  const set = (changes: Partial<Framing>) => change(clampFraming({ ...framing, ...changes }))
+  const zoom = (factor: number, point: { x: number; y: number }) => {
+    // Stops at the smallest zoom that covers, or the picture would slide under a still zoom.
+    const min = covering ? minCoverScale(framing.rotation, covering) / framing.scale : 0
+    change(zoomAt(framing, Math.max(factor, min), point))
+  }
+  const pressedClass = (on: boolean) => (on ? 'bg-indigo-500/20! ring-indigo-400!' : '')
 
   useEffect(() => {
     if (!dialog.current?.open) dialog.current?.showModal()
@@ -92,11 +140,18 @@ function FramingDialog({ sceneName, media, onChange, onClose }: Props & { onClos
         <FitStage
           stage={
             asset && (asset.kind === 'image' || asset.kind === 'video') ? (
-              <BackgroundMedia asset={asset} framing={framing} />
+              <BackgroundMedia
+                asset={asset}
+                framing={framing}
+                onSize={(s) => setSize(s.width > 0 && s.height > 0 ? s : null)}
+              />
             ) : null
           }
           renderOverlay={(scale) => (
-            <FramingPad framing={framing} stageScale={scale} onChange={onChange} />
+            <>
+              {grid && <ReferenceGrid cell={GRID_CELL * scale} />}
+              <FramingPad framing={framing} stageScale={scale} onChange={change} onZoom={zoom} />
+            </>
           )}
         />
       </div>
@@ -122,7 +177,7 @@ function FramingDialog({ sceneName, media, onChange, onClose }: Props & { onClos
         />
         <Button
           aria-pressed={framing.flipX}
-          className={flipClass(framing.flipX)}
+          className={pressedClass(framing.flipX)}
           onClick={() => set({ flipX: !framing.flipX })}
         >
           <FlipHorizontal2 className="h-4 w-4" aria-hidden="true" />
@@ -130,12 +185,34 @@ function FramingDialog({ sceneName, media, onChange, onClose }: Props & { onClos
         </Button>
         <Button
           aria-pressed={framing.flipY}
-          className={flipClass(framing.flipY)}
+          className={pressedClass(framing.flipY)}
           onClick={() => set({ flipY: !framing.flipY })}
         >
           <FlipVertical2 className="h-4 w-4" aria-hidden="true" />
           {t('framing.flipY')}
         </Button>
+        <Button onClick={() => set({ x: 0, y: 0 })}>
+          <Focus className="h-4 w-4" aria-hidden="true" />
+          {t('framing.center')}
+        </Button>
+        <Button disabled={!size} onClick={() => size && change(fitFraming(framing, size))}>
+          <Maximize className="h-4 w-4" aria-hidden="true" />
+          {t('framing.fit')}
+        </Button>
+        <Button aria-pressed={grid} className={pressedClass(grid)} onClick={() => onGrid(!grid)}>
+          <Grid3x3 className="h-4 w-4" aria-hidden="true" />
+          {t('framing.grid')}
+        </Button>
+        <Toggle
+          label={t('framing.keepCovered')}
+          description={t('framing.keepCoveredHint')}
+          checked={keepCovered}
+          disabled={!size}
+          onChange={(on) => {
+            onKeepCovered(on)
+            if (on && size) onChange(coverFraming(framing, size))
+          }}
+        />
         <Button
           variant="ghost"
           disabled={isDefaultFraming(framing)}
@@ -150,10 +227,35 @@ function FramingDialog({ sceneName, media, onChange, onClose }: Props & { onClos
   )
 }
 
-type PadProps = { framing: Framing; stageScale: number; onChange: (framing: Framing) => void }
+/** Lines over the preview, the two through the centre brighter. The players never see it. */
+function ReferenceGrid({ cell }: { cell: number }) {
+  const line = 'rgba(255,255,255,.25)'
+  return (
+    <div
+      aria-hidden="true"
+      data-testid="framing-grid"
+      className="pointer-events-none absolute inset-0"
+      style={{
+        backgroundImage: `linear-gradient(to right, ${line} 1px, transparent 1px), linear-gradient(to bottom, ${line} 1px, transparent 1px)`,
+        backgroundSize: `${cell}px ${cell}px`,
+      }}
+    >
+      <div className="absolute inset-y-0 left-1/2 w-px bg-indigo-300" />
+      <div className="absolute inset-x-0 top-1/2 h-px bg-indigo-300" />
+    </div>
+  )
+}
+
+type PadProps = {
+  framing: Framing
+  stageScale: number
+  onChange: (framing: Framing) => void
+  /** Sizes around a stage point, measured from the centre. */
+  onZoom: (factor: number, point: { x: number; y: number }) => void
+}
 
 /** The surface over the preview: drag moves the picture, the wheel sizes it, arrows nudge it. */
-function FramingPad({ framing, stageScale, onChange }: PadProps) {
+function FramingPad({ framing, stageScale, onChange, onZoom }: PadProps) {
   const { t } = useTranslation()
   const pad = useRef<HTMLDivElement>(null)
   const drag = useRef<{ x: number; y: number; from: Framing } | null>(null)
@@ -169,11 +271,11 @@ function FramingPad({ framing, stageScale, onChange }: PadProps) {
         x: (e.clientX - box.left - box.width / 2) / stageScale,
         y: (e.clientY - box.top - box.height / 2) / stageScale,
       }
-      onChange(zoomAt(framing, 2 ** (-e.deltaY / 500), point))
+      onZoom(2 ** (-e.deltaY / 500), point)
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
-  }, [framing, stageScale, onChange])
+  }, [stageScale, onZoom])
 
   const move = (e: ReactPointerEvent) => {
     const d = drag.current

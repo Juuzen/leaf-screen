@@ -6,6 +6,8 @@ import {
   DEFAULT_HEADING_LOOK,
   EMPTY_HEADING,
   HEADING_ID,
+  headingAlign,
+  HeadingSchema,
   headingPosition,
   type Heading,
 } from './heading'
@@ -226,6 +228,15 @@ describe('how long a change of picture lasts', () => {
 
 describe('the title block', () => {
   const heading = { ...EMPTY_HEADING, title: 'Porto di Nerea' }
+
+  it('of older scenes follows the position in its alignment', () => {
+    const { align: _, ...old } = heading
+    const parsed = HeadingSchema.parse(old)
+    expect(parsed.align).toBeNull()
+    const place = { anchor: 'top-right', position: null } as const
+    expect(headingAlign({ ...parsed, place })).toBe('right')
+    expect(headingAlign({ ...parsed, place, align: 'left' })).toBe('left')
+  })
   const withHeading = (patch: Partial<Heading> = {}) =>
     resolveLiveScene(
       {

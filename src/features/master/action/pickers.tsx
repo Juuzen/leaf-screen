@@ -140,7 +140,9 @@ export function KindPicker({ value, onChange, allowNone = false, disabled }: Kin
           disabled={disabled}
           onClick={() => onChange(kind)}
           className={`rounded px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-indigo-400 disabled:opacity-40 ${
-            value === kind ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:text-white'
+            value === kind
+              ? 'bg-indigo-500/20 text-white ring-1 ring-indigo-400'
+              : 'text-slate-300 hover:text-white'
           }`}
         >
           {t(kind ? `master.action.kinds.${kind}` : 'master.action.kinds.none')}

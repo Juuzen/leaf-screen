@@ -280,8 +280,8 @@ describe('Regia', () => {
     renderMaster('/master/stage')
     await user.dblClick(await card('Molo'))
     const onAir = screen.getByRole('region', { name: /^In onda/ })
-    await user.click(within(onAir).getByRole('button', { name: "Effetti d'ambiente" }))
-    const panel = await screen.findByRole('dialog', { name: "Effetti d'ambiente" })
+    await user.click(within(onAir).getByRole('button', { name: 'Effetti di scena' }))
+    const panel = await screen.findByRole('dialog', { name: 'Effetti di scena' })
     await user.click(within(panel).getByRole('button', { name: 'Pioggia' }))
     await user.click(within(panel).getByRole('button', { name: 'Nebbia' }))
     fireEvent.change(within(panel).getByRole('slider', { name: 'Nebbia' }), {

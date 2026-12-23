@@ -55,7 +55,7 @@ export type BattleEvent =
     }
   | { type: 'BATTLE_ENDED'; outcome: Outcome }
   | { type: 'BATTLE_RESUMED' }
-  /** The scene is over: everyone leaves the field and the players see the waiting screen. */
+  /** The scene is over: everyone leaves the field and the players go back to the scene. */
   | { type: 'ENCOUNTER_ENDED'; removedIds: CombatantId[] }
 
 export type BattleEventType = BattleEvent['type']
