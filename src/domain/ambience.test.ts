@@ -5,6 +5,7 @@ import {
   ambientRef,
   SceneEffectsSchema,
   setEffect,
+  setLiveEffect,
   updateEffects,
   type SceneEffect,
 } from './ambience'
@@ -39,6 +40,16 @@ describe('ambient effects', () => {
     expect(setEffect([rain], 'fx:fog', 60)).toEqual([rain, fog])
     expect(setEffect([rain, fog], 'fx:rain', 10)).toEqual([{ ...rain, opacity: 10 }, fog])
     expect(setEffect([rain, fog], 'fx:rain', null)).toEqual([fog])
+  })
+
+  it('live, those of the scene keep its order and the ones added stay in front', () => {
+    const dust: SceneEffect = { effect: 'fx:dust', opacity: 30 }
+    const chosen = [rain, fog]
+    expect(setLiveEffect(chosen, [fog], 'fx:dust', 30)).toEqual([fog, dust])
+    // Shown again, the rain goes back behind the fog; the dust is not lost.
+    expect(setLiveEffect(chosen, [fog, dust], 'fx:rain', 100)).toEqual([rain, fog, dust])
+    expect(setLiveEffect(chosen, [rain, fog, dust], 'fx:fog', null)).toEqual([rain, dust])
+    expect(setLiveEffect(chosen, [rain, dust], 'fx:dust', null)).toEqual([rain])
   })
 
   it('an edit of the scene changes only what it touched', () => {

@@ -1,13 +1,15 @@
 import { Square } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useAssets } from '@/app/library/assetHooks'
-import { useBattleStore, useShowStore } from '@/app/store'
+import { showStore, useBattleStore, useShowStore } from '@/app/store'
 import type { AmbientTrack, AssetId } from '@/domain'
 import { Button } from '@/shared/ui/Button'
 import { Toggle } from '@/shared/ui/fields'
 
 import { useSetAudio } from '../screen/useSetAudio'
+import { useChosenAudio } from '../stage/onAirContent'
 import { LoopFields, PausesFields, VolumeSlider } from './TrackFields'
 
 const TITLE = 'text-xs font-medium tracking-wide text-slate-400 uppercase'
@@ -44,13 +46,6 @@ function Channels() {
 }
 
 type NameOf = (id: AssetId) => string
-
-/** The sound chosen in the editor of what is on air: the scene, or the encounter. */
-function useChosenAudio() {
-  const { mode, live } = useShowStore((s) => s.show)
-  const encounter = useBattleStore((s) => s.battle.audio)
-  return mode === 'battle' ? encounter : (live?.audio ?? null)
-}
 
 /** The tracks of the scene or the encounter, one at a time, and the music in progress. */
 function MusicNow({ nameOf }: { nameOf: NameOf }) {
@@ -117,11 +112,22 @@ function MusicNow({ nameOf }: { nameOf: NameOf }) {
   )
 }
 
-/** One ambient sound of the scene: on or off; while it plays, its volume and pauses. */
-function AmbientRow({ track, name }: { track: AmbientTrack; name: string }) {
+/** One ambient sound: on or off; while it plays, its volume and pauses. */
+function AmbientRow({
+  track,
+  addedId,
+  name,
+}: {
+  track: AmbientTrack
+  /** Added on the fly: no link of the scene, only the id it plays with. */
+  addedId?: string
+  name: string
+}) {
   const { t } = useTranslation()
   const dispatch = useShowStore((s) => s.dispatch)
-  const playing = useShowStore((s) => s.show.audio.ambient.find((a) => a.linkId === track.linkId))
+  const playing = useShowStore((s) =>
+    s.show.audio.ambient.find((a) => (addedId ? a.id === addedId : a.linkId === track.linkId)),
+  )
   return (
     <li
       aria-label={name}
@@ -134,7 +140,7 @@ function AmbientRow({ track, name }: { track: AmbientTrack; name: string }) {
           dispatch(
             playing
               ? { type: 'STOP_AMBIENT', id: playing.id }
-              : { type: 'ADD_AMBIENT', id: crypto.randomUUID(), track },
+              : { type: 'ADD_AMBIENT', id: addedId ?? crypto.randomUUID(), track },
           )
         }
       />
@@ -160,14 +166,19 @@ function AmbientRow({ track, name }: { track: AmbientTrack; name: string }) {
 }
 
 /**
- * What the players hear, adjusted live until the next scene: the channels, and the music and
- * ambient sounds chosen in the editor. What the scene has is only changed there.
+ * What the players hear, adjusted live until the next scene: the channels, the music and the
+ * ambient sounds chosen in the editor, and those added on the fly (from the Regia).
  */
 export function Mixer() {
   const { t } = useTranslation()
   const assets = useAssets('music') ?? []
   const nameOf: NameOf = (id) => assets.find((a) => a.id === id)?.name ?? t('assets.missing')
   const ambient = useChosenAudio()?.ambient ?? []
+  // As the mixer opened: one added on the fly and stopped here can still start again.
+  const [opened] = useState(() => showStore.getState().show.audio.ambient)
+  const added = opened.filter(
+    (a) => a.linkId === null && !ambient.some((track) => track.linkId === a.id),
+  )
 
   return (
     <div className="flex flex-col gap-5">
@@ -175,10 +186,18 @@ export function Mixer() {
       <MusicNow nameOf={nameOf} />
       <section aria-label={t('audio.ambient')} className="flex flex-col gap-2.5">
         <h3 className={TITLE}>{t('audio.ambient')}</h3>
-        {ambient.length > 0 ? (
+        {ambient.length + added.length > 0 ? (
           <ul className="flex flex-col gap-2">
             {ambient.map((track) => (
               <AmbientRow key={track.linkId} track={track} name={nameOf(track.assetId)} />
+            ))}
+            {added.map((track) => (
+              <AmbientRow
+                key={track.id}
+                track={track}
+                addedId={track.id}
+                name={nameOf(track.assetId)}
+              />
             ))}
           </ul>
         ) : (

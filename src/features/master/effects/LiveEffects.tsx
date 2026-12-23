@@ -1,55 +1,44 @@
 import { CloudRain } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useAssets } from '@/app/library/assetHooks'
-import { useBattleStore, useShowStore } from '@/app/store'
-import { ambientAssetId, ambientName, type AmbientRef, type SceneEffect } from '@/domain'
+import { useShowStore } from '@/app/store'
+import { setLiveEffect, type AmbientRef, type SceneEffect } from '@/domain'
 import { Slider } from '@/shared/ui/fields'
 import { Popover } from '@/shared/ui/Popover'
 
+import { useChosenEffects } from '../stage/onAirContent'
 import { QUICK_COMMAND, WINDOW_OFF, WINDOW_ON } from '../stage/windowButton'
+import { useAmbientEffects } from './ambientEffects'
+import { EffectChip } from './EffectChip'
 
-/** The effects chosen in the editor: one press shows or hides one; those shown have their opacity. */
+/**
+ * The effects chosen in the editor, then those added on the fly: one press shows or hides one;
+ * those shown have their opacity.
+ */
 function EffectSwitches({ chosen }: { chosen: readonly SceneEffect[] }) {
   const { t } = useTranslation()
   const shown = useShowStore((s) => s.show.effects)
   const dispatch = useShowStore((s) => s.dispatch)
-  const videos = useAssets('overlay') ?? []
-  const nameOf = (ref: AmbientRef) => {
-    const name = ambientName(ref)
-    if (name) return t(`ambience.names.${name}`)
-    return videos.find((v) => v.id === ambientAssetId(ref))?.name ?? t('assets.missing')
-  }
-  const opacityOf = (ref: AmbientRef) => shown.find((e) => e.effect === ref)?.opacity ?? null
-  /** Always in the order of the scene, so one shown again goes back to its own depth. */
-  const set = (ref: AmbientRef, to: number | null) =>
-    dispatch({
-      type: 'SET_EFFECTS',
-      effects: chosen.flatMap(({ effect }) => {
-        const opacity = effect === ref ? to : opacityOf(effect)
-        return opacity === null ? [] : [{ effect, opacity }]
-      }),
-    })
+  const { nameOf } = useAmbientEffects()
+  // As the panel opened: one added and hidden here can still be shown again.
+  const [opened] = useState(shown)
+  const added = opened.filter((e) => !chosen.some((c) => c.effect === e.effect))
+  const set = (ref: AmbientRef, opacity: number | null) =>
+    dispatch({ type: 'SET_EFFECTS', effects: setLiveEffect(chosen, shown, ref, opacity) })
 
   return (
     <div className="flex flex-col gap-4">
       <div role="group" aria-label={t('ambience.title')} className="flex flex-wrap gap-1.5">
-        {chosen.map(({ effect, opacity }) => {
-          const on = opacityOf(effect) !== null
+        {[...chosen, ...added].map(({ effect, opacity }) => {
+          const on = shown.some((e) => e.effect === effect)
           return (
-            <button
+            <EffectChip
               key={effect}
-              type="button"
-              aria-pressed={on}
-              onClick={() => set(effect, on ? null : opacity)}
-              className={`h-8 max-w-full truncate rounded-md px-2.5 text-sm ring-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 ${
-                on
-                  ? 'bg-indigo-500/20 text-white ring-indigo-400'
-                  : 'bg-slate-950 text-slate-300 ring-slate-700 hover:bg-slate-800'
-              }`}
-            >
-              {nameOf(effect)}
-            </button>
+              name={nameOf(effect)}
+              on={on}
+              onToggle={() => set(effect, on ? null : opacity)}
+            />
           )
         })}
       </div>
@@ -76,10 +65,9 @@ function EffectSwitches({ chosen }: { chosen: readonly SceneEffect[] }) {
 /** Shows and hides the effects of what is on air; nothing to press when it has none. */
 export function LiveEffectsButton() {
   const { t } = useTranslation()
-  const { mode, live, effects } = useShowStore((s) => s.show)
-  const encounter = useBattleStore((s) => s.battle.effects)
-  const chosen = mode === 'battle' ? encounter : (live?.effects ?? [])
-  const none = chosen.length === 0
+  const effects = useShowStore((s) => s.show.effects)
+  const chosen = useChosenEffects()
+  const none = chosen.length === 0 && effects.length === 0
   return (
     <Popover
       label={t('ambience.title')}

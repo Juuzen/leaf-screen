@@ -1,5 +1,5 @@
 import { Moon, Music } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useAssetMeta } from '@/app/library/assetHooks'
@@ -11,6 +11,7 @@ import { ProgramScreen, ScaledStage } from '@/features/display'
 import { LiveEffectsButton } from '../effects/LiveEffects'
 import { LiveSoundButton } from './LiveSound'
 import { LiveTextsButton } from './LiveTextControls'
+import { QuickAddButton } from './QuickAdd'
 import { WINDOW_BUTTON, WINDOW_OFF, WINDOW_ON } from './windowButton'
 
 /** What the players see now, in a few words. */
@@ -110,14 +111,17 @@ function BlackoutButton() {
   )
 }
 
-/** What the GM changes on the fly: texts, effects, sound. Each opens its own panel. */
-function QuickCommands() {
+/**
+ * What the GM changes on the fly: texts, effects, sound, and what to add to them. Each opens
+ * its own panel.
+ */
+function QuickCommands({ addRef }: { addRef: RefObject<HTMLDivElement | null> }) {
   const { t } = useTranslation()
   return (
     <section aria-labelledby="regia-quick" className="flex flex-col gap-1.5">
       <h3
         id="regia-quick"
-        className="text-xs font-semibold tracking-wider text-indigo-200/80 uppercase [text-shadow:none]"
+        className="short:sr-only text-xs font-semibold tracking-wider text-indigo-200/80 uppercase [text-shadow:none]"
       >
         {t('stage.onAir.quickCommands')}
       </h3>
@@ -126,6 +130,7 @@ function QuickCommands() {
         <LiveEffectsButton />
         <LiveSoundButton />
       </div>
+      <QuickAddButton ref={addRef} />
     </section>
   )
 }
@@ -134,7 +139,7 @@ function QuickCommands() {
  * The program monitor: exactly what the player screen shows, in the JRPG window, with a rose
  * tally frame. The blackout sits in its corner; under it, scene or battle and the quick commands.
  */
-export function OnAirPanel() {
+export function OnAirPanel({ addRef }: { addRef: RefObject<HTMLDivElement | null> }) {
   const { t } = useTranslation()
   const battle = useBattleStore((s) => s.battle)
   const show = useShowStore((s) => s.show)
@@ -144,7 +149,7 @@ export function OnAirPanel() {
   return (
     <section
       aria-labelledby="regia-on-air"
-      className="jrpg-window flex h-auto flex-col gap-2.5 px-4 py-3"
+      className="jrpg-window short:gap-2 short:py-2.5 flex h-auto flex-col gap-2.5 px-4 py-3"
     >
       <header className="flex items-center gap-2">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -170,7 +175,7 @@ export function OnAirPanel() {
         </ScaledStage>
       </div>
       <ProgramSwitch />
-      <QuickCommands />
+      <QuickCommands addRef={addRef} />
     </section>
   )
 }

@@ -68,6 +68,23 @@ export function setEffect(
 }
 
 /**
+ * The same, live: the effects of the scene (`chosen`) keep its order, so one shown again goes
+ * back to its own depth; those added on the fly stay in front.
+ */
+export function setLiveEffect(
+  chosen: readonly SceneEffect[],
+  shown: readonly SceneEffect[],
+  effect: AmbientRef,
+  opacity: number | null,
+): SceneEffect[] {
+  const next = setEffect(shown, effect, opacity)
+  return [
+    ...chosen.flatMap((c) => next.find((e) => e.effect === c.effect) ?? []),
+    ...next.filter((e) => !chosen.some((c) => c.effect === e.effect)),
+  ]
+}
+
+/**
  * The scene on air was edited: only the effects the edit touched change. A new order in the
  * scene applies to its effects; those put on by hand stay where they are.
  */

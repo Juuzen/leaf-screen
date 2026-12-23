@@ -42,12 +42,19 @@ export function LibraryChooser({
   role,
   use = 'music',
   value,
+  full = false,
+  empty,
   onPick,
 }: {
   role: AssetRole
   /** On the music shelf: music, or ambient sounds. */
   use?: 'music' | 'ambient'
-  value: string | null
+  /** The file chosen, or all of them where there may be more. */
+  value: string | null | readonly string[]
+  /** No room for others: only those chosen can be pressed. */
+  full?: boolean
+  /** What to say when the shelf is empty. */
+  empty?: string
   onPick: (id: string) => void
 }) {
   const { t } = useTranslation()
@@ -77,22 +84,23 @@ export function LibraryChooser({
         </label>
       )}
       {assets.length === 0 ? (
-        <p className="text-sm text-slate-400">{t('assets.emptyShelf')}</p>
+        <p className="text-sm text-slate-400">{empty ?? t('assets.emptyShelf')}</p>
       ) : shown.length === 0 ? (
         <p className="text-sm text-slate-400">{t('assets.noMatch')}</p>
       ) : (
         <ul
-          className={`grid max-h-72 gap-2 overflow-y-auto pr-1 ${visual ? 'grid-cols-3' : 'grid-cols-1'}`}
+          className={`grid max-h-72 gap-2 overflow-y-auto p-px pr-1 ${visual ? 'grid-cols-3' : 'grid-cols-1'}`}
         >
           {shown.map((asset) => {
-            const selected = asset.id === value
+            const selected = [value].flat().includes(asset.id)
             return (
               <li key={asset.id} className="flex items-center gap-1">
                 <button
                   type="button"
                   aria-pressed={selected}
+                  disabled={full && !selected}
                   onClick={() => onPick(asset.id)}
-                  className={`flex w-full min-w-0 items-center gap-2 rounded-md p-1.5 text-left text-sm ring-1 transition-colors focus-visible:outline-2 focus-visible:outline-indigo-400 ${
+                  className={`flex w-full min-w-0 items-center gap-2 rounded-md p-1.5 text-left text-sm ring-1 transition-colors focus-visible:outline-2 focus-visible:outline-indigo-400 disabled:cursor-not-allowed disabled:opacity-40 ${
                     visual ? 'flex-col' : ''
                   } ${selected ? 'bg-indigo-600/20 ring-indigo-500' : 'ring-slate-700 hover:bg-slate-800'}`}
                 >

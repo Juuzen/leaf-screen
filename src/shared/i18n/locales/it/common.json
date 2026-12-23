@@ -210,6 +210,7 @@
         "texts": "Mostra o nasconde i testi della scena in onda",
         "text": "Mostra o nasconde un testo della scena in onda",
         "encounter": "Richiama un incontro",
+        "quickAdd": "Aggiungi al volo musica, suoni o effetti",
         "heading": "Mostra o nascondi titolo e sottotitolo"
       }
     },
@@ -719,6 +720,26 @@
       "nothing": "Niente in onda",
       "ambient_one": "{{count}} suono ambientale",
       "ambient_other": "{{count}} suoni ambientali"
+    },
+    "quickAdd": {
+      "title": "Aggiungi al volo",
+      "hint": "Musica, suoni ed effetti, qualunque cosa sia in onda (A)",
+      "kinds": "Cosa aggiungere",
+      "ambient": "Suoni",
+      "added": "Aggiunti al volo",
+      "keep": "Tieni nella scena",
+      "keepOf": "Tieni nella scena: {{name}}",
+      "keepHint": "Resta in «{{scene}}» anche le prossime volte",
+      "kept": "«{{name}}» ora fa parte di «{{scene}}».",
+      "notKept": "«{{name}}» non è stato salvato: la scena potrebbe non esserci più.",
+      "untilNextScene": "Finiscono al cambio di scena, se non li tieni.",
+      "untilNext": "Finiscono quando cambia ciò che è in onda.",
+      "uploadHint": "Va in libreria e parte subito.",
+      "onlyStored": "«{{name}}» è in libreria. Non è partito perché nel frattempo hai cambiato scena.",
+      "addVideo": "Aggiungi un video",
+      "emptyMusic": "Nessuna musica in libreria: carica la prima.",
+      "emptyAmbient": "Nessun suono ambientale in libreria: carica il primo.",
+      "full": "Ci sono già {{max}} suoni insieme, il massimo: spegnine uno per aggiungerne altri."
     }
   },
   "sceneEditor": {
@@ -1024,7 +1045,7 @@
     "title": "Effetti di scena",
     "hint": "Sopra l'immagine, anche più d'uno insieme. Se la scena dopo ha lo stesso effetto, continua senza interruzioni.",
     "live": "Effetti di scena, dal vivo",
-    "liveHint": "Compaiono e svaniscono in 2 secondi. Quali effetti ha la scena si sceglie modificandola.",
+    "liveHint": "Compaiono e svaniscono in 2 secondi. Per altri effetti c'è «Aggiungi al volo».",
     "liveNone": "La scena in onda non ha effetti",
     "on": "Effetti attivi",
     "available": "Effetti disponibili",

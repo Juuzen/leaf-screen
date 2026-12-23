@@ -210,6 +210,7 @@
         "texts": "Show or hide the texts of the scene on air",
         "text": "Show or hide one text of the scene on air",
         "encounter": "Recall an encounter",
+        "quickAdd": "Add music, sounds or effects on the fly",
         "heading": "Show or hide title and subtitle"
       }
     },
@@ -719,6 +720,26 @@
       "nothing": "Nothing on air",
       "ambient_one": "{{count}} ambient sound",
       "ambient_other": "{{count}} ambient sounds"
+    },
+    "quickAdd": {
+      "title": "Add on the fly",
+      "hint": "Music, sounds and effects, whatever is on air (A)",
+      "kinds": "What to add",
+      "ambient": "Sounds",
+      "added": "Added on the fly",
+      "keep": "Keep in scene",
+      "keepOf": "Keep in scene: {{name}}",
+      "keepHint": "Stays in “{{scene}}” from now on",
+      "kept": "“{{name}}” is now part of “{{scene}}”.",
+      "notKept": "“{{name}}” was not saved: the scene may be gone.",
+      "untilNextScene": "They end at the next scene, unless you keep them.",
+      "untilNext": "They end when what is on air changes.",
+      "uploadHint": "Goes to the library and starts at once.",
+      "onlyStored": "“{{name}}” is in the library. It did not start because you changed scene meanwhile.",
+      "addVideo": "Add a video",
+      "emptyMusic": "No music in the library: upload the first track.",
+      "emptyAmbient": "No ambient sounds in the library: upload the first one.",
+      "full": "{{max}} sounds are already playing, the most there can be: turn one off to add others."
     }
   },
   "sceneEditor": {
@@ -1024,7 +1045,7 @@
     "title": "Scene effects",
     "hint": "Over the picture, several at once. If the next scene has the same effect, it goes on without a break.",
     "live": "Scene effects, live",
-    "liveHint": "They come and go in 2 seconds. Edit the scene to choose which effects it has.",
+    "liveHint": "They come and go in 2 seconds. For other effects, use “Add on the fly”.",
     "liveNone": "The scene on air has no effects",
     "on": "Effects on",
     "available": "Available effects",

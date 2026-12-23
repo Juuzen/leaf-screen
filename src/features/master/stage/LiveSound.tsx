@@ -19,12 +19,13 @@ export function LiveSoundButton() {
   const { mode, live, blackout, audio } = useShowStore((s) => s.show)
   const dispatch = useShowStore((s) => s.dispatch)
   const setAudio = useSetAudio()
+  const playing = audio.intro !== null || audio.music !== null || audio.ambient.length > 0
   const silent =
     mode === 'scene' &&
+    !playing &&
     !live?.audio.music.length &&
     !live?.audio.ambient.length &&
     !live?.media?.videoAudio
-  const playing = audio.intro !== null || audio.music !== null || audio.ambient.length > 0
   const Speaker = muted ? VolumeX : Volume2
   return (
     <Popover

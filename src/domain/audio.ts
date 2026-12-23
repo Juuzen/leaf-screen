@@ -323,11 +323,22 @@ export function updatePlan(
     const now = after.music.find((m) => m.linkId === playing.linkId)
     if (old && !now) next = { ...next, music: null }
     else if (old && now && !sameTrack(old, now)) next = { ...next, music: { ...playing, ...now } }
+  } else if (playing) {
+    // Added live and now kept in the scene: it goes on, as the scene's own.
+    const kept = after.music.find(
+      (m) =>
+        m.assetId === playing.assetId && !before.music.some((other) => other.linkId === m.linkId),
+    )
+    if (kept) next = { ...next, music: { ...playing, linkId: kept.linkId } }
   }
 
   const old = new Map(before.ambient.map((a) => [a.linkId, a]))
   const now = new Map(after.ambient.map((a) => [a.linkId, a]))
   const ambient = next.ambient.flatMap((instance) => {
+    // Kept in the scene while playing: the link took the id of the instance.
+    if (instance.linkId === null && now.has(instance.id)) {
+      return [{ ...instance, linkId: instance.id }]
+    }
     const was = old.get(instance.linkId)
     if (!was) return [instance]
     const is = now.get(instance.linkId)
@@ -338,4 +349,49 @@ export function updatePlan(
   return after.ambient
     .filter((a) => !old.has(a.linkId) && !ambient.some((i) => i.linkId === a.linkId))
     .reduce((audio, track) => addAmbient(audio, `${idPrefix}:${track.linkId}`, track, env), next)
+}
+
+// ── Kept in the scene ────────────────────────────────────────────────────────
+
+/** Only what differs from the library: the rest keeps following it. */
+function ownSettings(
+  track: Track,
+  source: TrackSource,
+  defaultFade: number,
+): MusicLink['settings'] {
+  const base = resolveTrack(track.assetId, source, defaultFade)
+  const keys = Object.keys(TrackSettingsSchema.shape) as (keyof TrackSettings)[]
+  return Object.fromEntries(keys.filter((k) => track[k] !== base[k]).map((k) => [k, track[k]]))
+}
+
+/**
+ * Music added live joins the scene, as it sounds now. It starts by itself only where there was
+ * no music at all: otherwise what the scene starts with is the GM's choice, made in the editor.
+ */
+export function keepMusic(
+  scene: SceneAudio,
+  track: Track,
+  id: string,
+  source: TrackSource,
+  defaultFade: number,
+): SceneAudio {
+  const link = { id, assetId: track.assetId, settings: ownSettings(track, source, defaultFade) }
+  return {
+    ...scene,
+    music: [...scene.music, link],
+    defaultMusicId: scene.music.length === 0 ? id : scene.defaultMusicId,
+  }
+}
+
+/** An ambient sound added live joins the scene. The id of what is playing ties the two. */
+export function keepAmbient(
+  scene: SceneAudio,
+  track: AmbientTrack,
+  id: string,
+  source: TrackSource,
+  defaultFade: number,
+): SceneAudio {
+  const settings = ownSettings(track, source, defaultFade)
+  const link = { id, assetId: track.assetId, settings, pauses: track.pauses }
+  return { ...scene, ambient: [...scene.ambient, link] }
 }

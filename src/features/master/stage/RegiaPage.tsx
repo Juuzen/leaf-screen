@@ -50,14 +50,15 @@ function useGoLive() {
 
 /**
  * Arrows walk the scenes of the open area (up and down by rows), Enter sends the selected one
- * on air, I recalls an encounter, B covers the screen, T and 1–9 show and hide the live scene's texts. Off while
- * typing; a card's own Enter wins.
+ * on air, I recalls an encounter, B covers the screen, T and 1–9 show and hide the live scene's
+ * texts, A adds to what is on air. Off while typing; a card's own Enter wins.
  */
 function useRegiaShortcuts(
   scenes: Scene[],
   selected: Scene | null,
   gridRef: RefObject<HTMLUListElement | null>,
   pickerRef: RefObject<HTMLDivElement | null>,
+  addRef: RefObject<HTMLDivElement | null>,
 ) {
   const select = useRegia((s) => s.select)
   const act = useGoLive()
@@ -90,6 +91,9 @@ function useRegiaShortcuts(
     } else if (e.key.toLowerCase() === 'i' && !e.shiftKey && !e.repeat) {
       e.preventDefault()
       pickerRef.current?.querySelector('button')?.click()
+    } else if (e.key.toLowerCase() === 'a' && !e.shiftKey && !e.repeat) {
+      e.preventDefault()
+      addRef.current?.querySelector('button')?.click()
     } else if (e.key.toLowerCase() === 't' && !e.shiftKey && !e.repeat) {
       e.preventDefault()
       const { show, dispatch } = showStore.getState()
@@ -263,6 +267,7 @@ export function RegiaPage() {
   const { areaId, sceneId, openArea } = useRegia()
   const gridRef = useRef<HTMLUListElement>(null)
   const pickerRef = useRef<HTMLDivElement>(null)
+  const addRef = useRef<HTMLDivElement>(null)
   const loose = useAreaScenes(null)
   const picked = useScene(sceneId)
 
@@ -280,7 +285,7 @@ export function RegiaPage() {
     scenes?.find((s) => s.id === sceneId) ??
     (picked?.kind === 'battle' ? picked : defaultSelection(scenes ?? [], liveId))
 
-  useRegiaShortcuts(scenes ?? [], selected, gridRef, pickerRef)
+  useRegiaShortcuts(scenes ?? [], selected, gridRef, pickerRef, addRef)
 
   if (areas === undefined || loose === undefined) return null
 
@@ -313,9 +318,9 @@ export function RegiaPage() {
           )}
 
           {/* The padding keeps the monitor's ring inside: a scrolling column clips its sides. */}
-          <div className="-mx-2 flex min-h-0 flex-col gap-5 overflow-y-auto px-2 pb-1">
+          <div className="short:gap-3 -mx-2 flex min-h-0 flex-col gap-5 overflow-y-auto px-2 pb-1">
             <PreviewPanel scene={selected} />
-            <OnAirPanel />
+            <OnAirPanel addRef={addRef} />
           </div>
         </div>
       )}
