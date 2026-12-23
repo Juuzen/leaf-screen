@@ -39,6 +39,59 @@
     animation: slot-crisis 1.4s ease-in-out infinite;
   }
 
+  /*
+   * Fader (Slider in shared/ui/fields): the switch's colours, and a white cap with the dark
+   * outline of the menu cursor. --from and --to bound the filled part; the cap always covers its
+   * end. Each engine needs its own rules: one unknown selector drops the whole list.
+   */
+  .slider {
+    @apply h-6 w-full cursor-pointer appearance-none bg-transparent outline-none disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .slider::-webkit-slider-runnable-track {
+    @apply h-1.5 rounded-full;
+    background: linear-gradient(
+      to right,
+      var(--color-slate-600) var(--from),
+      var(--color-indigo-500) var(--from) var(--to),
+      var(--color-slate-600) var(--to)
+    );
+  }
+
+  .slider::-moz-range-track {
+    @apply h-1.5 rounded-full;
+    background: linear-gradient(
+      to right,
+      var(--color-slate-600) var(--from),
+      var(--color-indigo-500) var(--from) var(--to),
+      var(--color-slate-600) var(--to)
+    );
+  }
+
+  .slider::-webkit-slider-thumb {
+    @apply -mt-[7px] h-5 w-3 appearance-none rounded-sm border-2 border-slate-950 bg-white transition-colors;
+  }
+
+  .slider::-moz-range-thumb {
+    @apply box-border h-5 w-3 rounded-sm border-2 border-slate-950 bg-white transition-colors;
+  }
+
+  .slider:enabled:is(:hover, :active)::-webkit-slider-thumb {
+    @apply bg-indigo-200;
+  }
+
+  .slider:enabled:is(:hover, :active)::-moz-range-thumb {
+    @apply bg-indigo-200;
+  }
+
+  .slider:focus-visible::-webkit-slider-thumb {
+    @apply outline-2 outline-indigo-400;
+  }
+
+  .slider:focus-visible::-moz-range-thumb {
+    @apply outline-2 outline-indigo-400;
+  }
+
   /* Battle-in-progress dot on the Master sidebar. */
   .live-blink {
     animation: live-blink 1.2s steps(1, end) infinite;

@@ -544,7 +544,8 @@
     },
     "deleteAction": "Delete scene",
     "copyName": "{{name}} (copy)",
-    "duplicate": "Duplicate scene"
+    "duplicate": "Duplicate scene",
+    "edit": "Edit scene"
   },
   "deploy": {
     "title": "Deploy",
@@ -646,7 +647,7 @@
     "onAirTag": "ON AIR",
     "hasMusic": "With music",
     "dragScene": "Move {{name}}",
-    "dragHint": "Drag to reorder, or onto another area to move it. Keyboard: Space, arrows, Space.",
+    "dragHint": "Drag to reorder. Keyboard: Space, arrows, Space.",
     "keys": {
       "enter": "Enter"
     },
@@ -681,7 +682,9 @@
       "empty": "No scenes in this area. Add a scene (a full-screen picture, GIF or video) or an encounter.",
       "label": "Scenes of {{area}}",
       "addNarrativeShort": "Scene",
-      "addBattleShort": "Encounter"
+      "addBattleShort": "Encounter",
+      "actions": "Actions for {{name}}",
+      "move": "Move to another area"
     },
     "preview": {
       "title": "Preview",
@@ -690,7 +693,6 @@
       "transition": "{{seconds}} s crossfade",
       "goLive": "Go on air",
       "alreadyOnAir": "On air now",
-      "edit": "Edit",
       "prepare": "Prepare the battle",
       "prepareHint": "Puts party and enemies on the field; the players keep seeing the scene on air until you start.",
       "preparedHint": "The field is ready: when it starts, the screen switches to the battle."
@@ -705,8 +707,15 @@
       "music": "Music",
       "noMusic": "No music",
       "videoSound": "Video sound",
-      "blackoutAudio": "Music too",
+      "blackoutAudio": "Music off with the blackout",
       "blackoutAudioHint": "The black screen fades the music out too; effects stay.",
+      "blackoutHint": "Blackout (B)",
+      "quickCommands": "Quick commands",
+      "effects": "Effects",
+      "sound": "Audio",
+      "soundMuted": "Audio muted",
+      "soundNone": "The scene on air has no sound",
+      "muteHint": "The players hear nothing at all.",
       "nothing": "Nothing on air",
       "ambient_one": "{{count}} ambient sound",
       "ambient_other": "{{count}} ambient sounds"
@@ -797,10 +806,12 @@
       "label": "Texts of the scene on air",
       "all": "Texts",
       "allHint": "Hides every text, or shows them all when none is on screen (T)",
+      "title": "Texts and quick text",
+      "toggleAll": "Show or hide all",
+      "none": "The scene on air has no title or texts.",
       "autoHide": "hides after {{seconds}} s"
     },
     "quick": {
-      "title": "Quick text",
       "text": "Quick text",
       "placeholder": "E.g. Three days later…",
       "show": "Show to the players",
@@ -905,7 +916,8 @@
     "recallHint": "Recall an encounter (I key)",
     "back": "Back to encounters",
     "delete": "Delete encounter",
-    "duplicate": "Duplicate encounter"
+    "duplicate": "Duplicate encounter",
+    "edit": "Edit encounter"
   },
   "heading": {
     "title": "Title and subtitle",
@@ -966,7 +978,6 @@
     "ambientHint": "Rain, a crowd, wind: they all start together and play in parallel. You can add the same sound more than once.",
     "addMusic": "Add music",
     "addAmbient": "Add sound",
-    "playOther": "Other music",
     "startsWith": "{{name}} starts by itself",
     "startsWithHint": "Starts by itself with the scene",
     "volume": "Volume",
@@ -984,13 +995,7 @@
     "pauseMin": "Min pause (s)",
     "pauseMax": "Max pause (s)",
     "noMusic": "No music playing.",
-    "noAmbient": "No ambient sound playing.",
     "stopMusic": "Stop music",
-    "stop": "Stop {{name}}",
-    "duplicate": "Duplicate {{name}}",
-    "save": "Save in the scene",
-    "saveHint": "Unsaved, sound and effects go back as they were when the scene changes.",
-    "saved": "Saved: the scene will come back like this.",
     "mixer": "Mixer",
     "mixerHint": "Volumes, music and ambient sounds",
     "channels": {
@@ -1019,7 +1024,8 @@
     "title": "Scene effects",
     "hint": "Over the picture, several at once. If the next scene has the same effect, it goes on without a break.",
     "live": "Scene effects, live",
-    "liveHint": "They come and go over 2 seconds.",
+    "liveHint": "They come and go in 2 seconds. Edit the scene to choose which effects it has.",
+    "liveNone": "The scene on air has no effects",
     "on": "Effects on",
     "available": "Available effects",
     "add": "Add to the scene",
@@ -1040,8 +1046,6 @@
       "down": "Move down",
       "bottom": "Send to back"
     },
-    "remove": "Remove {{name}}",
-    "addVideo": "WEBM video",
     "newEffect": {
       "open": "New Effect",
       "title": "New ambient effect",

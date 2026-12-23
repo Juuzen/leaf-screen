@@ -65,7 +65,10 @@ describe('effects on air', () => {
   it('come with the scene and its fade; by hand they take two seconds', () => {
     const wet = applyShowCommand(createEmptyShow(), { type: 'GO_LIVE', scene: live([rain]) })
     expect(wet).toMatchObject({ effects: [rain], effectsFadeSeconds: 3 })
-    const foggy = applyShowCommand(wet, { type: 'SET_EFFECT', effect: 'fx:fog', opacity: 60 })
+    const foggy = applyShowCommand(wet, {
+      type: 'SET_EFFECTS',
+      effects: [...wet.effects, { effect: 'fx:fog', opacity: 60 }],
+    })
     expect(foggy).toMatchObject({ effects: [rain, fog], effectsFadeSeconds: 2 })
     // Put on by hand, it does not follow into the next scene.
     const next = applyShowCommand(foggy, { type: 'GO_LIVE', scene: live([rain]) })

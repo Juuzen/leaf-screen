@@ -3,8 +3,16 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { library } from '@/app/library/library'
+import { goLive } from '@/app/show/liveScene'
 import { battleStore, showStore } from '@/app/store'
-import { DEFAULT_PAUSES, NO_AUDIO, singleTrack, createEmptyBattle, createUnit } from '@/domain'
+import {
+  DEFAULT_PAUSES,
+  NO_AUDIO,
+  singleTrack,
+  createEmptyBattle,
+  createNarrativeScene,
+  createUnit,
+} from '@/domain'
 
 import { renderMaster } from '../renderMaster.test-utils'
 
@@ -135,35 +143,62 @@ describe('live audio', () => {
     await library.db.assets.clear()
   })
 
-  it('mixes music and ambient sounds live, and mutes the player screen', async () => {
+  it('switches the sounds of the scene on and off, adjusts them, and mutes', async () => {
     const theme = await library.addAsset({ name: 'Tema', blob: ogg('tema.ogg'), role: 'music' })
+    await library.addAsset({ name: 'Altro tema', blob: ogg('altro.ogg'), role: 'music' })
     const track = { music: false, ambient: true }
-    await library.addAsset({ name: 'Pioggia', blob: ogg('p.ogg'), role: 'music', track })
+    const file = { name: 'Pioggia', blob: ogg('p.ogg'), role: 'music', track } as const
+    const rain = await library.addAsset(file)
+    const link = { assetId: rain.id, settings: {}, pauses: null }
+    await library.addScene(
+      {
+        ...createNarrativeScene('molo', 'Molo'),
+        audio: {
+          ...singleTrack(theme.id),
+          // The same sound twice, each with its own settings.
+          ambient: [
+            { ...link, id: 'r1' },
+            { ...link, id: 'r2', settings: { volume: 30 } },
+          ],
+        },
+      },
+      null,
+    )
+    await goLive('molo')
     const user = userEvent.setup()
     renderMaster('/master/battle')
     await user.click(await screen.findByRole('button', { name: 'Mixer' }))
     const panel = await screen.findByRole('dialog', { name: 'Mixer' })
-    await user.click(within(panel).getByRole('button', { name: "Un'altra musica" }))
-    await user.click(await within(panel).findByRole('button', { name: 'Tema' }))
     const playing = () => showStore.getState().show.audio
-    expect(playing().music).toMatchObject({ assetId: theme.id, linkId: null })
+
+    // Only what the scene has: nothing to add, nothing to save.
     const music = within(panel).getByRole('region', { name: 'Musica' })
+    const pick = await within(music).findByRole('button', { name: 'Tema' })
+    expect(within(panel).queryByText('Altro tema')).not.toBeInTheDocument()
+    expect(within(panel).queryByRole('button', { name: /Aggiungi|Salva/ })).not.toBeInTheDocument()
+
     fireEvent.change(within(music).getByLabelText('Volume'), { target: { value: '20' } })
     expect(playing().music?.volume).toBe(20)
+    await user.click(pick)
+    expect(playing().music).toBeNull()
+    await user.click(pick)
+    expect(playing().music).toMatchObject({ assetId: theme.id, linkId: 'music' })
 
-    // The same sound twice, each with its own settings.
     const ambient = within(panel).getByRole('region', { name: 'Suoni ambientali' })
-    await user.click(within(ambient).getByRole('button', { name: 'Aggiungi suono' }))
-    await user.click(await within(ambient).findByRole('button', { name: 'Pioggia' }))
-    await user.click(within(ambient).getByRole('button', { name: 'Duplica Pioggia' }))
     const [first, second] = within(ambient).getAllByRole('listitem', { name: 'Pioggia' })
     await user.click(within(second!).getByRole('switch', { name: 'A intervalli casuali' }))
     expect(playing().ambient.map((a) => a.pauses)).toEqual([null, DEFAULT_PAUSES])
-    await user.click(within(first!).getByRole('button', { name: 'Ferma Pioggia' }))
-    expect(playing().ambient).toHaveLength(1)
-
-    await user.click(within(music).getByRole('button', { name: 'Ferma musica' }))
-    expect(playing().music).toBeNull()
+    await user.click(within(second!).getByRole('switch', { name: 'Pioggia' }))
+    expect(playing().ambient.map((a) => a.linkId)).toEqual(['r1'])
+    expect(within(second!).queryByLabelText('Volume')).not.toBeInTheDocument()
+    // Back on, it sounds as the scene says.
+    await user.click(within(second!).getByRole('switch', { name: 'Pioggia' }))
+    expect(playing().ambient).toMatchObject([
+      { linkId: 'r1' },
+      { linkId: 'r2', volume: 30, pauses: null },
+    ])
+    await user.click(within(first!).getByRole('switch', { name: 'Pioggia' }))
+    expect(playing().ambient.map((a) => a.linkId)).toEqual(['r2'])
 
     fireEvent.change(within(panel).getByRole('slider', { name: 'Musica' }), {
       target: { value: '35' },

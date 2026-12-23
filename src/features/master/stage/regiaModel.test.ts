@@ -1,48 +1,18 @@
 import { describe, expect, it } from 'vitest'
 
-import { areaDragId, defaultSelection, planDrop, sceneDragId, stepInGrid } from './regiaModel'
+import { defaultSelection, keepInside, stepInGrid } from './regiaModel'
 
-const layout = {
-  areaIds: ['porto', 'foresta', 'rovine'],
-  openAreaId: 'porto',
-  sceneIds: ['molo', 'taverna', 'faro'],
-}
+describe('keepInside', () => {
+  const list = { left: 100, top: 50, width: 400, height: 300 }
+  const item = { left: 200, top: 100, width: 100, height: 80 }
 
-describe('planDrop', () => {
-  it('reorders areas', () => {
-    expect(planDrop(areaDragId('rovine'), areaDragId('porto'), layout)).toEqual({
-      type: 'reorderAreas',
-      ids: ['rovine', 'porto', 'foresta'],
-    })
-    expect(planDrop(areaDragId('porto'), areaDragId('rovine'), layout)).toEqual({
-      type: 'reorderAreas',
-      ids: ['foresta', 'rovine', 'porto'],
-    })
+  it('leaves alone a move within the list', () => {
+    expect(keepInside({ x: 30, y: -20 }, item, list)).toEqual({ x: 30, y: -20 })
   })
 
-  it('reorders the scenes of the open area', () => {
-    expect(planDrop(sceneDragId('faro'), sceneDragId('molo'), layout)).toEqual({
-      type: 'moveScene',
-      sceneId: 'faro',
-      areaId: 'porto',
-      index: 0,
-    })
-  })
-
-  it('moves a scene dropped on another area to the end of it', () => {
-    expect(planDrop(sceneDragId('faro'), areaDragId('foresta'), layout)).toMatchObject({
-      type: 'moveScene',
-      sceneId: 'faro',
-      areaId: 'foresta',
-    })
-  })
-
-  it('does nothing for drops that change nothing', () => {
-    expect(planDrop(sceneDragId('faro'), null, layout)).toBeNull()
-    expect(planDrop(sceneDragId('faro'), sceneDragId('faro'), layout)).toBeNull()
-    expect(planDrop(sceneDragId('faro'), areaDragId('porto'), layout)).toBeNull()
-    expect(planDrop(areaDragId('porto'), sceneDragId('faro'), layout)).toBeNull()
-    expect(planDrop('something', areaDragId('porto'), layout)).toBeNull()
+  it('stops at each edge of the list', () => {
+    expect(keepInside({ x: 900, y: 900 }, item, list)).toEqual({ x: 200, y: 170 })
+    expect(keepInside({ x: -900, y: -900 }, item, list)).toEqual({ x: -100, y: -50 })
   })
 })
 

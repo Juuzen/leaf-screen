@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type Ref } from 'react'
+import { useId, type CSSProperties, type InputHTMLAttributes, type Ref } from 'react'
 
 const INPUT =
   'h-10 w-full rounded-md border border-slate-600 bg-slate-950 px-3 text-slate-100 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none'
@@ -116,7 +116,10 @@ type SliderProps = {
   className?: string
 }
 
-/** Range input with its label and current value. */
+/**
+ * Range input with its label and current value. The track fills from zero when the range has
+ * negative values (offsets, rotation), from the start otherwise.
+ */
 export function Slider({
   label,
   value,
@@ -129,6 +132,12 @@ export function Slider({
   className = '',
 }: SliderProps) {
   const id = useId()
+  const at = (v: number) => ((Math.min(max, Math.max(min, v)) - min) / (max - min)) * 100
+  const ends = [at(0), at(value)]
+  const fill = {
+    '--from': `${Math.min(...ends)}%`,
+    '--to': `${Math.max(...ends)}%`,
+  } as CSSProperties
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
       <div className="flex items-baseline justify-between gap-3">
@@ -149,7 +158,8 @@ export function Slider({
         disabled={disabled}
         aria-valuetext={format(value)}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="h-6 w-full cursor-pointer accent-indigo-500 disabled:opacity-40"
+        style={fill}
+        className="slider"
       />
     </div>
   )

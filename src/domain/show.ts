@@ -3,10 +3,8 @@ import { z } from 'zod'
 import {
   MANUAL_EFFECT_FADE_SECONDS,
   SceneEffectsSchema,
-  setEffect,
   TransitionSchema,
   updateEffects,
-  type AmbientRef,
   type SceneEffect,
   type Transition,
 } from './ambience'
@@ -150,8 +148,8 @@ export type ShowCommand =
   | { type: 'END_INTRO' }
   /** Back to the narrative scene that was on before the battle. */
   | { type: 'EXIT_BATTLE' }
-  /** Puts an effect on, changes its opacity (1–100), or takes it off (null). */
-  | { type: 'SET_EFFECT'; effect: AmbientRef; opacity: number | null }
+  /** The effects to show now, of those of the scene: in its order, the last one in front. */
+  | { type: 'SET_EFFECTS'; effects: SceneEffect[] }
   // Live sound: heard until the next change of scene, never written to the library.
   /** Replaces the music in progress; null stops it. */
   | { type: 'PLAY_MUSIC'; track: Track | null }
@@ -284,10 +282,12 @@ export function applyShowCommand(
         }),
       }
 
-    case 'SET_EFFECT': {
-      const effects = setEffect(state.effects, command.effect, command.opacity)
-      return { ...state, effects, effectsFadeSeconds: MANUAL_EFFECT_FADE_SECONDS }
-    }
+    case 'SET_EFFECTS':
+      return {
+        ...state,
+        effects: command.effects,
+        effectsFadeSeconds: MANUAL_EFFECT_FADE_SECONDS,
+      }
 
     case 'END_INTRO':
       return state.audio.intro ? sounding({ ...state.audio, intro: null }) : state

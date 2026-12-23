@@ -544,7 +544,8 @@
     },
     "deleteAction": "Elimina scena",
     "copyName": "{{name}} (copia)",
-    "duplicate": "Duplica scena"
+    "duplicate": "Duplica scena",
+    "edit": "Modifica scena"
   },
   "deploy": {
     "title": "Schiera",
@@ -646,7 +647,7 @@
     "onAirTag": "IN ONDA",
     "hasMusic": "Con musica",
     "dragScene": "Sposta {{name}}",
-    "dragHint": "Trascina per riordinare, o su un'altra area per spostarla. Da tastiera: Spazio, frecce, Spazio.",
+    "dragHint": "Trascina per riordinare. Da tastiera: Spazio, frecce, Spazio.",
     "keys": {
       "enter": "Invio"
     },
@@ -681,7 +682,9 @@
       "empty": "Nessuna scena in quest'area. Aggiungi una scena (un'immagine, una GIF o un video a tutto schermo) o un incontro.",
       "label": "Scene di {{area}}",
       "addNarrativeShort": "Scena",
-      "addBattleShort": "Incontro"
+      "addBattleShort": "Incontro",
+      "actions": "Azioni per {{name}}",
+      "move": "Sposta in un'altra area"
     },
     "preview": {
       "title": "Anteprima",
@@ -690,7 +693,6 @@
       "transition": "Dissolvenza di {{seconds}} s",
       "goLive": "Manda in onda",
       "alreadyOnAir": "In onda ora",
-      "edit": "Modifica",
       "prepare": "Prepara la battaglia",
       "prepareHint": "Mette in campo party e nemici; i giocatori vedono la scena in onda finché non inizi.",
       "preparedHint": "Il campo è pronto: all'inizio lo schermo passa alla battaglia."
@@ -705,8 +707,15 @@
       "music": "Musica",
       "noMusic": "Nessuna musica",
       "videoSound": "Suono del video",
-      "blackoutAudio": "Anche la musica",
+      "blackoutAudio": "Musica spenta con lo schermo nero",
       "blackoutAudioHint": "Con lo schermo nero sfuma anche la musica; gli effetti restano.",
+      "blackoutHint": "Schermo nero (B)",
+      "quickCommands": "Comandi rapidi",
+      "effects": "Effetti",
+      "sound": "Audio",
+      "soundMuted": "Audio silenziato",
+      "soundNone": "La scena in onda non ha audio",
+      "muteHint": "I giocatori non sentono più nulla.",
       "nothing": "Niente in onda",
       "ambient_one": "{{count}} suono ambientale",
       "ambient_other": "{{count}} suoni ambientali"
@@ -797,10 +806,12 @@
       "label": "Testi della scena in onda",
       "all": "Testi",
       "allHint": "Nasconde tutti i testi, o li mostra se non ce n’è nessuno (T)",
+      "title": "Testi e testo rapido",
+      "toggleAll": "Mostra o nascondi tutti",
+      "none": "La scena in onda non ha titolo né testi.",
       "autoHide": "si nasconde dopo {{seconds}} s"
     },
     "quick": {
-      "title": "Testo rapido",
       "text": "Testo rapido",
       "placeholder": "Es. Tre giorni dopo…",
       "show": "Mostra ai giocatori",
@@ -905,7 +916,8 @@
     "recallHint": "Richiama un incontro (tasto I)",
     "back": "Torna agli incontri",
     "delete": "Elimina incontro",
-    "duplicate": "Duplica incontro"
+    "duplicate": "Duplica incontro",
+    "edit": "Modifica incontro"
   },
   "heading": {
     "title": "Titolo e sottotitolo",
@@ -966,7 +978,6 @@
     "ambientHint": "Pioggia, folla, vento: partono tutti insieme e suonano in parallelo. Puoi aggiungere lo stesso suono più volte.",
     "addMusic": "Aggiungi musica",
     "addAmbient": "Aggiungi suono",
-    "playOther": "Un'altra musica",
     "startsWith": "{{name}} parte da sola",
     "startsWithHint": "Parte da sola con la scena",
     "volume": "Volume",
@@ -984,13 +995,7 @@
     "pauseMin": "Pausa min (s)",
     "pauseMax": "Pausa max (s)",
     "noMusic": "Nessuna musica in corso.",
-    "noAmbient": "Nessun suono ambientale in corso.",
     "stopMusic": "Ferma musica",
-    "stop": "Ferma {{name}}",
-    "duplicate": "Duplica {{name}}",
-    "save": "Salva nella scena",
-    "saveHint": "Senza salvare, audio ed effetti tornano come prima al cambio di scena.",
-    "saved": "Salvato: la scena tornerà così.",
     "mixer": "Mixer",
     "mixerHint": "Volumi, musica e suoni ambientali",
     "channels": {
@@ -1019,7 +1024,8 @@
     "title": "Effetti di scena",
     "hint": "Sopra l'immagine, anche più d'uno insieme. Se la scena dopo ha lo stesso effetto, continua senza interruzioni.",
     "live": "Effetti di scena, dal vivo",
-    "liveHint": "Compaiono e svaniscono in 2 secondi.",
+    "liveHint": "Compaiono e svaniscono in 2 secondi. Quali effetti ha la scena si sceglie modificandola.",
+    "liveNone": "La scena in onda non ha effetti",
     "on": "Effetti attivi",
     "available": "Effetti disponibili",
     "add": "Aggiungi alla scena",
@@ -1040,8 +1046,6 @@
       "down": "Sposta giù",
       "bottom": "Porta in fondo"
     },
-    "remove": "Togli {{name}}",
-    "addVideo": "Video WEBM",
     "newEffect": {
       "open": "Nuovo Effetto",
       "title": "Nuovo effetto d'ambiente",

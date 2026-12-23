@@ -328,9 +328,6 @@ export function updatePlan(
   const old = new Map(before.ambient.map((a) => [a.linkId, a]))
   const now = new Map(after.ambient.map((a) => [a.linkId, a]))
   const ambient = next.ambient.flatMap((instance) => {
-    // Saved into the scene while playing: the link took the id of the instance.
-    const saved = instance.linkId === null ? now.get(instance.id) : undefined
-    if (saved) return [{ ...instance, ...saved }]
     const was = old.get(instance.linkId)
     if (!was) return [instance]
     const is = now.get(instance.linkId)
@@ -341,43 +338,4 @@ export function updatePlan(
   return after.ambient
     .filter((a) => !old.has(a.linkId) && !ambient.some((i) => i.linkId === a.linkId))
     .reduce((audio, track) => addAmbient(audio, `${idPrefix}:${track.linkId}`, track, env), next)
-}
-
-/** The links that would make the scene sound as it does now ("Save in the scene"). */
-export function audioFromLive(
-  scene: SceneAudio,
-  live: LiveAudio,
-  sources: ReadonlyMap<AssetId, TrackSource>,
-  defaultFade: number,
-  newId: () => string,
-): SceneAudio {
-  /** Only what differs from the library: the rest keeps following it. */
-  const overrides = (track: Track): MusicLink['settings'] => {
-    const source = sources.get(track.assetId)
-    if (!source) return {}
-    const base = resolveTrack(track.assetId, source, defaultFade)
-    const keys = Object.keys(TrackSettingsSchema.shape) as (keyof TrackSettings)[]
-    return Object.fromEntries(keys.filter((k) => track[k] !== base[k]).map((k) => [k, track[k]]))
-  }
-  const { music } = live
-  const known = music && scene.music.find((m) => m.id === music.linkId)
-  const link = music && {
-    id: known?.id ?? newId(),
-    assetId: music.assetId,
-    settings: overrides(music),
-  }
-  return {
-    music: !link
-      ? scene.music
-      : known
-        ? scene.music.map((m) => (m.id === link.id ? link : m))
-        : [...scene.music, link],
-    defaultMusicId: link?.id ?? null,
-    ambient: live.ambient.map((a) => ({
-      id: a.linkId ?? a.id,
-      assetId: a.assetId,
-      settings: overrides(a),
-      pauses: a.pauses,
-    })),
-  }
 }

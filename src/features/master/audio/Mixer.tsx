@@ -1,22 +1,13 @@
-import { Copy, Square } from 'lucide-react'
+import { Square } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { useAssets } from '@/app/library/assetHooks'
-import { useShowDefaults } from '@/app/library/hooks'
 import { useBattleStore, useShowStore } from '@/app/store'
-import {
-  DEFAULT_SHOW_DEFAULTS,
-  MAX_AMBIENT,
-  resolveTrack,
-  type AmbientInstance,
-  type AssetId,
-  type AssetMeta,
-} from '@/domain'
+import type { AmbientTrack, AssetId } from '@/domain'
 import { Button } from '@/shared/ui/Button'
+import { Toggle } from '@/shared/ui/fields'
 
-import { SaveInScene } from '../stage/SaveInScene'
 import { useSetAudio } from '../screen/useSetAudio'
-import { AddAsset } from '../assets/AddAsset'
 import { LoopFields, PausesFields, VolumeSlider } from './TrackFields'
 
 const TITLE = 'text-xs font-medium tracking-wide text-slate-400 uppercase'
@@ -52,17 +43,21 @@ function Channels() {
   )
 }
 
-type Library = { byId: ReadonlyMap<AssetId, AssetMeta>; defaultFade: number }
+type NameOf = (id: AssetId) => string
 
-/** The music in progress, and the others the scene or the encounter offers. */
-function MusicNow({ byId, defaultFade }: Library) {
-  const { t } = useTranslation()
-  const { mode, live, audio } = useShowStore((s) => s.show)
+/** The sound chosen in the editor of what is on air: the scene, or the encounter. */
+function useChosenAudio() {
+  const { mode, live } = useShowStore((s) => s.show)
   const encounter = useBattleStore((s) => s.battle.audio)
+  return mode === 'battle' ? encounter : (live?.audio ?? null)
+}
+
+/** The tracks of the scene or the encounter, one at a time, and the music in progress. */
+function MusicNow({ nameOf }: { nameOf: NameOf }) {
+  const { t } = useTranslation()
+  const offered = useChosenAudio()?.music ?? []
+  const { music, intro } = useShowStore((s) => s.show.audio)
   const dispatch = useShowStore((s) => s.dispatch)
-  const { music, intro } = audio
-  const offered = (mode === 'battle' ? encounter : live?.audio)?.music ?? []
-  const nameOf = (id: AssetId) => byId.get(id)?.name ?? t('assets.missing')
 
   return (
     <section aria-label={t('audio.music')} className="flex flex-col gap-2.5">
@@ -81,7 +76,7 @@ function MusicNow({ byId, defaultFade }: Library) {
                 key={track.linkId}
                 type="button"
                 aria-pressed={on}
-                onClick={() => !on && dispatch({ type: 'PLAY_MUSIC', track })}
+                onClick={() => dispatch({ type: 'PLAY_MUSIC', track: on ? null : track })}
                 className={`h-8 max-w-full truncate rounded-md px-2.5 text-sm ring-1 transition-colors focus-visible:outline-2 focus-visible:outline-indigo-400 ${
                   on
                     ? 'bg-indigo-500/20 text-white ring-indigo-400'
@@ -118,122 +113,78 @@ function MusicNow({ byId, defaultFade }: Library) {
       ) : (
         <p className="text-sm text-slate-400">{t('audio.noMusic')}</p>
       )}
-      <div>
-        <AddAsset
-          role="music"
-          use="music"
-          label={t('audio.playOther')}
-          onAdd={(id) => {
-            const asset = byId.get(id)
-            if (asset) {
-              dispatch({ type: 'PLAY_MUSIC', track: resolveTrack(id, asset, defaultFade) })
-            }
-          }}
-        />
-      </div>
     </section>
   )
 }
 
-function AmbientRow({ instance, name }: { instance: AmbientInstance; name: string }) {
+/** One ambient sound of the scene: on or off; while it plays, its volume and pauses. */
+function AmbientRow({ track, name }: { track: AmbientTrack; name: string }) {
   const { t } = useTranslation()
   const dispatch = useShowStore((s) => s.dispatch)
-  const full = useShowStore((s) => s.show.audio.ambient.length >= MAX_AMBIENT)
-  const { id, offset: _offset, seed: _seed, ...track } = instance
+  const playing = useShowStore((s) => s.show.audio.ambient.find((a) => a.linkId === track.linkId))
   return (
     <li
       aria-label={name}
       className="flex flex-col gap-2 rounded-lg bg-slate-950/60 p-3 ring-1 ring-slate-800"
     >
-      <div className="flex items-center gap-1">
-        <span className="min-w-0 flex-1 truncate text-sm text-slate-100">{name}</span>
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={full}
-          aria-label={t('audio.duplicate', { name })}
-          title={t('audio.duplicate', { name })}
-          onClick={() =>
-            dispatch({
-              type: 'ADD_AMBIENT',
-              id: crypto.randomUUID(),
-              // The copy belongs to the moment, not to the scene.
-              track: { ...track, linkId: null },
-            })
-          }
-        >
-          <Copy className="h-4 w-4" aria-hidden="true" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-label={t('audio.stop', { name })}
-          title={t('audio.stop', { name })}
-          onClick={() => dispatch({ type: 'STOP_AMBIENT', id })}
-        >
-          <Square className="h-4 w-4" aria-hidden="true" />
-        </Button>
-      </div>
-      <VolumeSlider
-        label={t('audio.volume')}
-        value={instance.volume}
-        onChange={(volume) => dispatch({ type: 'SET_AMBIENT', id, changes: { volume } })}
+      <Toggle
+        label={name}
+        checked={playing !== undefined}
+        onChange={() =>
+          dispatch(
+            playing
+              ? { type: 'STOP_AMBIENT', id: playing.id }
+              : { type: 'ADD_AMBIENT', id: crypto.randomUUID(), track },
+          )
+        }
       />
-      <PausesFields
-        value={instance.pauses}
-        onChange={(pauses) => dispatch({ type: 'SET_AMBIENT', id, changes: { pauses } })}
-      />
+      {playing && (
+        <>
+          <VolumeSlider
+            label={t('audio.volume')}
+            value={playing.volume}
+            onChange={(volume) =>
+              dispatch({ type: 'SET_AMBIENT', id: playing.id, changes: { volume } })
+            }
+          />
+          <PausesFields
+            value={playing.pauses}
+            onChange={(pauses) =>
+              dispatch({ type: 'SET_AMBIENT', id: playing.id, changes: { pauses } })
+            }
+          />
+        </>
+      )}
     </li>
   )
 }
 
-/** Everything the players hear, changed live: channels, the music, each ambient sound. */
+/**
+ * What the players hear, adjusted live until the next scene: the channels, and the music and
+ * ambient sounds chosen in the editor. What the scene has is only changed there.
+ */
 export function Mixer() {
   const { t } = useTranslation()
   const assets = useAssets('music') ?? []
-  const byId = new Map(assets.map((a) => [a.id, a]))
-  const defaultFade = (useShowDefaults() ?? DEFAULT_SHOW_DEFAULTS).musicFadeSeconds
-  const ambient = useShowStore((s) => s.show.audio.ambient)
-  const dispatch = useShowStore((s) => s.dispatch)
+  const nameOf: NameOf = (id) => assets.find((a) => a.id === id)?.name ?? t('assets.missing')
+  const ambient = useChosenAudio()?.ambient ?? []
 
   return (
     <div className="flex flex-col gap-5">
       <Channels />
-      <MusicNow byId={byId} defaultFade={defaultFade} />
+      <MusicNow nameOf={nameOf} />
       <section aria-label={t('audio.ambient')} className="flex flex-col gap-2.5">
         <h3 className={TITLE}>{t('audio.ambient')}</h3>
         {ambient.length > 0 ? (
           <ul className="flex flex-col gap-2">
-            {ambient.map((instance) => (
-              <AmbientRow
-                key={instance.id}
-                instance={instance}
-                name={byId.get(instance.assetId)?.name ?? t('assets.missing')}
-              />
+            {ambient.map((track) => (
+              <AmbientRow key={track.linkId} track={track} name={nameOf(track.assetId)} />
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-slate-400">{t('audio.noAmbient')}</p>
+          <p className="text-sm text-slate-400">{t('audio.emptyAmbient')}</p>
         )}
-        <div>
-          <AddAsset
-            role="music"
-            use="ambient"
-            label={t('audio.addAmbient')}
-            disabled={ambient.length >= MAX_AMBIENT}
-            onAdd={(id) => {
-              const asset = byId.get(id)
-              if (!asset) return
-              dispatch({
-                type: 'ADD_AMBIENT',
-                id: crypto.randomUUID(),
-                track: { ...resolveTrack(id, asset, defaultFade), pauses: null },
-              })
-            }}
-          />
-        </div>
       </section>
-      <SaveInScene />
     </div>
   )
 }
