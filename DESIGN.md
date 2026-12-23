@@ -505,7 +505,7 @@ Finestra JRPG a tutta altezza. Voci alte almeno 44px in Nav Item con icona Lucid
 
 Nero Console al 95% con sfocatura e filetto inferiore Linea Console. A sinistra la **pillola di connessione** (36px, piena tonda): smeraldo-950 con testo smeraldo-200 e ring smeraldo-600 quando lo schermo giocatori è collegato, rosa-950 con ring rosa-600 quando non lo è, sempre con icona e testo, seguita dal comando per riaprirlo. A destra la fase di battaglia e il pulsante della guida scorciatoie (40×40, ring Linea Console). Fuori dalla Regia c'è anche **Anteprima**, che apre l'**anteprima mobile**: una piccola finestra JRPG con ciò che vedono i giocatori, da spostare, ridimensionare e ridurre alla barra del titolo.
 
-La fase di battaglia: "Inizia battaglia" (primario, secondario in Regia); durante l'intro una clessidra con il conto alla rovescia in ambra-200 e le azioni bloccate; in corso "Termina battaglia" in rosa-700, che apre la scelta dell'esito, e accanto "Vittoria" o "Sconfitta" quando l'esito è ovvio; poi "Riprendi battaglia" e "Termina scena", con conferma in due passi.
+La fase di battaglia (nella barra in alto; "Inizia battaglia" sta nell'anteprima della Regia): durante l'intro una clessidra con il conto alla rovescia in ambra-200 e le azioni bloccate; in corso "Termina battaglia" in rosa-700, che apre la scelta dell'esito, e accanto "Vittoria" o "Sconfitta" quando l'esito è ovvio; poi "Riprendi battaglia" e "Termina scena", con conferma in due passi.
 
 ### Riga d'area (Regia)
 

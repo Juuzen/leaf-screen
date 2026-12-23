@@ -191,25 +191,26 @@ describe('Screen Control', () => {
   })
 
   describe('battle', () => {
-    it('starts in preparation: enemies are hidden from players until "Inizia battaglia"', async () => {
-      const user = setup()
+    it('starts in preparation: enemies are hidden from players until the start', () => {
+      setup()
       expect(screen.getByTestId('battle-phase')).toHaveAttribute('data-phase', 'preparation')
       expect(screen.getByText('Nascosti ai giocatori')).toBeInTheDocument()
       const preview = screen.getByRole('region', { name: 'Schermo giocatori' })
       expect(within(preview).getByTestId('program-black')).toBeInTheDocument()
       expect(within(preview).queryByTestId('party-slot-hero')).not.toBeInTheDocument()
 
-      await user.click(screen.getByRole('button', { name: 'Inizia battaglia' }))
+      act(() => {
+        battleStore.getState().dispatch({ type: 'START_BATTLE' })
+      })
       expect(battle().phase).toBe('active')
       expect(screen.queryByText('Nascosti ai giocatori')).not.toBeInTheDocument()
       expect(within(preview).getByTestId('party-slot-hero')).toBeInTheDocument()
       expect(within(preview).getByTestId('nameplate-orc')).toBeInTheDocument()
     })
 
-    it('cannot start a battle without enemies', () => {
-      seed({ combatants: [createCombatant({ id: 'a', name: 'Solo', side: 'ally', maxHp: 10 })] })
+    it('has no start button in the header: battles are started from the Regia', () => {
       setup()
-      expect(screen.getByRole('button', { name: 'Inizia battaglia' })).toBeDisabled()
+      expect(screen.queryByRole('button', { name: 'Inizia battaglia' })).not.toBeInTheDocument()
     })
 
     it('ends the battle with an outcome; the field stays until the scene ends', async () => {
@@ -294,11 +295,13 @@ describe('Screen Control', () => {
     expect(await screen.findByText('Schermo giocatori non collegato')).toBeInTheDocument()
   })
 
-  it('shows the live badge in the sidebar while the battle runs', async () => {
-    const user = setup()
+  it('shows the live badge in the sidebar while the battle runs', () => {
+    setup()
     const nav = screen.getByRole('navigation', { name: 'Sezioni della plancia' })
     expect(within(nav).queryByText('In corso')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Inizia battaglia' }))
+    act(() => {
+      battleStore.getState().dispatch({ type: 'START_BATTLE' })
+    })
     expect(within(nav).getByText('In corso')).toBeInTheDocument()
   })
 

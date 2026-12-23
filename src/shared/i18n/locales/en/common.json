@@ -81,8 +81,6 @@
       "endCancel": "Cancel",
       "endHint": "Choose the outcome: the banner appears to the players and the screen stays as it is until you end the scene.",
       "start": "Start battle",
-      "startHint": "Enemies appear on the player screen.",
-      "prepHint": "Enemies you add stay hidden from the players until you start the battle.",
       "endTitle": "End of battle",
       "endKind": "Outcome",
       "endText": "Banner text",
@@ -579,7 +577,7 @@
       "party": "Go to Party",
       "enemies": "Go to Enemies"
     },
-    "sceneLoaded": "Scene loaded: {{name}}. Press Start battle when you are ready.",
+    "sceneLoaded": "Scene loaded: {{name}}. Press Start battle in the Stage page when you are ready.",
     "dismiss": "Dismiss notice",
     "hint": "Add combatants to the field",
     "closeSetup": "Done",

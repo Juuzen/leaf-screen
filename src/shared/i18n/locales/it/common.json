@@ -81,8 +81,6 @@
       "endCancel": "Annulla",
       "endHint": "Scegli l'esito: il banner compare ai giocatori e lo schermo resta com'è finché non termini la scena.",
       "start": "Inizia battaglia",
-      "startHint": "I nemici compaiono sullo schermo dei giocatori.",
-      "prepHint": "I nemici che aggiungi restano nascosti ai giocatori finché non inizi la battaglia.",
       "endTitle": "Fine della battaglia",
       "endKind": "Esito",
       "endText": "Testo del banner",
@@ -579,7 +577,7 @@
       "party": "Vai a Party",
       "enemies": "Vai a Nemici"
     },
-    "sceneLoaded": "Scena caricata: {{name}}. Premi Inizia battaglia quando sei pronto.",
+    "sceneLoaded": "Scena caricata: {{name}}. Premi Inizia battaglia in Regia quando sei pronto.",
     "dismiss": "Chiudi avviso",
     "hint": "Aggiungi combattenti al campo",
     "closeSetup": "Fatto",

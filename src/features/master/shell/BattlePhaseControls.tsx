@@ -1,9 +1,8 @@
-import { DoorOpen, Flag, PenLine, Play, Skull, Swords, Trophy, type LucideIcon } from 'lucide-react'
+import { DoorOpen, Flag, PenLine, Play, Skull, Trophy, type LucideIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useMatch } from 'react-router'
 
-import { useBattleActions, useBattleStore, useCombatants } from '@/app/store'
+import { useBattleActions, useBattleStore } from '@/app/store'
 import {
   MAX_OUTCOME_TEXT,
   OUTCOME_KINDS,
@@ -203,33 +202,16 @@ function EndedControls() {
 }
 
 /**
- * The battle's lifecycle. Preparation → "Start battle" reveals the enemies, after the intro
- * if there is one; Active → "End
+ * The controls of a running battle (it is started from the Regia). Active → "End
  * battle" puts the outcome banner up (the screen stays as it is); Ended → "End scene" clears
  * the field and gives the screen back to the scene, or "Resume" goes back to fighting.
  */
 export function BattlePhaseControls() {
   const { t } = useTranslation()
-  const { dispatch } = useBattleActions()
   const phase = useBattleStore((s) => s.battle.phase)
-  const enemies = useCombatants('enemy')
-  // In the Regia "Manda in onda" is the one primary command: the start waits, secondary,
-  // until there is a battle to start.
-  const onStage = useMatch('/master/stage') !== null
 
   return (
     <div data-testid="battle-phase" data-phase={phase} className="flex items-center gap-2">
-      {phase === 'preparation' && !(onStage && enemies.length === 0) && (
-        <Button
-          variant={onStage ? 'secondary' : 'primary'}
-          disabled={enemies.length === 0}
-          title={`${t('master.battle.prepHint')} ${t('master.battle.startHint')}`}
-          onClick={() => dispatch({ type: 'START_BATTLE' })}
-        >
-          <Swords className="h-4 w-4" aria-hidden="true" />
-          {t('master.battle.start')}
-        </Button>
-      )}
       {phase === 'intro' && (
         <>
           <IntroStatus />
