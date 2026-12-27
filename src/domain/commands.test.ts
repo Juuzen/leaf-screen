@@ -520,6 +520,10 @@ describe('battle abilities (remembered free actions)', () => {
       amountHint: 7,
       element: null,
       iterations: null,
+      text: '',
+      check: null,
+      target: '',
+      duration: '',
     })
     expect(abilityFromAction({ ...action, name: '  ' }, 'a2')).toBeNull()
     const spell = abilityFromAction({ ...action, mpCost: 5, targets: [action.targets[1]!] }, 'a3')

@@ -123,6 +123,10 @@ export function newAbilityDraft(id: string, name: string): AbilityDraft {
     statuses: [],
     element: null,
     iterations: null,
+    text: '',
+    check: null,
+    target: '',
+    duration: '',
     mpCostHint: '',
     amountHint: '',
   }

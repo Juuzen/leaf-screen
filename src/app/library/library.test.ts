@@ -57,6 +57,25 @@ describe('library', () => {
     expect((await lib.listUnits('enemy')).map((u) => u.id)).toEqual(['gob'])
   })
 
+  it('reads sheets saved before the profile and the text of abilities existed', async () => {
+    const { profile: _profile, ...oldGoblin } = goblin
+    const oldAbility = {
+      id: 'claw',
+      name: 'Artiglio',
+      effect: 'slash',
+      kind: 'damage',
+      statuses: [],
+      mpCostHint: null,
+      amountHint: 10,
+    }
+    await lib.db.units.put({ ...oldGoblin, abilities: [oldAbility] } as never)
+    const [read] = await lib.listUnits('enemy')
+    expect(read).toMatchObject({
+      profile: null,
+      abilities: [{ name: 'Artiglio', text: '', check: null, target: '', duration: '' }],
+    })
+  })
+
   it('saving a scene drops the layout of sprites no longer in it', async () => {
     const sprite = {
       transform: { x: 300, y: 600, scale: 1, rotation: 0 },

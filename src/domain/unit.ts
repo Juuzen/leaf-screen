@@ -4,6 +4,7 @@ import { ActionKindSchema, type Action } from './action'
 import { EffectRefSchema } from './effect'
 import { ElementSchema } from './element'
 import type { NewCombatant } from './combatant'
+import { AttributeSchema, ProfileSchema } from './profile'
 import { StatusIdSchema } from './status'
 
 /** Which library a sheet belongs to. Party sheets keep their current PV/PM between battles. */
@@ -29,6 +30,7 @@ export type AbilityType = z.infer<typeof AbilityTypeSchema>
 /**
  * A saved ability. Name, effect, kind and statuses prefill the action panel. MP cost and
  * amount are only reminders: the GM always types the real numbers (they depend on the roll).
+ * Text, check, target and duration are there to be read, by the GM and in the study window.
  */
 export const AbilitySchema = z.object({
   id: z.string().min(1),
@@ -48,6 +50,15 @@ export const AbilitySchema = z.object({
   element: ElementSchema.nullable().default(null),
   /** How many times it strikes, choosing a target each time; null = once, on every target. */
   iterations: z.int().min(MIN_ITERATIONS).max(MAX_ITERATIONS).nullable().default(null),
+  /** The rules of the ability, with **bold**. Older sheets have none of these four. */
+  text: z.string().max(5000).default(''),
+  /** The two attributes rolled and the bonus; null = no check. */
+  check: z
+    .object({ attributes: z.tuple([AttributeSchema, AttributeSchema]), bonus: z.int() })
+    .nullable()
+    .default(null),
+  target: z.string().max(100).default(''),
+  duration: z.string().max(100).default(''),
 })
 export type Ability = z.infer<typeof AbilitySchema>
 
@@ -65,10 +76,14 @@ export function abilityFromAction(action: Action, id: string): Ability | null {
     name,
     effect: action.effect,
     soundAssetId: action.soundAssetId,
-    // A free action has no rules type or element, and strikes every target once.
+    // A free action has no rules type, element or text, and strikes every target once.
     type: null,
     element: null,
     iterations: null,
+    text: '',
+    check: null,
+    target: '',
+    duration: '',
     kind: change?.kind ?? null,
     statuses: [...new Set(action.targets.flatMap((t) => t.addStatuses))],
     mpCostHint: action.mpCost > 0 ? action.mpCost : null,
@@ -96,6 +111,8 @@ export const UnitSchema = z
     /** GM-only notes: weaknesses, tactics, rule reminders. */
     notes: z.string().max(2000),
     abilities: z.array(AbilitySchema),
+    /** What the rules know of an enemy; null = PV and PM typed by hand. Older sheets have none. */
+    profile: ProfileSchema.nullable().default(null),
     updatedAt: z.number(),
   })
   .refine((u) => u.hp <= u.maxHp, { message: 'hp cannot exceed maxHp', path: ['hp'] })
@@ -121,6 +138,7 @@ export function createUnit(input: NewUnit): Unit {
     tag: '',
     notes: '',
     abilities: [],
+    profile: null,
     updatedAt: 0,
     ...input,
   }
