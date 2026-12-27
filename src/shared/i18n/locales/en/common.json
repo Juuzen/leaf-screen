@@ -248,7 +248,11 @@
       "flipHint": "For this battle only; the facing saved in the scene does not change.",
       "sheet": "Sheet",
       "sheetLevel": "Level {{level}}",
-      "immuneTo": "Immune to"
+      "immuneTo": "Immune to",
+      "phases_one": "{{count}} phase",
+      "phases_other": "{{count}} phases",
+      "attacks": "Attacks and spells",
+      "otherActions": "Other actions"
     },
     "settings": {
       "title": "Screen settings"

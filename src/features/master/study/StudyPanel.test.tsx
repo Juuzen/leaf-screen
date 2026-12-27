@@ -156,6 +156,20 @@ describe('studying an enemy in battle', () => {
     const detail = await selectCombatant(user, 'Ember Wyrm 1')
     const sheet = (await within(detail).findByText('Scheda')).closest('details')!
     expect(sheet).toHaveTextContent('Campione (3)')
+    expect(sheet).toHaveTextContent('DES d8 · INT d10 · VIG d6 · VOL d10')
+    expect(sheet).toHaveTextContent('DIF 8 · D.MAG 10 · Iniziativa 16')
+    // What an attack rolls, also when it has nothing else to say.
+    const attacks = within(sheet).getByRole('region', { name: 'Attacchi e incantesimi' })
+    expect(attacks).toHaveTextContent('Ash Fang[VIG + INT] +4[TM + 20] Veleno')
+    expect(attacks).toHaveTextContent('Scorching Gale[INT + VOL] +4[TM + 15] Aria')
+    expect(attacks).not.toHaveTextContent('Burrow')
+    const titles = within(sheet).getAllByRole('heading', { level: 4 })
+    expect(titles.map((h) => h.textContent)).toEqual([
+      'Regole speciali',
+      'Attacchi e incantesimi',
+      'Altre azioni',
+      'Note',
+    ])
     expect(sheet).toHaveTextContent('Whoever touches it is burnt.')
     expect(sheet).toHaveTextContent('The wyrm goes under the ground.')
   })

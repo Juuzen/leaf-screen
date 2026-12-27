@@ -56,7 +56,7 @@ export type LiveStudy = z.infer<typeof LiveStudySchema>
 const FIRST_ENTRY = 'identity'
 
 /** Attacks and spells: the other actions stay a surprise. */
-const isStudied = ({ type }: Pick<Ability, 'type'>) => type !== null && type !== 'other'
+export const isStudied = ({ type }: Pick<Ability, 'type'>) => type !== null && type !== 'other'
 
 /** The levels that would show something: the first one always does. */
 export function availableLevels(unit: Unit | undefined): StudyLevel[] {
@@ -64,6 +64,24 @@ export function availableLevels(unit: Unit | undefined): StudyLevel[] {
   if (unit?.profile) levels.push(2)
   if (unit?.abilities.some(isStudied)) levels.push(3)
   return levels
+}
+
+/** What there is to read of an ability. */
+export function studyAbility(ability: Ability): StudyAbility {
+  const { id, name, type, check, element, target, duration } = ability
+  return {
+    id,
+    name,
+    type,
+    check,
+    element,
+    target,
+    duration,
+    // Elsewhere the amount is only a reminder for the GM: it is damage when it is rolled.
+    amount: check && ability.kind === 'damage' ? ability.amountHint : null,
+    mpCost: ability.mpCostHint,
+    parts: splitText(ability.text),
+  }
 }
 
 /** What the players see of a combatant at a level; `unit` is its sheet, if it has one. */
@@ -96,22 +114,7 @@ export function studyOf(
             magicDefense: stats.magicDefense,
           }
         : null,
-    abilities:
-      level >= 3
-        ? (unit?.abilities ?? []).filter(isStudied).map((a) => ({
-            id: a.id,
-            name: a.name,
-            type: a.type,
-            check: a.check,
-            element: a.element,
-            target: a.target,
-            duration: a.duration,
-            // Elsewhere the amount is only a reminder for the GM: it is damage when it is rolled.
-            amount: a.check && a.kind === 'damage' ? a.amountHint : null,
-            mpCost: a.mpCostHint,
-            parts: splitText(a.text),
-          }))
-        : [],
+    abilities: level >= 3 ? (unit?.abilities ?? []).filter(isStudied).map(studyAbility) : [],
   }
 }
 

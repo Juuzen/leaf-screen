@@ -248,7 +248,11 @@
       "flipHint": "Vale per questa battaglia; il verso salvato nella scena non cambia.",
       "sheet": "Scheda",
       "sheetLevel": "Livello {{level}}",
-      "immuneTo": "Immune a"
+      "immuneTo": "Immune a",
+      "phases_one": "{{count}} fase",
+      "phases_other": "{{count}} fasi",
+      "attacks": "Attacchi e incantesimi",
+      "otherActions": "Altre azioni"
     },
     "settings": {
       "title": "Impostazioni schermo"
