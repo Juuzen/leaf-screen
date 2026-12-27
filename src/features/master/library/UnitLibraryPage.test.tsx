@@ -233,7 +233,7 @@ describe('unit libraries', () => {
 
     await user.selectOptions(within(editor).getByLabelText('Terra'), 'Resistente')
     await user.selectOptions(within(editor).getByLabelText('Ghiaccio'), 'Normale')
-    await user.click(within(editor).getByRole('button', { name: 'Rimuovi regola: Tactics' }))
+    await user.click(within(editor).getByRole('button', { name: 'Rimuovi voce: Tactics' }))
     const defense = within(editor).getByRole('group', { name: 'Difesa' })
     await user.clear(within(defense).getByLabelText('Bonus'))
     await user.type(within(defense).getByLabelText('Bonus'), '2')
@@ -258,6 +258,48 @@ describe('unit libraries', () => {
         check: { attributes: ['dexterity', 'insight'], bonus: 4 },
       })
     })
+  })
+
+  it('edits what only the GM reads: initiative, villain, phases, parts and gear', async () => {
+    await library.saveUnit(wyrm)
+    const user = userEvent.setup()
+    renderMaster('/master/enemies')
+    const editor = await screen.findByRole('article', { name: 'Ember Wyrm' })
+    const saved = async () => (await stored(wyrm.id))?.profile
+
+    const initiative = within(editor).getByRole('group', { name: 'Iniziativa' })
+    expect(initiative).toHaveTextContent('= 16')
+    const bonus = within(initiative).getByLabelText('Bonus')
+    await user.clear(bonus)
+    expect(within(editor).getByRole('status')).toHaveTextContent('Non salvato')
+    expect(initiative).toHaveTextContent('= —')
+    await user.type(bonus, '-3')
+    expect(initiative).toHaveTextContent('= 9')
+
+    await user.selectOptions(within(editor).getByLabelText('Cattivo'), 'Cattivo supremo')
+    await user.clear(within(editor).getByLabelText('Fasi'))
+    await user.type(within(editor).getByLabelText('Fasi'), '2')
+    await user.type(within(editor).getByLabelText('Parti'), 'Testa e coda')
+
+    const notes = within(editor).getByRole('group', { name: 'Note' })
+    await user.selectOptions(within(notes).getByLabelText('Sezione'), 'Equipaggiamento')
+    const gear = within(editor).getByRole('group', { name: 'Equipaggiamento' })
+    expect(within(gear).getByDisplayValue('Tactics')).toBeInTheDocument()
+    await user.click(within(notes).getByRole('button', { name: 'Aggiungi nota' }))
+
+    await waitFor(async () =>
+      expect(await saved()).toMatchObject({
+        initiativeBonus: -3,
+        villain: 'supreme',
+        phases: 2,
+        multipart: 'Testa e coda',
+        rules: [
+          { name: 'Smoulder', section: 'special' },
+          { name: 'Tactics', section: 'gear' },
+          { name: 'Nuova voce', section: 'notes' },
+        ],
+      }),
+    )
   })
 
   it('the profile can be added and taken away: the last PV stay, and can be typed again', async () => {

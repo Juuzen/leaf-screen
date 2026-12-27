@@ -11,11 +11,15 @@ import {
   MAX_LEVEL,
   MIN_LEVEL,
   RANKS,
+  RULE_SECTIONS,
   SPECIES,
   toggleStatusIn,
+  VILLAINS,
   type Affinity,
   type AffinityElement,
   type DieSize,
+  type Profile,
+  type Villain,
 } from '@/domain'
 import { GameTerm } from '@/features/display'
 import { Button } from '@/shared/ui/Button'
@@ -56,6 +60,13 @@ function SelectField<T extends string>({ label, value, onChange, options }: Sele
   )
 }
 
+/** What a typed bonus comes to. */
+const Result = ({ value }: { value: number | null }) => (
+  <span className="flex h-10 min-w-12 items-center text-lg font-semibold text-ink tabular-nums">
+    = {value ?? '—'}
+  </span>
+)
+
 type DefenseFieldProps = {
   title: string
   /** The attribute whose die it starts from. */
@@ -91,9 +102,7 @@ function DefenseField({ title, attribute, value, result, invalid, onChange }: De
           aria-invalid={invalid || undefined}
           className="w-20"
         />
-        <span className="flex h-10 min-w-12 items-center text-lg font-semibold text-ink tabular-nums">
-          = {result ?? '—'}
-        </span>
+        <Result value={result} />
       </div>
       {invalid && <p className="text-xs text-danger-ink">{t('library.errors.number')}</p>}
     </fieldset>
@@ -110,11 +119,12 @@ type Props = {
 /** What the rules know of an enemy. PV, PM and defenses are worked out from here. */
 export function ProfileEditor({ profile, errors, onChange }: Props) {
   const { t } = useTranslation()
+  const gmOnlyId = useId()
   const set = (changes: Partial<ProfileDraft>) => onChange({ ...profile, ...changes })
   const parsed = parseProfile(profile).profile
   const stats = parsed && derivedStats(parsed)
 
-  const numberField = (field: 'level' | 'hpBonus' | 'mpBonus') => {
+  const numberField = (field: 'level' | 'hpBonus' | 'mpBonus' | 'phases') => {
     const invalid = errors.includes(field)
     return (
       <div className="flex flex-col gap-1">
@@ -137,7 +147,7 @@ export function ProfileEditor({ profile, errors, onChange }: Props) {
     const { [element]: _previous, ...others } = profile.affinities
     set({ affinities: affinity === '' ? others : { ...others, [element]: affinity } })
   }
-  const setRule = (id: string, changes: { name?: string; text?: string }) =>
+  const setRule = (id: string, changes: Partial<Profile['rules'][number]>) =>
     set({ rules: profile.rules.map((r) => (r.id === id ? { ...r, ...changes } : r)) })
 
   return (
@@ -230,73 +240,135 @@ export function ProfileEditor({ profile, errors, onChange }: Props) {
         </div>
       </fieldset>
 
-      <StatusPicker
-        label={t('library.profile.statusImmunities')}
-        value={profile.statusImmunities}
-        onToggle={(status) =>
-          set({ statusImmunities: toggleStatusIn(profile.statusImmunities, status) })
-        }
-      />
+      <section aria-labelledby={gmOnlyId} className="flex flex-col gap-6 border-t border-line pt-6">
+        <div>
+          <h4 id={gmOnlyId} className="text-sm font-semibold text-ink-soft">
+            {t('library.profile.gmOnly')}
+          </h4>
+          <p className="max-w-prose text-sm text-muted">{t('library.profile.rulesHint')}</p>
+        </div>
 
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 text-sm font-semibold text-ink-soft">
-          {t('library.profile.rules')}
-        </legend>
-        <p className="max-w-prose text-sm text-muted">{t('library.profile.rulesHint')}</p>
-        {profile.rules.map((rule) => (
-          <div
-            key={rule.id}
-            className="flex flex-col gap-3 rounded-lg border border-line bg-sunken/60 p-4"
-          >
-            <div className="flex items-end gap-3">
-              <TextField
-                label={t('library.profile.ruleName')}
-                value={rule.name}
-                maxLength={60}
-                onChange={(e) => setRule(rule.id, { name: e.target.value })}
-                aria-invalid={errors.includes(rule.id) || undefined}
-                className="min-w-0 flex-1"
-              />
-              <Button
-                variant="ghost"
-                aria-label={t('library.profile.removeRule', { name: rule.name })}
-                onClick={() => set({ rules: profile.rules.filter((r) => r.id !== rule.id) })}
-                className="hover:text-danger-ink"
-              >
-                <Trash2 className="h-4 w-4" aria-hidden="true" />
-              </Button>
-            </div>
-            {errors.includes(rule.id) && (
-              <p className="text-xs text-danger-ink">{t('library.errors.ruleName')}</p>
-            )}
-            <TextAreaField
-              label={t('library.profile.ruleText')}
-              maxLength={5000}
-              value={rule.text}
-              onValueChange={(text) => setRule(rule.id, { text })}
+        <fieldset className="flex min-w-0 flex-col gap-2">
+          <legend className="mb-2 text-sm font-semibold text-ink-soft">
+            {t('profile.initiative')}
+          </legend>
+          <div className="flex items-end gap-3">
+            <NumberField
+              label={t('library.profile.bonus')}
+              value={profile.initiativeBonus}
+              min={undefined}
+              onValueChange={(initiativeBonus) => set({ initiativeBonus })}
+              aria-invalid={errors.includes('initiativeBonus') || undefined}
+              className="w-20"
             />
+            <Result value={stats?.initiative ?? null} />
           </div>
-        ))}
-        <Button
-          className="self-start"
-          onClick={() =>
-            set({
-              rules: [
-                ...profile.rules,
-                {
-                  id: crypto.randomUUID(),
-                  name: t('library.profile.newRule'),
-                  text: '',
-                  section: 'special',
-                },
-              ],
-            })
+          <p className="text-sm text-muted">{t('library.profile.initiativeHint')}</p>
+          {errors.includes('initiativeBonus') && (
+            <p className="text-xs text-danger-ink">{t('library.errors.number')}</p>
+          )}
+        </fieldset>
+
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_7rem_minmax(0,2fr)]">
+          <SelectField<Villain | ''>
+            label={t('library.profile.villain')}
+            value={profile.villain ?? ''}
+            onChange={(villain) => set({ villain: villain || null })}
+            options={[
+              { value: '', label: t('library.profile.noVillain') },
+              ...VILLAINS.map((v) => ({ value: v, label: t(`profile.villains.${v}`) })),
+            ]}
+          />
+          {numberField('phases')}
+          <TextField
+            label={t('library.profile.multipart')}
+            placeholder={t('library.profile.multipartPlaceholder')}
+            value={profile.multipart}
+            maxLength={300}
+            onChange={(e) => set({ multipart: e.target.value })}
+          />
+        </div>
+
+        <StatusPicker
+          label={t('library.profile.statusImmunities')}
+          value={profile.statusImmunities}
+          onToggle={(status) =>
+            set({ statusImmunities: toggleStatusIn(profile.statusImmunities, status) })
           }
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          {t('library.profile.addRule')}
-        </Button>
-      </fieldset>
+        />
+
+        {RULE_SECTIONS.map((section) => (
+          <fieldset key={section} className="flex flex-col gap-3">
+            <legend className="mb-2 text-sm font-semibold text-ink-soft">
+              {t(`profile.ruleSections.${section}`)}
+            </legend>
+            {profile.rules
+              .filter((rule) => rule.section === section)
+              .map((rule) => (
+                <div
+                  key={rule.id}
+                  className="flex flex-col gap-3 rounded-lg border border-line bg-sunken/60 p-4"
+                >
+                  <div className="flex items-end gap-3">
+                    <TextField
+                      label={t('library.profile.ruleName')}
+                      value={rule.name}
+                      maxLength={60}
+                      onChange={(e) => setRule(rule.id, { name: e.target.value })}
+                      aria-invalid={errors.includes(rule.id) || undefined}
+                      className="min-w-0 flex-1"
+                    />
+                    <SelectField
+                      label={t('library.profile.ruleSection')}
+                      value={rule.section}
+                      onChange={(next) => setRule(rule.id, { section: next })}
+                      options={RULE_SECTIONS.map((r) => ({
+                        value: r,
+                        label: t(`profile.ruleSections.${r}`),
+                      }))}
+                    />
+                    <Button
+                      variant="ghost"
+                      aria-label={t('library.profile.removeRule', { name: rule.name })}
+                      onClick={() => set({ rules: profile.rules.filter((r) => r.id !== rule.id) })}
+                      className="hover:text-danger-ink"
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                  </div>
+                  {errors.includes(rule.id) && (
+                    <p className="text-xs text-danger-ink">{t('library.errors.ruleName')}</p>
+                  )}
+                  <TextAreaField
+                    label={t('library.profile.ruleText')}
+                    maxLength={5000}
+                    value={rule.text}
+                    onValueChange={(text) => setRule(rule.id, { text })}
+                  />
+                </div>
+              ))}
+            <Button
+              className="self-start"
+              onClick={() =>
+                set({
+                  rules: [
+                    ...profile.rules,
+                    {
+                      id: crypto.randomUUID(),
+                      name: t('library.profile.newRule'),
+                      text: '',
+                      section,
+                    },
+                  ],
+                })
+              }
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {t(`library.profile.addRule.${section}`)}
+            </Button>
+          </fieldset>
+        ))}
+      </section>
     </div>
   )
 }

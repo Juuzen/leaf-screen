@@ -451,7 +451,7 @@
       "hpOverMax": "Cannot exceed the maximum.",
       "abilityName": "Every ability needs a name.",
       "level": "Level from 1 to 99.",
-      "ruleName": "Every rule needs a name."
+      "ruleName": "Every entry needs a name."
     },
     "delete": {
       "action": "Delete sheet",
@@ -487,13 +487,24 @@
       "affinities": "Affinities",
       "neutral": "Normal",
       "statusImmunities": "Immune to statuses",
-      "rules": "Special rules",
-      "rulesHint": "Only for you: the players never see them, not even in the study window.",
-      "ruleName": "Rule name",
-      "ruleText": "Rule text",
-      "newRule": "New rule",
-      "addRule": "Add rule",
-      "removeRule": "Remove rule: {{name}}"
+      "gmOnly": "Only for you",
+      "villain": "Villain",
+      "noVillain": "None",
+      "phases": "Phases",
+      "multipart": "Parts",
+      "multipartPlaceholder": "E.g. head and tail, each with its own sheet",
+      "initiativeHint": "Half of Dexterity and Insight, plus the rank and the bonus.",
+      "rulesHint": "From here on nothing reaches the players, not even in the study window.",
+      "ruleName": "Entry name",
+      "ruleText": "Entry text",
+      "newRule": "New entry",
+      "ruleSection": "Section",
+      "addRule": {
+        "special": "Add rule",
+        "gear": "Add gear",
+        "notes": "Add note"
+      },
+      "removeRule": "Remove entry: {{name}}"
     },
     "import": {
       "action": "Import from JSON",
@@ -1658,7 +1669,18 @@
     "defense": "Defense",
     "magicDefense": "Magic defense",
     "defenseShort": "DEF",
-    "magicDefenseShort": "M.DEF"
+    "magicDefenseShort": "M.DEF",
+    "initiative": "Initiative",
+    "villains": {
+      "minor": "Minor villain",
+      "major": "Major villain",
+      "supreme": "Supreme villain"
+    },
+    "ruleSections": {
+      "special": "Special rules",
+      "gear": "Equipment",
+      "notes": "Notes"
+    }
   },
   "study": {
     "title": "Study: {{name}}",

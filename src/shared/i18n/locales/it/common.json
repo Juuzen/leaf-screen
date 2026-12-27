@@ -451,7 +451,7 @@
       "hpOverMax": "Non può superare il massimo.",
       "abilityName": "Ogni abilità ha bisogno di un nome.",
       "level": "Livello da 1 a 99.",
-      "ruleName": "Ogni regola ha bisogno di un nome."
+      "ruleName": "Ogni voce ha bisogno di un nome."
     },
     "delete": {
       "action": "Elimina scheda",
@@ -487,13 +487,24 @@
       "affinities": "Affinità",
       "neutral": "Normale",
       "statusImmunities": "Immune agli status",
-      "rules": "Regole speciali",
-      "rulesHint": "Solo per te: ai giocatori non compaiono mai, nemmeno nello Studio.",
-      "ruleName": "Nome della regola",
-      "ruleText": "Testo della regola",
-      "newRule": "Nuova regola",
-      "addRule": "Aggiungi regola",
-      "removeRule": "Rimuovi regola: {{name}}"
+      "gmOnly": "Solo per te",
+      "villain": "Cattivo",
+      "noVillain": "Nessuno",
+      "phases": "Fasi",
+      "multipart": "Parti",
+      "multipartPlaceholder": "Es. testa e coda, ognuna con la sua scheda",
+      "initiativeHint": "Metà di Destrezza e Intuizione, più il rango e il bonus.",
+      "rulesHint": "Da qui in giù niente arriva ai giocatori, nemmeno nello Studio.",
+      "ruleName": "Nome della voce",
+      "ruleText": "Testo della voce",
+      "newRule": "Nuova voce",
+      "ruleSection": "Sezione",
+      "addRule": {
+        "special": "Aggiungi regola",
+        "gear": "Aggiungi equipaggiamento",
+        "notes": "Aggiungi nota"
+      },
+      "removeRule": "Rimuovi voce: {{name}}"
     },
     "import": {
       "action": "Importa da JSON",
@@ -1658,7 +1669,18 @@
     "defense": "Difesa",
     "magicDefense": "Difesa magica",
     "defenseShort": "DIF",
-    "magicDefenseShort": "D.MAG"
+    "magicDefenseShort": "D.MAG",
+    "initiative": "Iniziativa",
+    "villains": {
+      "minor": "Cattivo minore",
+      "major": "Cattivo maggiore",
+      "supreme": "Cattivo supremo"
+    },
+    "ruleSections": {
+      "special": "Regole speciali",
+      "gear": "Equipaggiamento",
+      "notes": "Note"
+    }
   },
   "study": {
     "title": "Studio: {{name}}",

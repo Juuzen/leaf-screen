@@ -20,7 +20,8 @@ export type AbilityDraft = Omit<Ability, 'mpCostHint' | 'amountHint' | 'check'> 
 export type DefenseDraft = { base: Defense['base']; value: string }
 
 /** The numbers of a profile that are typed. */
-export type ProfileNumber = 'level' | 'hpBonus' | 'mpBonus' | 'defense' | 'magicDefense'
+export type ProfileNumber =
+  'level' | 'hpBonus' | 'mpBonus' | 'defense' | 'magicDefense' | 'initiativeBonus' | 'phases'
 
 export type ProfileDraft = Omit<Profile, ProfileNumber> & {
   level: string
@@ -28,6 +29,8 @@ export type ProfileDraft = Omit<Profile, ProfileNumber> & {
   mpBonus: string
   defense: DefenseDraft
   magicDefense: DefenseDraft
+  initiativeBonus: string
+  phases: string
 }
 
 /** A sheet as edited: numbers stay typed text until they parse. */
@@ -66,6 +69,8 @@ export function toProfileDraft(profile: Profile): ProfileDraft {
     mpBonus: String(profile.mpBonus),
     defense: defense(profile.defense),
     magicDefense: defense(profile.magicDefense),
+    initiativeBonus: String(profile.initiativeBonus),
+    phases: String(profile.phases),
   }
 }
 
@@ -96,7 +101,7 @@ function parseHint(text: string): number | null | undefined {
   return parseWholeNumber(text) ?? undefined
 }
 
-/** The bonus of a check: the only number of a sheet that can go below zero. */
+/** The bonus of a check or of the initiative: the numbers of a sheet that can go below zero. */
 function parseBonus(text: string): number | null {
   return /^-?\d+$/.test(text.trim()) ? Number(text) : null
 }
@@ -108,19 +113,25 @@ export function parseProfile(draft: ProfileDraft): { profile: Profile | null; er
   const mpBonus = parseWholeNumber(draft.mpBonus)
   const defense = parseWholeNumber(draft.defense.value)
   const magicDefense = parseWholeNumber(draft.magicDefense.value)
+  const initiativeBonus = parseBonus(draft.initiativeBonus)
+  const phases = parseWholeNumber(draft.phases)
   const errors = draft.rules.filter((r) => r.name.trim() === '').map((r) => r.id)
   if (level === null || level < MIN_LEVEL || level > MAX_LEVEL) errors.push('level')
   if (hpBonus === null) errors.push('hpBonus')
   if (mpBonus === null) errors.push('mpBonus')
   if (defense === null) errors.push('defense')
   if (magicDefense === null) errors.push('magicDefense')
+  if (initiativeBonus === null) errors.push('initiativeBonus')
+  if (phases === null) errors.push('phases')
   if (
     errors.length > 0 ||
     level === null ||
     hpBonus === null ||
     mpBonus === null ||
     defense === null ||
-    magicDefense === null
+    magicDefense === null ||
+    initiativeBonus === null ||
+    phases === null
   ) {
     return { profile: null, errors }
   }
@@ -132,6 +143,8 @@ export function parseProfile(draft: ProfileDraft): { profile: Profile | null; er
       mpBonus,
       defense: { base: draft.defense.base, value: defense },
       magicDefense: { base: draft.magicDefense.base, value: magicDefense },
+      initiativeBonus,
+      phases,
     },
     errors,
   }
