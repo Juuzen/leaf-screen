@@ -21,6 +21,7 @@ const StudyAbilitySchema = AbilitySchema.pick({
   target: true,
   duration: true,
 }).extend({
+  /** Added to the high roll. */
   amount: z.int().min(0).nullable(),
   mpCost: z.int().min(0).nullable(),
   /** The text, cut into pieces that fit the window. */
@@ -105,7 +106,8 @@ export function studyOf(
             element: a.element,
             target: a.target,
             duration: a.duration,
-            amount: a.amountHint,
+            // Elsewhere the amount is only a reminder for the GM: it is damage when it is rolled.
+            amount: a.check && a.kind === 'damage' ? a.amountHint : null,
             mpCost: a.mpCostHint,
             parts: splitText(a.text),
           }))

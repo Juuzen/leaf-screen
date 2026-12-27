@@ -6,6 +6,7 @@ import type { BattleState, LiveScene, ShowState } from '@/domain'
 import { TransitionEffect } from '@/effects'
 
 import { BattleField, BattleHud } from '../scene/BattleScene'
+import { StudyWindow } from '../study/StudyWindow'
 import { TextOverlayLayer } from '../text/TextOverlayLayer'
 import { AmbienceLayer, type AmbienceTiming } from './AmbienceLayer'
 import { NarrativeScene } from './NarrativeScene'
@@ -177,6 +178,8 @@ export function ProgramScreen({ battle, show }: Props) {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <StudyWindow study={program.kind === 'battle' ? (show?.study ?? null) : null} />
 
       <TextOverlayLayer show={show} />
 

@@ -1626,6 +1626,20 @@
       "absorbs": "AS"
     },
     "defense": "Difesa",
-    "magicDefense": "Difesa magica"
+    "magicDefense": "Difesa magica",
+    "defenseShort": "DIF",
+    "magicDefenseShort": "D.MAG"
+  },
+  "study": {
+    "title": "Studio: {{name}}",
+    "rank": "Rango",
+    "species": "Specie",
+    "maxHp": "PV massimi",
+    "maxMp": "PM massimi",
+    "traits": "Tratti",
+    "affinities": "Affinità",
+    "highRoll": "TM",
+    "cost": "{{count}} PM",
+    "part": "{{name}} ({{part}}/{{parts}})"
   }
 }

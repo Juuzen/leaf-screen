@@ -31,9 +31,16 @@ const wyrm = UnitSchema.parse(
     maxHp: 100,
     maxMp: 40,
     abilities: [
-      ability('fang', { type: 'melee', amountHint: 10, text: 'Morde.' }),
+      ability('fang', {
+        type: 'melee',
+        kind: 'damage',
+        check: { attributes: ['might', 'might'], bonus: 1 },
+        amountHint: 10,
+        text: 'Morde.',
+      }),
       ability('burrow', { type: 'other', text: 'SEGRETO-AZIONE' }),
-      ability('rain', { type: 'offensiveSpell', mpCostHint: 10 }),
+      // The amount of a sheet made by hand is a reminder for the GM, not a formula.
+      ability('rain', { type: 'offensiveSpell', kind: 'damage', mpCostHint: 10, amountHint: 33 }),
     ],
     profile: {
       ...createProfile(),
