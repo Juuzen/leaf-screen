@@ -74,7 +74,8 @@ export function SheetSummary({
         <ScrollText className="h-4 w-4" aria-hidden="true" />
         {t('master.detail.sheet')}
       </summary>
-      <div className="mt-2 flex max-h-[40vh] max-w-prose flex-col gap-2 overflow-y-auto">
+      {/* On a low window it gives way, so the abilities below stay in reach. */}
+      <div className="mt-2 flex max-h-[clamp(8rem,100vh-32rem,40vh)] max-w-prose flex-col gap-2 overflow-y-auto">
         <p>
           {[
             t('master.detail.sheetLevel', { level: profile.level }),
