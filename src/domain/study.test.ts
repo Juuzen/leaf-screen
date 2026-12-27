@@ -48,7 +48,13 @@ const wyrm = UnitSchema.parse(
       traits: 'Paziente',
       affinities: { ice: 'vulnerable' },
       statusImmunities: ['weak'],
-      rules: [{ id: 'r', name: 'SEGRETO-REGOLA', text: 'SEGRETO-TESTO' }],
+      rules: [
+        { id: 'r', name: 'SEGRETO-REGOLA', text: 'SEGRETO-TESTO', section: 'special' },
+        { id: 'g', name: 'SEGRETO-SCUDO', text: '', section: 'gear' },
+      ],
+      villain: 'supreme',
+      phases: 2,
+      multipart: 'SEGRETO-PARTI',
     },
   }),
 )
@@ -88,6 +94,9 @@ describe('what a study shows', () => {
     ])
     const sent = JSON.stringify(study)
     expect(sent).not.toContain('SEGRETO')
+    for (const field of ['villain', 'phases', 'multipart', 'initiative']) {
+      expect(sent).not.toContain(field)
+    }
     expect(sent).not.toContain('statusImmunities')
   })
 

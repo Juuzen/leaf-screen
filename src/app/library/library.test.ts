@@ -1,7 +1,7 @@
 import { Dexie } from 'dexie'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { NO_AUDIO, createUnit, type Encounter } from '@/domain'
+import { NO_AUDIO, createProfile, createUnit, type Encounter } from '@/domain'
 import { LibraryDb } from '@/infra/library/libraryDb'
 
 import { createLibrary, type Library } from './library'
@@ -73,6 +73,23 @@ describe('library', () => {
     expect(read).toMatchObject({
       profile: null,
       abilities: [{ name: 'Artiglio', text: '', check: null, target: '', duration: '' }],
+    })
+  })
+
+  it('reads profiles saved before initiative, villain and gear existed', async () => {
+    const {
+      initiativeBonus: _i,
+      villain: _v,
+      phases: _p,
+      multipart: _m,
+      ...oldProfile
+    } = createProfile()
+    const rules = [{ id: 'r', name: 'Smoulder', text: 'It burns.' }]
+    await lib.db.units.put({ ...goblin, profile: { ...oldProfile, rules } } as never)
+    const [read] = await lib.listUnits('enemy')
+    expect(read?.profile).toEqual({
+      ...createProfile(),
+      rules: [{ ...rules[0], section: 'special' }],
     })
   })
 

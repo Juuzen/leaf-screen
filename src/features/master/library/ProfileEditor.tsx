@@ -283,7 +283,12 @@ export function ProfileEditor({ profile, errors, onChange }: Props) {
             set({
               rules: [
                 ...profile.rules,
-                { id: crypto.randomUUID(), name: t('library.profile.newRule'), text: '' },
+                {
+                  id: crypto.randomUUID(),
+                  name: t('library.profile.newRule'),
+                  text: '',
+                  section: 'special',
+                },
               ],
             })
           }

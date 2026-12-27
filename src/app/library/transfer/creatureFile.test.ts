@@ -40,13 +40,17 @@ describe('reading a creature', () => {
       air: 'resistant',
       dark: 'immune',
     })
-    expect(derivedStats(wyrm.profile!)).toMatchObject({ defense: 8, magicDefense: 10 })
+    expect(derivedStats(wyrm.profile!)).toMatchObject({
+      defense: 8,
+      magicDefense: 10,
+      initiative: 16,
+    })
   })
 
   it('keeps special rules and notes apart, for the GM', () => {
-    expect(wyrm.profile?.rules.map((r) => [r.name, r.text])).toEqual([
-      ['Smoulder', 'Whoever touches it is burnt.'],
-      ['Tactics', 'Opens with the rain.'],
+    expect(wyrm.profile?.rules.map((r) => [r.section, r.name, r.text])).toEqual([
+      ['special', 'Smoulder', 'Whoever touches it is burnt.'],
+      ['notes', 'Tactics', 'Opens with the rain.'],
     ])
   })
 
@@ -165,6 +169,70 @@ describe('odd creatures', () => {
       effect: 'ready:arrow',
       amountHint: 18,
       check: { attributes: ['dexterity', 'insight'], bonus: 3 },
+    })
+  })
+
+  it('gear is listed by name, each weapon once, and armor slows down', () => {
+    const weapon = { name: 'Bow', att1: 'dexterity', att2: 'insight', prec: 0, damage: 8 }
+    const armed = read({
+      ...bare,
+      extra: { init: true, extrainit: '2' },
+      armor: { name: 'Steel plate', def: 11, defbonus: 0, mdefbonus: 0, init: -3 },
+      shield: { name: 'Bronze shield', def: 0, defbonus: 2, mdefbonus: 0, init: 0 },
+      weaponattacks: [
+        { name: 'Shot', weapon },
+        { name: 'Volley', weapon },
+      ],
+      raregear: [{ name: 'Ash ring', effect: 'It **glows**.' }],
+    })
+    expect(armed.profile?.rules.map((r) => [r.section, r.name, r.text])).toEqual([
+      ['gear', 'Steel plate', ''],
+      ['gear', 'Bronze shield', ''],
+      ['gear', 'Bow', ''],
+      ['gear', 'Ash ring', 'It **glows**.'],
+    ])
+    expect(armed.profile?.initiativeBonus).toBe(4 + 2 - 3)
+  })
+
+  it('gear without a number or a name is no gear', () => {
+    const nothing = { def: 0, defbonus: 0, mdefbonus: 0, init: 0 }
+    const bareHanded = read({
+      ...bare,
+      armor: { ...nothing, name: 'Nessuna armatura' },
+      shield: { ...nothing, name: '', defbonus: 2 },
+    })
+    expect(bareHanded.profile?.rules).toEqual([])
+  })
+
+  it('reads how much of a villain it is, its phases and its parts', () => {
+    const villain = { villain: 'supreme', phases: '2', multipart: 'Head and tail' }
+    expect(read({ ...bare, ...villain }).profile).toMatchObject({
+      villain: 'supreme',
+      phases: 2,
+      multipart: 'Head and tail',
+    })
+    for (const said of [{}, { villain: '', phases: '' }, { villain: 'other', phases: -1 }]) {
+      expect(read({ ...bare, ...said }).profile).toMatchObject({
+        villain: null,
+        phases: 0,
+        multipart: '',
+      })
+    }
+  })
+
+  it('keeps the rank of a champion, in a file without immunities nor tags', () => {
+    const champion = read({
+      ...bare,
+      lvl: 50,
+      rank: 'champion4',
+      attributes: { dexterity: 10, insight: 6, might: 10, will: 10 },
+      extra: { def: 4, mDef: 2 },
+    })
+    expect(champion).toMatchObject({ maxHp: 600, maxMp: 200, profile: { rank: 'champion4' } })
+    expect(derivedStats(champion.profile!)).toMatchObject({
+      defense: 14,
+      magicDefense: 8,
+      initiative: 12,
     })
   })
 

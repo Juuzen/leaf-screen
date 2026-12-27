@@ -12,6 +12,7 @@ import {
   SpeciesSchema,
   STATUS_IDS,
   UnitSchema,
+  VillainSchema,
   type Ability,
   type Affinity,
   type Attribute,
@@ -19,6 +20,7 @@ import {
   type EffectRef,
   type Element,
   type Profile,
+  type RuleSection,
   type Unit,
 } from '@/domain'
 import { READY_EFFECTS } from '@/effects'
@@ -60,7 +62,10 @@ const listOf = <T>(item: z.ZodType<T>) =>
     )
 
 const EntrySchema = z.object({ name: str, effect: str })
-const GearSchema = z.object({ def: num, defbonus: num, mdefbonus: num }).nullish().catch(null)
+const GearSchema = z
+  .object({ name: str, def: num, defbonus: num, mdefbonus: num, init: num })
+  .nullish()
+  .catch(null)
 
 const attackFields = {
   name: str,
@@ -108,6 +113,9 @@ const CreatureSchema = z.object({
   species: str,
   traits: str,
   description: str,
+  villain: VillainSchema.nullable().catch(null),
+  phases: num,
+  multipart: str,
   extra: z.preprocess(
     (extra) => (typeof extra === 'object' && extra !== null ? extra : {}),
     z.object({
@@ -119,6 +127,8 @@ const CreatureSchema = z.object({
       mDefOverride: flag,
       precision: flag,
       magic: flag,
+      init: flag,
+      extrainit: num,
     }),
   ),
   armor: GearSchema,
@@ -204,6 +214,18 @@ function defensesOf({ extra, armor, shield }: Creature): Pick<Profile, 'defense'
       ? defense('fixed', extra.mDef)
       : defense('die', magicBonus + extra.mDef),
   }
+}
+
+/**
+ * The names of what it wears and wields: their numbers are already in the defenses, the
+ * initiative and the attacks. "No armor" is told by its numbers, whatever its language.
+ */
+function gearOf({ armor, shield, weaponattacks }: Creature): string[] {
+  const worn = [armor, shield].flatMap((g) =>
+    g && (g.def || g.defbonus || g.mdefbonus || g.init) ? [g.name] : [],
+  )
+  const names = [...worn, ...weaponattacks.map((a) => a.weapon.name)]
+  return [...new Set(names.filter((name) => name.trim()))]
 }
 
 /**
@@ -302,6 +324,14 @@ export function parseCreature(
     })
   }
 
+  const rulesIn = (section: RuleSection, entries: z.infer<typeof EntrySchema>[]) =>
+    entries.map((entry) => ({
+      id: newId(),
+      name: nameOf(entry.name),
+      text: cleanText(entry.effect),
+      section,
+    }))
+
   const profile: Profile = {
     level,
     rank: rank.data,
@@ -319,11 +349,19 @@ export function parseCreature(
     ...defensesOf(creature),
     affinities: affinitiesOf(creature),
     statusImmunities: STATUS_IDS.filter((s) => creature.immunities[s] === true),
-    rules: [...creature.special, ...creature.raregear, ...creature.notes].map((rule) => ({
-      id: newId(),
-      name: nameOf(rule.name),
-      text: cleanText(rule.effect),
-    })),
+    initiativeBonus: (extra.init ? 4 : 0) + extra.extrainit + (creature.armor?.init ?? 0),
+    villain: creature.villain,
+    phases: Math.max(0, creature.phases),
+    multipart: creature.multipart.slice(0, 300),
+    rules: [
+      ...rulesIn('special', creature.special),
+      ...rulesIn(
+        'gear',
+        gearOf(creature).map((name) => ({ name, effect: '' })),
+      ),
+      ...rulesIn('gear', creature.raregear),
+      ...rulesIn('notes', creature.notes),
+    ],
   }
   const { maxHp, maxMp } = derivedStats(profile)
   const unit = UnitSchema.safeParse(

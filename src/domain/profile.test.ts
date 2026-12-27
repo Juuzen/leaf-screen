@@ -16,6 +16,7 @@ describe('derived stats of a profile', () => {
       maxMp: 190,
       defense: 8,
       magicDefense: 10,
+      initiative: 12,
     })
   })
 
@@ -35,6 +36,15 @@ describe('derived stats of a profile', () => {
       magicDefense: { base: 'die', value: 2 },
     }
     expect(derivedStats(profile)).toMatchObject({ defense: 12, magicDefense: 12 })
+  })
+
+  it('initiative is half of Dexterity and Insight, plus what the rank and the bonus add', () => {
+    const initiative = (changes: Partial<Profile>) =>
+      derivedStats({ ...queen, ...changes }).initiative
+    expect(initiative({ initiativeBonus: 4 })).toBe(16)
+    expect(initiative({ rank: 'elite' })).toBe(11)
+    expect(initiative({ rank: 'soldier' })).toBe(9)
+    expect(initiative({ rank: 'soldier', initiativeBonus: -3 })).toBe(6)
   })
 
   it('a new profile is valid', () => {

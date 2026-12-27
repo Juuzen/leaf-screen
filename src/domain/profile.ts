@@ -48,6 +48,16 @@ export const AffinityElementSchema = z.enum(ELEMENTS).exclude(['nonElemental'])
 export const AFFINITY_ELEMENTS = AffinityElementSchema.options
 export type AffinityElement = z.infer<typeof AffinityElementSchema>
 
+/** A villain of the story, by how much it weighs. */
+export const VILLAINS = ['minor', 'major', 'supreme'] as const
+export const VillainSchema = z.enum(VILLAINS)
+export type Villain = z.infer<typeof VillainSchema>
+
+/** The groups the entries only the GM reads are kept in. */
+export const RULE_SECTIONS = ['special', 'gear', 'notes'] as const
+export const RuleSectionSchema = z.enum(RULE_SECTIONS)
+export type RuleSection = z.infer<typeof RuleSectionSchema>
+
 /** A defense: the attribute's die plus `value`, or `value` alone (as with heavy armor). */
 export const DefenseSchema = z.object({
   base: z.enum(['die', 'fixed']),
@@ -58,7 +68,7 @@ export type Defense = z.infer<typeof DefenseSchema>
 export const MIN_LEVEL = 1
 export const MAX_LEVEL = 99
 
-/** What the rules know about an enemy. Its PV, PM and defenses come from here. */
+/** What the rules know about an enemy. Its PV, PM, defenses and initiative come from here. */
 export const ProfileSchema = z.object({
   level: z.int().min(MIN_LEVEL).max(MAX_LEVEL),
   rank: RankSchema,
@@ -72,13 +82,23 @@ export const ProfileSchema = z.object({
   magicDefense: DefenseSchema,
   /** A damage type left out is neutral. */
   affinities: z.partialRecord(AffinityElementSchema, AffinitySchema),
-  /** GM only: the players never see these two. */
+  // From here on, GM only: the players never see any of it. Older profiles have only the
+  // immunities and the rules, without a section.
+  /** Can be negative, as with heavy armor. */
+  initiativeBonus: z.int().default(0),
+  /** null = not a villain. */
+  villain: VillainSchema.nullable().default(null),
+  /** 0 = not said. */
+  phases: z.int().min(0).default(0),
+  /** How it is split into parts, in the GM's words. */
+  multipart: z.string().max(300).default(''),
   statusImmunities: z.array(StatusIdSchema),
   rules: z.array(
     z.object({
       id: z.string().min(1),
       name: z.string().trim().min(1).max(60),
       text: z.string().max(5000),
+      section: RuleSectionSchema.default('special'),
     }),
   ),
 })
@@ -96,6 +116,10 @@ export function createProfile(): Profile {
     defense: { base: 'die', value: 0 },
     magicDefense: { base: 'die', value: 0 },
     affinities: {},
+    initiativeBonus: 0,
+    villain: null,
+    phases: 0,
+    multipart: '',
     statusImmunities: [],
     rules: [],
   }
@@ -109,17 +133,26 @@ function championSize(rank: Rank): number | null {
 const defenseValue = ({ base, value }: Defense, die: DieSize) =>
   base === 'fixed' ? value : die + value
 
-export type DerivedStats = { maxHp: number; maxMp: number; defense: number; magicDefense: number }
+export type DerivedStats = {
+  maxHp: number
+  maxMp: number
+  defense: number
+  magicDefense: number
+  initiative: number
+}
 
 /** The numbers the rules give to a profile. Never stored apart from PV and PM on the sheet. */
 export function derivedStats(profile: Profile): DerivedStats {
   const { level, rank, attributes } = profile
   const champion = championSize(rank)
   const hpFactor = champion ?? (rank === 'elite' ? 2 : 1)
+  const rankInitiative = rank === 'soldier' ? 0 : hpFactor
   return {
     maxHp: (2 * level + 5 * attributes.might + profile.hpBonus) * hpFactor,
     maxMp: (level + 5 * attributes.willpower + profile.mpBonus) * (champion ? 2 : 1),
     defense: defenseValue(profile.defense, attributes.dexterity),
     magicDefense: defenseValue(profile.magicDefense, attributes.insight),
+    initiative:
+      (attributes.dexterity + attributes.insight) / 2 + rankInitiative + profile.initiativeBonus,
   }
 }
