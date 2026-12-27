@@ -51,7 +51,11 @@ describe('TurnTracker', () => {
   it('is there only with an initiative, in a battle in progress', () => {
     const { rerender } = render(<BattleScene battle={active} />)
     expect(tracker()).toBeNull()
-    const ended = run(battle, { type: 'END_BATTLE', outcome: { kind: 'victory', text: '' } })
+    const ended = run(battle, {
+      type: 'END_BATTLE',
+      outcome: { kind: 'victory', text: '' },
+      now: 0,
+    })
     rerender(<BattleScene battle={ended} />)
     expect(tracker()).toBeNull()
   })

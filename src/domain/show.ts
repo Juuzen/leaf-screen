@@ -274,8 +274,8 @@ export function applyShowCommand(
       return { ...state, study: { ...study, entryId } }
     }
 
+    // From a battle too: an ended one gives way to the next.
     case 'ENTER_BATTLE': {
-      if (state.mode === 'battle') return state
       const fadeSeconds = command.fadeSeconds ?? DEFAULT_SHOW_DEFAULTS.fadeSeconds
       return {
         ...state,

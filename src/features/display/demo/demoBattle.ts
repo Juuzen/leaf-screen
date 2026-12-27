@@ -5,9 +5,12 @@ import { createCombatant, createDefaultPresentation, SILENT_PLAN, type BattleSta
  * healthy, Crisis, KO, statuses, MP, revealed/hidden enemy stats, flipped sprite, long names.
  */
 export const demoBattle: BattleState = {
+  encounterId: 'demo',
   name: 'Demo',
   phase: 'active',
   outcome: null,
+  outcomeSeconds: 10,
+  closesAt: null,
   // Halfway through a round.
   initiative: {
     first: 'ally',

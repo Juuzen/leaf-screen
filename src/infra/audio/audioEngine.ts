@@ -45,8 +45,6 @@ export type AudioEngine = {
    * setMusic. null: no intro, or it is over.
    */
   setIntro: (intro: PlayingIntro | null) => void
-  /** Decodes tracks about to be needed, so they start on time. Replaces the previous ones. */
-  preload: (assetIds: readonly string[]) => void
   /** The ambient sounds that should be playing: each comes and goes with its own fade. */
   setAmbient: (instances: readonly AmbientInstance[]) => void
   /**
@@ -253,7 +251,6 @@ export function createAudioEngine({
   let replaced: Player[] = []
   const ambient = new Map<string, { fade: number; player: Player }>()
   let intro: { run: number; endsAt: Promise<number | undefined>; player: Player } | null = null
-  let preloaded: (() => void)[] = []
 
   /** Everything still heard leaves, once what takes over is ready. */
   const dismiss = (fade: number) => {
@@ -332,12 +329,6 @@ export function createAudioEngine({
         0,
       )
       intro = { run: next.run, endsAt, player }
-    },
-
-    preload(assetIds) {
-      const next = assetIds.map((id) => hold(id).close)
-      for (const close of preloaded) close()
-      preloaded = next
     },
 
     setMusic(next) {

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 
@@ -34,5 +34,31 @@ describe('Encounters', () => {
     expect(await library.listEncounters()).toMatchObject([{ areaId: null }])
     await user.click(screen.getByRole('link', { name: 'Torna agli incontri' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/master/encounters'))
+  })
+
+  it('sends one on air, and no other until that battle is over', async () => {
+    await library.addScene(createEncounter('a', 'Agguato'), null)
+    await library.addScene(createEncounter('z', 'Zuffa'), null)
+    const user = userEvent.setup()
+    const router = renderMaster('/master/encounters')
+    const row = async (name: string) =>
+      (await screen.findByRole('region', { name: 'Incontri' })) &&
+      (await screen.findByText(name)).closest('li')!
+    await user.click(within(await row('Agguato')).getByRole('button', { name: 'Manda in onda' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/master/battle'))
+
+    await act(() => router.navigate('/master/encounters'))
+    expect(within(await row('Agguato')).getByRole('button', { name: 'In onda ora' })).toBeDisabled()
+    const other = within(await row('Zuffa')).getByRole('button', { name: 'Manda in onda' })
+    expect(other).toBeDisabled()
+    expect(screen.getByText(/C'è già una battaglia in corso/)).toBeInTheDocument()
+
+    // With the banner up, the next one can take its place.
+    act(() => {
+      const outcome = { kind: 'victory', text: '' } as const
+      battleStore.getState().dispatch({ type: 'END_BATTLE', outcome, now: Date.now() })
+    })
+    await user.click(other)
+    await waitFor(() => expect(battleStore.getState().battle.encounterId).toBe('z'))
   })
 })

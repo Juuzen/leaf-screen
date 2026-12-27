@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 
@@ -211,17 +211,6 @@ describe('action composer', () => {
     await user.type(amount('Maga'), '15')
     await user.click(within(detail()).getByRole('button', { name: 'Agisci' }))
     expect(find('mage').mp).toBe(25)
-  })
-
-  it('works during preparation, telling the GM the players see no sequence', async () => {
-    seed('preparation')
-    const user = userEvent.setup()
-    renderMaster()
-    expect(within(detail()).getByText(/i giocatori non vedono la sequenza/)).toBeInTheDocument()
-    await user.click(target('Goblin'))
-    await user.type(amount('Goblin'), '4')
-    await user.click(within(detail()).getByRole('button', { name: 'Agisci' }))
-    await waitFor(() => expect(find('gob').hp).toBe(16))
   })
 
   it('Esc steps back: composer → abilities → GM action', async () => {

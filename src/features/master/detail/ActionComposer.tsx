@@ -38,7 +38,6 @@ export function ActionComposer({ actor }: { actor: Combatant | undefined }) {
   const { t } = useTranslation()
   const { dispatch } = useBattleActions()
   const all = useBattleStore((s) => s.battle.combatants)
-  const preparing = useBattleStore((s) => s.battle.phase === 'preparation')
   const draft = useActionDraft()
   const built = buildAction(draft, all)
   const targetCount =
@@ -155,7 +154,6 @@ export function ActionComposer({ actor }: { actor: Combatant | undefined }) {
           >
             {footerText(t, built.problem, targetCount, actor)}
           </p>
-          {preparing && <p className="text-xs text-warning-ink">{t('master.action.preparing')}</p>}
         </div>
         <Button type="submit" variant="primary" disabled={!ok}>
           <Sparkles className="h-4 w-4" aria-hidden="true" />

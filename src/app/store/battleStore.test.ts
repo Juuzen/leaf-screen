@@ -1,9 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { StateStorage } from 'zustand/middleware'
 
-import { createDefaultAudio, createCombatant, createEmptyBattle, type BattleState } from '@/domain'
+import { createCombatant, createEmptyBattle, type BattleState } from '@/domain'
 
-import { BATTLE_STORAGE_KEY, createBattleStore, type BattleChange } from './battleStore'
+import {
+  BATTLE_STORAGE_KEY,
+  BATTLE_STORAGE_VERSION,
+  createBattleStore,
+  type BattleChange,
+} from './battleStore'
 
 function memoryStorage(initial: Record<string, string> = {}): StateStorage & {
   data: Record<string, string>
@@ -104,173 +109,22 @@ describe('battle store', () => {
         ],
       }
       const storage = memoryStorage({
-        [BATTLE_STORAGE_KEY]: JSON.stringify({ state: { battle: corrupt }, version: 4 }),
+        [BATTLE_STORAGE_KEY]: JSON.stringify({
+          state: { battle: corrupt },
+          version: BATTLE_STORAGE_VERSION,
+        }),
       })
 
       const store = createBattleStore({ storage })
       expect(store.getState().battle).toEqual(createEmptyBattle())
     })
 
-    it('upgrades a v1 save (no MP, portraits or presentation settings)', () => {
-      const v1 = {
-        name: 'Old',
-        backgroundAssetId: null,
-        combatants: [
-          {
-            id: 'h',
-            name: 'Hero',
-            side: 'ally',
-            maxHp: 30,
-            hp: 12,
-            statuses: ['slow'],
-            spriteAssetId: null,
-            flipSprite: false,
-          },
-        ],
-      }
+    it('starts over from an empty field when the save is of an older version', () => {
+      const old = { ...createEmptyBattle('Agguato'), phase: 'preparation' }
       const storage = memoryStorage({
-        [BATTLE_STORAGE_KEY]: JSON.stringify({ state: { battle: v1 }, version: 1 }),
+        [BATTLE_STORAGE_KEY]: JSON.stringify({ state: { battle: old }, version: 14 }),
       })
-
-      const store = createBattleStore({ storage })
-      const hero = store.getState().battle.combatants[0]
-      expect(hero).toMatchObject({
-        hp: 12,
-        maxMp: 0,
-        mp: 0,
-        revealStats: false,
-        statuses: ['slow'],
-      })
-      expect(store.getState().battle.presentation.enemyPanel.mode).toBe('auto')
-      expect(store.getState().battle.phase).toBe('preparation') // no enemies in that save
-    })
-
-    it('treats a v2 save with enemies on the field as an active battle', () => {
-      const v2 = {
-        ...createEmptyBattle(),
-        combatants: [createCombatant({ id: 'o', name: 'Orc', side: 'enemy', maxHp: 10 })],
-      } as Partial<BattleState>
-      delete v2.phase
-      const storage = memoryStorage({
-        [BATTLE_STORAGE_KEY]: JSON.stringify({ state: { battle: v2 }, version: 2 }),
-      })
-      expect(createBattleStore({ storage }).getState().battle.phase).toBe('active')
-    })
-
-    it('upgrades a v8 save: no fade of its own, and no waiting background any more', () => {
-      const { fadeSeconds: _dropped, ...v8 } = createEmptyBattle()
-      const presentation = { ...v8.presentation, waitingBackgroundAssetId: 'tavern' }
-      const storage = memoryStorage({
-        [BATTLE_STORAGE_KEY]: JSON.stringify({
-          state: { battle: { ...v8, name: 'Agguato', presentation } },
-          version: 8,
-        }),
-      })
-      const { battle } = createBattleStore({ storage }).getState()
-      expect(battle).toMatchObject({ name: 'Agguato', fadeSeconds: null })
-      expect(battle.presentation).not.toHaveProperty('waitingBackgroundAssetId')
-    })
-
-    it('upgrades a v4 save: combatants come from no library sheet', () => {
-      const hero = createCombatant({ id: 'hero', name: 'Hero', side: 'ally', maxHp: 40 })
-      const { unitId: _dropped, ...v4Hero } = hero
-      const storage = memoryStorage({
-        [BATTLE_STORAGE_KEY]: JSON.stringify({
-          state: { battle: { ...createEmptyBattle(), combatants: [v4Hero] } },
-          version: 4,
-        }),
-      })
-      const [restored] = createBattleStore({ storage }).getState().battle.combatants
-      expect(restored).toMatchObject({ id: 'hero', unitId: null })
-    })
-
-    it('upgrades a v5 save with default music settings', () => {
-      const { audio: _dropped, ...v5Presentation } = createEmptyBattle().presentation
-      const storage = memoryStorage({
-        [BATTLE_STORAGE_KEY]: JSON.stringify({
-          state: { battle: { ...createEmptyBattle(), presentation: v5Presentation } },
-          version: 5,
-        }),
-      })
-      const { audio } = createBattleStore({ storage }).getState().battle.presentation
-      expect(audio).toEqual(createDefaultAudio())
-    })
-
-    it('upgrades a v10 save: the track becomes the sound of the encounter', () => {
-      const { audio: _audio, ...battle } = createEmptyBattle()
-      const audio = { musicAssetId: 'war', musicVolume: 35, sfxVolume: 10, muted: true }
-      const v10 = { ...battle, presentation: { ...battle.presentation, audio } }
-      const storage = memoryStorage({
-        [BATTLE_STORAGE_KEY]: JSON.stringify({ state: { battle: v10 }, version: 10 }),
-      })
-      const upgraded = createBattleStore({ storage }).getState().battle
-      expect(upgraded.audio.music).toMatchObject([{ assetId: 'war', loop: true }])
-      expect(upgraded.presentation.audio).toEqual({
-        ...createDefaultAudio(),
-        musicVolume: 35,
-        sfxVolume: 10,
-        muted: true,
-      })
-    })
-
-    it('upgrades a v6 save: combatants keep the automatic formation', () => {
-      const {
-        placement: _p,
-        depth: _d,
-        ...v6Hero
-      } = createCombatant({
-        id: 'hero',
-        name: 'Hero',
-        side: 'ally',
-        maxHp: 30,
-      })
-      const storage = memoryStorage({
-        [BATTLE_STORAGE_KEY]: JSON.stringify({
-          state: { battle: { ...createEmptyBattle(), combatants: [v6Hero] } },
-          version: 6,
-        }),
-      })
-      const [restored] = createBattleStore({ storage }).getState().battle.combatants
-      expect(restored).toMatchObject({ id: 'hero', placement: null, depth: null })
-    })
-
-    it('upgrades a v7 save: no outcome yet', () => {
-      const { outcome: _none, ...v7 } = createEmptyBattle()
-      const storage = memoryStorage({
-        [BATTLE_STORAGE_KEY]: JSON.stringify({ state: { battle: v7 }, version: 7 }),
-      })
-      const { battle } = createBattleStore({ storage }).getState()
-      expect(battle.outcome).toBeNull()
-      expect(battle.phase).toBe('preparation')
-    })
-
-    it('upgrades a v11 save: no remembered free actions, the rest as it was', () => {
-      const { battleAbilities: _none, ...v11 } = { ...createEmptyBattle(), name: 'Agguato' }
-      const storage = memoryStorage({
-        [BATTLE_STORAGE_KEY]: JSON.stringify({ state: { battle: v11 }, version: 11 }),
-      })
-      const { battle } = createBattleStore({ storage }).getState()
-      expect(battle).toEqual({ ...v11, battleAbilities: {} })
-    })
-
-    it('upgrades a v12 save: nothing studied yet, the rest as it was', () => {
-      const { studied: _none, ...v12 } = { ...createEmptyBattle(), name: 'Agguato' }
-      const storage = memoryStorage({
-        [BATTLE_STORAGE_KEY]: JSON.stringify({ state: { battle: v12 }, version: 12 }),
-      })
-      const { battle } = createBattleStore({ storage }).getState()
-      expect(battle).toEqual({ ...v12, studied: {} })
-    })
-
-    it('upgrades a v13 save: no initiative yet, everybody acts once a round', () => {
-      const { initiative: _none, ...empty } = { ...createEmptyBattle(), name: 'Agguato' }
-      const { turns: _one, ...hero } = createCombatant(addHero.combatant)
-      const v13 = { ...empty, combatants: [hero] }
-      const storage = memoryStorage({
-        [BATTLE_STORAGE_KEY]: JSON.stringify({ state: { battle: v13 }, version: 13 }),
-      })
-      const { battle } = createBattleStore({ storage }).getState()
-      expect(battle).toEqual({ ...v13, initiative: null, combatants: [{ ...hero, turns: 1 }] })
+      expect(createBattleStore({ storage }).getState().battle).toEqual(createEmptyBattle())
     })
   })
 })

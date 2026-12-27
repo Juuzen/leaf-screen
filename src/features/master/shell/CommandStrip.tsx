@@ -9,7 +9,6 @@ import { Button } from '@/shared/ui/Button'
 
 import { ErrorBanner } from '../controls/ErrorBanner'
 import { usePreviewWindow } from '../preview/previewWindowStore'
-import { BattlePhaseControls } from './BattlePhaseControls'
 import { DesktopControls } from './DesktopControls'
 import { ShortcutHelp } from './ShortcutHelp'
 
@@ -78,8 +77,8 @@ function DisplayConnection({ displays }: { displays: number }) {
 }
 
 /**
- * Persistent bar above every section: the player-screen link on the left, undo and the
- * battle phase transition on the right. Everything the GM may need mid-fight, whatever page is open.
+ * Persistent bar above every section: the player-screen link on the left, the preview and the
+ * shortcuts on the right.
  */
 export function CommandStrip({ displays }: { displays: number }) {
   const { t } = useTranslation()
@@ -94,7 +93,6 @@ export function CommandStrip({ displays }: { displays: number }) {
         <DesktopControls />
         <div className="ml-auto flex min-w-0 items-center gap-3">
           <PreviewToggle />
-          <BattlePhaseControls />
           <ShortcutHelp />
         </div>
       </div>

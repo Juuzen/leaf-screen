@@ -17,6 +17,7 @@ const scene: Encounter = {
   id: 'porto',
   kind: 'battle',
   fadeSeconds: null,
+  outcomeSeconds: null,
   areaId: 'area',
   order: 0,
   name: 'Agguato al porto',

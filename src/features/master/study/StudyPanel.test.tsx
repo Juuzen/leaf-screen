@@ -183,7 +183,7 @@ describe('studying an enemy in battle', () => {
   })
 
   it('waits for the battle, and for the screen, saying why', async () => {
-    seed('preparation')
+    seed('ended')
     const user = userEvent.setup()
     renderMaster()
     const detail = await selectCombatant(user, 'Ember Wyrm 1')

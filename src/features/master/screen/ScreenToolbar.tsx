@@ -9,6 +9,7 @@ import { Button } from '@/shared/ui/Button'
 import { NumberField, Toggle } from '@/shared/ui/fields'
 import { Popover } from '@/shared/ui/Popover'
 
+import { BattlePhaseControls } from './BattlePhaseControls'
 import { LiveAudio, MuteButton } from './LiveAudio'
 
 /** Seconds field that commits on blur / Enter, so typing doesn't spam the player screen. */
@@ -130,19 +131,24 @@ function EnemyWindowToggle() {
   )
 }
 
-/** The cockpit's own bar: the scene's name, the enemy window, audio and the screen settings. */
+/**
+ * The cockpit's own bar: the battle's name, the enemy window, audio and the screen settings, then
+ * how the battle ends.
+ */
 export function ScreenToolbar() {
   const { t } = useTranslation()
   const name = useBattleStore((s) => s.battle.name)
+  const idle = useBattleStore((s) => s.battle.phase === 'idle')
   return (
     <div className="flex flex-wrap items-center gap-3">
       <h1 className="min-w-0 flex-1 truncate font-display text-2xl font-bold tracking-wide text-ink-strong">
-        {name || t('master.screen.untitled')}
+        {idle ? t('master.nav.battle') : name || t('master.screen.untitled')}
       </h1>
-      <EnemyWindowToggle />
+      {!idle && <EnemyWindowToggle />}
       <LiveAudio />
       <MuteButton />
       <ScreenSettings />
+      <BattlePhaseControls />
     </div>
   )
 }

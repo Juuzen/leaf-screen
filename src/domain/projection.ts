@@ -4,12 +4,11 @@ import type { BattleEvent } from './events'
 
 /** The fighters are not on the players' screen yet. */
 export const isFieldHidden = (battle: Pick<BattleState, 'phase'>): boolean =>
-  battle.phase === 'preparation' || battle.phase === 'intro'
+  battle.phase === 'idle' || battle.phase === 'intro'
 
 /**
- * What the players are allowed to see. During preparation the
- * scene stays on their screen, so no combatant is sent at all (enemies being set up stay secret, not just
- * hidden by CSS); during the intro the field is on their screen, still empty. Once the battle has started (and after it ends, until the encounter does)
+ * What the players are allowed to see. During the intro the field is on their screen, still
+ * empty: no combatant is sent at all, so they stay secret, not just hidden by CSS. Once the battle has started (and after it ends, until the encounter does)
  * they see everything except what the GM's side remembers (free actions, study levels). Pure, so the Master can use it for both the sync and its preview.
  */
 export function projectForPlayers(battle: BattleState): BattleState {
@@ -30,7 +29,7 @@ function subjectOf(event: BattleEvent): CombatantId | null {
 }
 
 /**
- * Drops events about combatants the players cannot see (all of them while preparing, and
+ * Drops events about combatants the players cannot see (all of them until the intro ends, and
  * with them any action sequence: nobody is on their screen to play it). Battle-level
  * events (start, end, presentation…) always go through; the full-state load event never does.
  */

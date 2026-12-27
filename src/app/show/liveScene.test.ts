@@ -2,7 +2,13 @@ import { renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createLibrary, type Library } from '@/app/library/library'
-import { createShowStore, SHOW_STORAGE_KEY, type ShowStore } from '@/app/store/showStore'
+import { createBattleStore } from '@/app/store'
+import {
+  createShowStore,
+  SHOW_STORAGE_KEY,
+  SHOW_STORAGE_VERSION,
+  type ShowStore,
+} from '@/app/store/showStore'
 import {
   createEmptyShow,
   singleTrack,
@@ -14,8 +20,10 @@ import {
   type NarrativeScene,
   type ShowState,
 } from '@/domain'
+import { startEncounterCommand } from '@/domain/encounter.test-utils'
 import { LibraryDb } from '@/infra/library/libraryDb'
 
+import { linkBattleToShow } from './battleLink'
 import { goLive, refreshLive, useLiveSceneRefresh } from './liveScene'
 
 let lib: Library
@@ -69,6 +77,37 @@ describe('goLive', () => {
     expect(await goLive('agguato', { library: lib, store })).toBe(false)
     expect(await goLive('nope', { library: lib, store })).toBe(false)
     expect(store.getState().show.cue).toBe(0)
+  })
+
+  describe('over a battle', () => {
+    const fight = async () => {
+      await addMolo()
+      const area = await lib.createArea('Foresta')
+      await lib.addScene(createNarrativeScene('radura', 'La radura'), area.id)
+      const battleStore = createBattleStore({ storage: null })
+      const stop = linkBattleToShow({ battleStore, showStore: store, library: lib })
+      await goLive('radura', { library: lib, store, battleStore })
+      battleStore.getState().dispatch(startEncounterCommand())
+      return { battleStore, stop }
+    }
+
+    it('closes it, and goes to the scene without passing by the one before', async () => {
+      const { battleStore, stop } = await fight()
+      const seen: string[] = []
+      store.changes.subscribe((show) => seen.push(`${show.mode} ${show.live?.name}`))
+      expect(await goLive('molo', { library: lib, store, battleStore })).toBe(true)
+      expect(seen).toEqual(['scene Il molo'])
+      expect(battleStore.getState().battle).toMatchObject({ phase: 'idle', outcome: null })
+      stop()
+    })
+
+    it('leaves it alone when the scene is not there any more', async () => {
+      const { battleStore, stop } = await fight()
+      expect(await goLive('nope', { library: lib, store, battleStore })).toBe(false)
+      expect(battleStore.getState().battle.phase).toBe('active')
+      expect(store.getState().show.mode).toBe('battle')
+      stop()
+    })
   })
 })
 
@@ -132,30 +171,11 @@ describe('show store', () => {
     expect(reloaded.getState().show).toEqual(first.getState().show)
   })
 
-  it('reads a show of phase 21: the track of the scene on air goes on', () => {
+  it('starts from black when the save is of an older version', () => {
     const storage = memoryStorage()
-    const { audio: _audio, ...show } = createEmptyShow()
-    const live = {
-      sceneId: 'molo',
-      name: 'Il molo',
-      media: null,
-      texts: [],
-      audio: { assetId: 'tema', fadeSeconds: 4 },
-      fadeSeconds: 1,
-    }
-    const state = { show: { ...show, live } }
-    storage.setItem(SHOW_STORAGE_KEY, JSON.stringify({ state, version: 2 }))
-    expect(createShowStore({ storage }).getState().show).toMatchObject({
-      live: { audio: { defaultMusicId: 'music' } },
-      audio: { music: { assetId: 'tema', fadeSeconds: 4 } },
-    })
-  })
-
-  it('reads a show saved before the study window: the battle on air goes on', () => {
-    const storage = memoryStorage()
-    const { study: _study, ...show } = { ...createEmptyShow(), mode: 'battle' as const }
-    storage.setItem(SHOW_STORAGE_KEY, JSON.stringify({ state: { show }, version: 3 }))
-    expect(createShowStore({ storage }).getState().show).toEqual({ ...show, study: null })
+    const show = { ...createEmptyShow(), mode: 'battle' }
+    storage.setItem(SHOW_STORAGE_KEY, JSON.stringify({ state: { show }, version: 4 }))
+    expect(createShowStore({ storage }).getState().show).toEqual(createEmptyShow())
   })
 
   it('starts empty when the stored value is corrupt', () => {
@@ -163,7 +183,7 @@ describe('show store', () => {
     const storage = memoryStorage()
     storage.setItem(
       SHOW_STORAGE_KEY,
-      JSON.stringify({ state: { show: { mode: 'party' } }, version: 1 }),
+      JSON.stringify({ state: { show: { mode: 'party' } }, version: SHOW_STORAGE_VERSION }),
     )
     expect(createShowStore({ storage }).getState().show.live).toBeNull()
   })

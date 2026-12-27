@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createLibrary, type Library } from '@/app/library/library'
 import { createBattleStore, createShowStore, type BattleStore, type ShowStore } from '@/app/store'
 import { combatantFromUnit, createProfile, createUnit, type Unit } from '@/domain'
+import { startEncounterCommand } from '@/domain/encounter.test-utils'
 import { LibraryDb } from '@/infra/library/libraryDb'
 
 import { linkBattleToShow } from './battleLink'
@@ -30,14 +31,18 @@ beforeEach(async () => {
   showStore = createShowStore({ storage: null })
   stop = linkBattleToShow({ battleStore, showStore, library })
   await library.saveUnit(wyrm)
-  const { dispatch } = battleStore.getState()
-  dispatch({ type: 'ADD_COMBATANT', combatant: combatantFromUnit(wyrm, 'w1', 'Viverna 1') })
-  dispatch({ type: 'ADD_COMBATANT', combatant: combatantFromUnit(wyrm, 'w2', 'Viverna 2') })
-  dispatch({
-    type: 'ADD_COMBATANT',
-    combatant: { id: 'q', name: 'Ombra', side: 'enemy', maxHp: 9 },
-  })
 })
+
+const start = () =>
+  battleStore.getState().dispatch(
+    startEncounterCommand({
+      combatants: [
+        combatantFromUnit(wyrm, 'w1', 'Viverna 1'),
+        combatantFromUnit(wyrm, 'w2', 'Viverna 2'),
+        { id: 'q', name: 'Ombra', side: 'enemy', maxHp: 9 },
+      ],
+    }),
+  )
 
 afterEach(async () => {
   stop()
@@ -54,7 +59,7 @@ describe('showStudy', () => {
   })
 
   it('remembers the level reached, for every copy of the sheet', async () => {
-    battleStore.getState().dispatch({ type: 'START_BATTLE' })
+    start()
     expect(await showStudy('w1', undefined, deps())).toBe(true)
     expect(study()).toMatchObject({ name: 'Viverna', level: 1 })
     await showStudy('w1', 2, deps())
@@ -64,7 +69,7 @@ describe('showStudy', () => {
   })
 
   it('stops at the levels there is something to show for', async () => {
-    battleStore.getState().dispatch({ type: 'START_BATTLE' })
+    start()
     await showStudy('w1', 3, deps())
     expect(study()?.level).toBe(2)
     await showStudy('q', 3, deps())
@@ -72,17 +77,21 @@ describe('showStudy', () => {
   })
 
   it('shows nothing if the battle ends while the sheet is being read', async () => {
-    battleStore.getState().dispatch({ type: 'START_BATTLE' })
+    start()
     const pending = showStudy('w1', 1, deps())
-    battleStore.getState().dispatch({ type: 'END_BATTLE', outcome: { kind: 'flee', text: '' } })
+    battleStore
+      .getState()
+      .dispatch({ type: 'END_BATTLE', outcome: { kind: 'flee', text: '' }, now: 0 })
     expect(await pending).toBe(false)
     expect(study()).toBeNull()
   })
 
   it('closes when the battle ends, so the banner is seen', async () => {
-    battleStore.getState().dispatch({ type: 'START_BATTLE' })
+    start()
     await showStudy('w1', 1, deps())
-    battleStore.getState().dispatch({ type: 'END_BATTLE', outcome: { kind: 'flee', text: '' } })
+    battleStore
+      .getState()
+      .dispatch({ type: 'END_BATTLE', outcome: { kind: 'flee', text: '' }, now: 0 })
     expect(study()).toBeNull()
     expect(showStore.getState().show.mode).toBe('battle')
   })

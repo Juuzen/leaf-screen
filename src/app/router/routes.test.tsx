@@ -23,7 +23,9 @@ describe('routes', () => {
 
   it('sends the old paths to their new places', async () => {
     const router = renderAt('/master/screen')
-    expect(await screen.findByRole('region', { name: 'Campo' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('region', { name: 'Nessuna battaglia in corso' }),
+    ).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/master/battle')
 
     await router.navigate('/master/scenes')
@@ -33,7 +35,7 @@ describe('routes', () => {
   it('navigates between sections from the sidebar, keeping the command strip', async () => {
     const router = renderAt('/master/battle')
     const nav = await screen.findByRole('navigation', { name: 'Sezioni della plancia' })
-    await screen.findByRole('region', { name: 'Campo' })
+    await screen.findByRole('region', { name: 'Nessuna battaglia in corso' })
     const current = within(nav).getByRole('link', { name: 'Battaglia' })
     expect(current).toHaveAttribute('aria-current', 'page')
 
@@ -43,7 +45,7 @@ describe('routes', () => {
     ).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Sfondi', level: 3 })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/master/video')
-    expect(screen.getByTestId('battle-phase')).toBeInTheDocument()
+    expect(screen.getByTestId('display-connection')).toBeInTheDocument()
 
     await userEvent.keyboard('{Alt>}1{/Alt}')
     await waitFor(() => expect(router.state.location.pathname).toBe('/master/stage'))

@@ -134,8 +134,8 @@ describe('PERFORM_ACTION', () => {
     })
   })
 
-  it('works during preparation, but the players get no sequence', () => {
-    const { state, events } = perform(battle('preparation'), action())
+  it('works with no battle on, but the players get no sequence', () => {
+    const { state, events } = perform(battle('idle'), action())
     expect(of(state, 'gob').hp).toBe(8)
     expect(projectEventsForPlayers(events, state)).toEqual([])
   })

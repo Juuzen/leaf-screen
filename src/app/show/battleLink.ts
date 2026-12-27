@@ -26,6 +26,10 @@ export const enterBattle = (battle: BattleState): ShowCommand => ({
   transition: battle.transition,
 })
 
+/** An ended battle that goes on keeps its fighters; one that starts again has new ones. */
+const isResumed = (now: BattleState, before: BattleState) =>
+  now.phase === 'active' && now.combatants === before.combatants
+
 type Deps = { battleStore?: BattleStore; showStore?: ShowStore; library?: Library }
 
 /** The music of the ending takes over from the battle's; without one, silence. */
@@ -43,11 +47,9 @@ async function playOutcome(battle: BattleState, store: ShowStore, library: Libra
 }
 
 /**
- * The player screen follows the battle. Preparing a battle leaves the narrative scene on air;
- * starting it puts the battle on the screen; clearing the field ("End scene") gives the screen
- * back to the scene that was on before, with its crossfade. Resuming an ended battle, or
- * undoing, follows the same rule: in preparation the scene shows, otherwise the battle.
- * Returns the function that stops following.
+ * The player screen follows the battle. An encounter that starts takes the screen, also from an
+ * ended one; when it is over the screen goes back to the scene that was on before, with its
+ * crossfade, or to black. Returns the function that stops following.
  */
 export function linkBattleToShow({
   battleStore = defaultBattleStore,
@@ -59,8 +61,11 @@ export function linkBattleToShow({
     const before = previous.battle.phase
     if (now === before) return
     const { dispatch } = showStore.getState()
-    if (now === 'preparation') dispatch({ type: 'EXIT_BATTLE' })
-    else if (before === 'preparation') {
+    if (now === 'idle') dispatch({ type: 'EXIT_BATTLE' })
+    else if (
+      before === 'idle' ||
+      (before === 'ended' && !isResumed(state.battle, previous.battle))
+    ) {
       dispatch(enterBattle(state.battle))
     } else if (before === 'intro') {
       dispatch({ type: 'END_INTRO' })

@@ -1,9 +1,10 @@
 import { ActionSchema, type Action } from './action'
 import type { SceneEffect, Transition } from './ambience'
-import { MAX_VOLUME, SILENT_PLAN, type AudioPlan, type Intro } from './audio'
+import { MAX_VOLUME, type AudioPlan, type Intro } from './audio'
 import {
   abilityOwnerKey,
   BattleStateSchema,
+  createEmptyBattle,
   findCombatant,
   PresentationSchema,
   type AudioSettings,
@@ -57,11 +58,13 @@ export type BattleCommand =
   /** Adds several combatants at once (e.g. "Goblin ×3" from the bestiary): one undo step. */
   | { type: 'DEPLOY'; combatants: NewCombatant[] }
   /**
-   * Replaces the field with a prepared encounter: both sides, name and background. The battle
-   * goes back to preparation, so the enemies stay hidden until START_BATTLE.
+   * An encounter goes on air: both sides, name, background and sound. With an intro its field
+   * stays hidden until END_INTRO, else the fight begins at once. It takes the place of a battle
+   * that has ended, not of one in progress.
    */
   | {
-      type: 'LOAD_ENCOUNTER'
+      type: 'START_ENCOUNTER'
+      encounterId: string
       name: string
       backgroundAssetId: string | null
       /** The encounter's music, played from the start of the battle; null = silence. */
@@ -70,6 +73,7 @@ export type BattleCommand =
       effects?: SceneEffect[]
       transition?: Transition | null
       fadeSeconds: number | null
+      outcomeSeconds: number
       combatants: NewCombatant[]
     }
   | { type: 'UPDATE_COMBATANT'; id: CombatantId; changes: Partial<Pick<Combatant, EditableFields>> }
@@ -99,8 +103,6 @@ export type BattleCommand =
   | { type: 'SET_BACKGROUND'; assetId: string | null }
   | { type: 'RENAME_BATTLE'; name: string }
   | { type: 'LOAD_BATTLE'; state: BattleState }
-  /** Reveals the prepared enemies to the players. */
-  | { type: 'START_BATTLE' }
   /** The intro track is over: the fighters come in and the battle begins. */
   | { type: 'END_INTRO' }
   /** A choreographed action (attack, spell…) on one or more targets: one undo step. */
@@ -125,11 +127,14 @@ export type BattleCommand =
   | { type: 'FORGET_ABILITY'; id: CombatantId; abilityId: string }
   /** How much the players have learnt of this enemy, kept until the encounter ends. */
   | { type: 'SET_STUDY_LEVEL'; id: CombatantId; level: StudyLevel }
-  /** The battle is over: its banner goes up and the screen stays as it is. */
-  | { type: 'END_BATTLE'; outcome: Outcome }
+  /**
+   * The battle is over: its banner goes up and the screen stays as it is, for the encounter's
+   * `outcomeSeconds` from `now` (epoch ms). Whoever keeps the time then sends END_ENCOUNTER.
+   */
+  | { type: 'END_BATTLE'; outcome: Outcome; now: number }
   /** Takes the banner down and goes on fighting (e.g. an ending chosen by mistake). */
   | { type: 'RESUME_BATTLE' }
-  /** Everyone leaves the field, back to an empty battle in preparation: the scene returns. */
+  /** Everyone leaves the field, with or without an outcome: the scene returns. */
   | { type: 'END_ENCOUNTER' }
 
 export type CommandResult =
@@ -228,6 +233,15 @@ function mergePresentation(current: Presentation, changes: PresentationChanges):
     audio: mergeAudio(current.audio, changes.audio),
   }
 }
+
+/** No battle: what is left is how the GM set the screen up, with nothing revealed. */
+const emptied = (state: BattleState): BattleState => ({
+  ...createEmptyBattle(),
+  presentation: mergePresentation(state.presentation, {
+    revealAllEnemyStats: false,
+    enemyPanel: { visible: false },
+  }),
+})
 
 const clampVolume = (v: number) => Math.min(Math.max(Math.round(v), 0), MAX_VOLUME)
 
@@ -396,30 +410,29 @@ function reduce(state: BattleState, command: BattleCommand): CommandResult {
       if (command.combatants.length === 0) return ok(state, [])
       return addCombatants(state, command.combatants)
 
-    case 'LOAD_ENCOUNTER': {
-      const base: BattleState = {
-        ...state,
-        name: command.name.trim(),
-        phase: 'preparation',
-        outcome: null,
-        initiative: null,
-        backgroundAssetId: command.backgroundAssetId,
-        fadeSeconds: command.fadeSeconds,
-        audio: command.audio,
-        intro: command.intro ?? null,
-        effects: command.effects ?? [],
-        transition: command.transition ?? null,
-        combatants: [],
-        battleAbilities: {},
-        studied: {},
-        presentation: mergePresentation(state.presentation, {
-          revealAllEnemyStats: false,
-          enemyPanel: { visible: false },
-        }),
+    case 'START_ENCOUNTER': {
+      if (state.phase === 'active') {
+        return fail(domainError('BATTLE_IN_PROGRESS', 'End the battle in progress first'))
       }
-      const result = addCombatants(base, command.combatants)
+      const intro = command.intro ?? null
+      const result = addCombatants(
+        {
+          ...emptied(state),
+          encounterId: command.encounterId,
+          name: command.name.trim(),
+          phase: intro ? 'intro' : 'active',
+          backgroundAssetId: command.backgroundAssetId,
+          fadeSeconds: command.fadeSeconds,
+          outcomeSeconds: command.outcomeSeconds,
+          audio: command.audio,
+          intro,
+          effects: command.effects ?? [],
+          transition: command.transition ?? null,
+        },
+        command.combatants,
+      )
       if (!result.ok) return result
-      return ok(result.state, [{ type: 'BATTLE_LOADED', state: result.state }])
+      return ok(result.state, [{ type: intro ? 'INTRO_STARTED' : 'BATTLE_STARTED' }])
     }
 
     case 'UPDATE_COMBATANT': {
@@ -599,12 +612,6 @@ function reduce(state: BattleState, command: BattleCommand): CommandResult {
       return ok({ ...state, battleAbilities }, [])
     }
 
-    case 'START_BATTLE':
-      // An ended battle goes on with RESUME_BATTLE, not by starting again.
-      if (state.phase !== 'preparation') return ok(state, [])
-      if (state.intro) return ok({ ...state, phase: 'intro' }, [{ type: 'INTRO_STARTED' }])
-      return ok({ ...state, phase: 'active' }, [{ type: 'BATTLE_STARTED' }])
-
     case 'END_INTRO':
       if (state.phase !== 'intro') return ok(state, [])
       return ok({ ...state, phase: 'active' }, [{ type: 'BATTLE_STARTED' }])
@@ -615,7 +622,8 @@ function reduce(state: BattleState, command: BattleCommand): CommandResult {
       }
       const parsed = OutcomeSchema.safeParse(command.outcome)
       if (!parsed.success) return fail(domainError('INVALID_OUTCOME', parsed.error.message))
-      return ok({ ...state, phase: 'ended', outcome: parsed.data }, [
+      const closesAt = command.now + state.outcomeSeconds * 1000
+      return ok({ ...state, phase: 'ended', outcome: parsed.data, closesAt }, [
         { type: 'BATTLE_ENDED', outcome: parsed.data },
       ])
     }
@@ -624,33 +632,13 @@ function reduce(state: BattleState, command: BattleCommand): CommandResult {
       if (state.phase !== 'ended') {
         return fail(domainError('BATTLE_NOT_ENDED', 'Only an ended battle can be resumed'))
       }
-      return ok({ ...state, phase: 'active', outcome: null }, [{ type: 'BATTLE_RESUMED' }])
+      return ok({ ...state, phase: 'active', outcome: null, closesAt: null }, [
+        { type: 'BATTLE_RESUMED' },
+      ])
 
     case 'END_ENCOUNTER': {
       const removedIds = state.combatants.map((c) => c.id)
-      return ok(
-        {
-          ...state,
-          name: '',
-          phase: 'preparation',
-          outcome: null,
-          initiative: null,
-          backgroundAssetId: null,
-          fadeSeconds: null,
-          audio: SILENT_PLAN,
-          intro: null,
-          effects: [],
-          transition: null,
-          combatants: [],
-          battleAbilities: {},
-          studied: {},
-          presentation: mergePresentation(state.presentation, {
-            revealAllEnemyStats: false,
-            enemyPanel: { visible: false },
-          }),
-        },
-        [{ type: 'ENCOUNTER_ENDED', removedIds }],
-      )
+      return ok(emptied(state), [{ type: 'ENCOUNTER_ENDED', removedIds }])
     }
   }
 }

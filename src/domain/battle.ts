@@ -4,7 +4,7 @@ import { SceneEffectsSchema, TransitionSchema } from './ambience'
 import { AudioPlanSchema, IntroSchema, MAX_VOLUME, SILENT_PLAN } from './audio'
 import { CombatantSchema, type Combatant, type CombatantId, type Side } from './combatant'
 import { InitiativeSchema } from './initiative'
-import { OutcomeSchema } from './outcome'
+import { DEFAULT_OUTCOME_SECONDS, OutcomeSchema, OutcomeSecondsSchema } from './outcome'
 import { PictureFadeSchema } from './fades'
 import { StudyLevelSchema } from './study'
 import { AbilitySchema, type Ability } from './unit'
@@ -49,18 +49,19 @@ export const PresentationSchema = z.object({
 })
 export type Presentation = z.infer<typeof PresentationSchema>
 
-export const BATTLE_PHASES = ['preparation', 'intro', 'active', 'ended'] as const
+export const BATTLE_PHASES = ['idle', 'intro', 'active', 'ended'] as const
 export const BattlePhaseSchema = z.enum(BATTLE_PHASES)
 /**
- * preparation: enemies are being set up and stay hidden from the players. intro: the battle
- * has the screen but its field is empty, until the intro track ends. active: fighting.
- * ended: the battle is over and its banner is up; the screen stays as it is until the GM
- * ends the encounter (back to preparation, and to the scene that was on air).
+ * idle: no battle. intro: the battle has the screen but its field is empty, until the intro
+ * track ends. active: fighting. ended: the battle is over and its banner is up; the screen
+ * stays as it is until `closesAt` (then idle again, and back to the scene that was on air).
  */
 export type BattlePhase = z.infer<typeof BattlePhaseSchema>
 
 export const BattleStateSchema = z
   .object({
+    /** The encounter of the library it comes from; null when idle. */
+    encounterId: z.string().min(1).nullable(),
     name: z.string(),
     phase: BattlePhaseSchema,
     /** Reference to an asset in the local asset library (phase 7); null = default backdrop. */
@@ -79,6 +80,10 @@ export const BattleStateSchema = z
     fadeSeconds: PictureFadeSchema.nullable(),
     /** How the battle ended: set only in the ended phase. */
     outcome: OutcomeSchema.nullable(),
+    /** How long the banner of the outcome stays, already resolved. */
+    outcomeSeconds: OutcomeSecondsSchema,
+    /** When the ended battle leaves the screen by itself: set only in the ended phase. */
+    closesAt: z.number().nullable(),
     /** The turns of the round; null until the GM says who won the initiative. */
     initiative: InitiativeSchema.nullable().default(null),
     /**
@@ -92,6 +97,10 @@ export const BattleStateSchema = z
   .refine((b) => (b.phase === 'ended') === (b.outcome !== null), {
     message: 'an outcome goes with the ended phase, and only with it',
     path: ['outcome'],
+  })
+  .refine((b) => (b.phase === 'ended') === (b.closesAt !== null), {
+    message: 'an ended battle has a time to close, and only an ended one',
+    path: ['closesAt'],
   })
   .refine((b) => new Set(b.combatants.map((c) => c.id)).size === b.combatants.length, {
     message: 'combatant ids must be unique',
@@ -110,12 +119,15 @@ export function createDefaultPresentation(): Presentation {
 
 export function createEmptyBattle(name = ''): BattleState {
   return {
+    encounterId: null,
     name,
-    phase: 'preparation',
+    phase: 'idle',
     backgroundAssetId: null,
     combatants: [],
     presentation: createDefaultPresentation(),
     outcome: null,
+    outcomeSeconds: DEFAULT_OUTCOME_SECONDS,
+    closesAt: null,
     initiative: null,
     fadeSeconds: null,
     audio: SILENT_PLAN,
@@ -126,6 +138,10 @@ export function createEmptyBattle(name = ''): BattleState {
     studied: {},
   }
 }
+
+/** A battle is in progress, its intro included: nothing takes its place without the GM's say. */
+export const isFighting = ({ phase }: Pick<BattleState, 'phase'>): boolean =>
+  phase === 'intro' || phase === 'active'
 
 export function findCombatant(state: BattleState, id: CombatantId): Combatant | undefined {
   return state.combatants.find((c) => c.id === id)

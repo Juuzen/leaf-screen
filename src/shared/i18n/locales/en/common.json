@@ -80,22 +80,16 @@
     },
     "battle": {
       "end": "End battle",
-      "endCancel": "Cancel",
-      "endHint": "Choose the outcome: the banner appears to the players and the screen stays as it is until you end the scene.",
-      "start": "Start battle",
+      "endHint": "Pick the outcome: its banner shows to the players, then the screen goes back to the previous scene by itself.",
       "endTitle": "End of battle",
       "endKind": "Outcome",
       "endText": "Banner text",
       "endTextDefault": "Empty: “{{text}}”.",
       "endTextRequired": "Required for a custom outcome.",
       "endShow": "Show the banner",
-      "abortScene": "Or end the scene without a banner",
       "ended": "Battle over: {{kind}}",
       "resume": "Resume battle",
       "resumeHint": "Takes the banner down and goes back to fighting.",
-      "endScene": "End scene",
-      "endSceneConfirm": "Confirm: end the scene",
-      "endSceneHint": "Everyone leaves the field; party HP and MP go back to their sheets. The players go back to the scene that was on air.",
       "suggest": {
         "victory": "Victory",
         "defeat": "Defeat"
@@ -106,7 +100,13 @@
       },
       "intro": "Intro playing",
       "introHint": "The fighters come in when it ends.",
-      "introLocked": "The intro is playing: the players only see the background. When it ends the fighters come in and you can act."
+      "introLocked": "The intro is playing: the players only see the background. When it ends the fighters come in and you can act.",
+      "endWithoutBanner": "Or end it without a banner",
+      "giveUp": "Stop the encounter",
+      "closeNow": "Close now",
+      "closeHint": "Everyone leaves the field; the party's HP and MP go back to their sheets. The players go back to the scene that was on air.",
+      "toScene": "back to the scene in {{seconds}} s",
+      "toBlack": "black screen in {{seconds}} s"
     },
     "errors": {
       "dismiss": "Dismiss",
@@ -123,11 +123,11 @@
       "BATTLE_NOT_ACTIVE": "Only a battle in progress can end.",
       "BATTLE_NOT_ENDED": "The battle has not ended.",
       "INVALID_OUTCOME": "Write the banner text (40 characters at most).",
-      "INTRO_PLAYING": "Wait for the intro to end."
+      "INTRO_PLAYING": "Wait for the intro to end.",
+      "BATTLE_IN_PROGRESS": "End the battle in progress first."
     },
     "connected": "Player screen connected",
     "notConnected": "Player screen not connected",
-    "enemiesHidden": "Hidden from players",
     "action": {
       "name": "Action name",
       "namePlaceholder": "E.g. Fireball",
@@ -160,7 +160,6 @@
       "back": "Abilities",
       "backHint": "Back to the abilities (Esc)",
       "actingHint": "{{name}} acts",
-      "preparing": "Battle not started: values change, but the players see no sequence.",
       "emptyTarget": "Every target needs an amount or a status.",
       "badNumber": "Use whole numbers, 0 or more."
     },
@@ -210,7 +209,6 @@
         "fullscreen": "Fullscreen, in the Display window",
         "texts": "Show or hide the texts of the scene on air",
         "text": "Show or hide one text of the scene on air",
-        "encounter": "Recall an encounter",
         "quickAdd": "Add music, sounds or effects on the fly",
         "heading": "Show or hide title and subtitle"
       }
@@ -365,6 +363,11 @@
       "equipment": "Equipment",
       "hinder": "Hinder",
       "hinderHint": "Choose a target and a status."
+    },
+    "noBattle": {
+      "title": "No battle in progress",
+      "hint": "Send an encounter on air from here or from the Regia.",
+      "goToEncounters": "Go to encounters"
     }
   },
   "display": {
@@ -680,12 +683,8 @@
       }
     },
     "summary": "{{party}} PCs · {{enemies}} enemies",
-    "load": "Load into Battle",
-    "loadHint": "Replaces who is on the field; the battle stays in preparation until you press Start.",
-    "confirmReplace": "Confirm: replace the field",
-    "loaded": "Scene loaded: {{name}}",
-    "missingUnits_one": "{{count}} sheet of this scene no longer exists and was skipped.",
-    "missingUnits_other": "{{count}} sheets of this scene no longer exist and were skipped.",
+    "missingUnits_one": "{{count}} sheet of this encounter no longer exists and was skipped.",
+    "missingUnits_other": "{{count}} sheets of this encounter no longer exist and were skipped.",
     "errors": {
       "name": "A name is required."
     },
@@ -697,14 +696,9 @@
   "deploy": {
     "title": "Deploy",
     "tabs": {
-      "scene": "Scene",
       "party": "Party",
       "enemies": "Enemies",
       "quick": "On the fly"
-    },
-    "scene": {
-      "none": "No prepared scenes.",
-      "load": "Load"
     },
     "party": {
       "none": "No Party sheets.",
@@ -721,15 +715,11 @@
       "side": "Side"
     },
     "goTo": {
-      "scenes": "Go to the Stage",
       "party": "Go to Party",
       "enemies": "Go to Enemies"
     },
-    "sceneLoaded": "Scene loaded: {{name}}. Press Start battle in the Stage page when you are ready.",
     "dismiss": "Dismiss notice",
-    "hint": "Add combatants to the field",
-    "closeSetup": "Done",
-    "emptyHint": "The field is empty: load a scene or deploy party and enemies."
+    "hint": "Add combatants to the field"
   },
   "assets": {
     "upload": "Upload",
@@ -839,10 +829,7 @@
       "cut": "Hard cut",
       "transition": "{{seconds}} s crossfade",
       "goLive": "Go on air",
-      "alreadyOnAir": "On air now",
-      "prepare": "Prepare the battle",
-      "prepareHint": "Puts party and enemies on the field; the players keep seeing the scene on air until you start.",
-      "preparedHint": "The field is ready: when it starts, the screen switches to the battle."
+      "alreadyOnAir": "On air now"
     },
     "onAir": {
       "title": "On air",
@@ -886,6 +873,12 @@
       "emptyMusic": "No music in the library: upload the first track.",
       "emptyAmbient": "No ambient sounds in the library: upload the first one.",
       "full": "{{max}} sounds are already playing, the most there can be: turn one off to add others."
+    },
+    "interrupt": {
+      "title": "Stop the battle?",
+      "text": "“{{battle}}” closes with no outcome and “{{scene}}” goes on air. The party's HP and MP go back to their sheets.",
+      "keep": "Keep fighting",
+      "confirm": "Stop it and go on air"
     }
   },
   "sceneEditor": {
@@ -922,7 +915,10 @@
     "default": "Default ({{value}})",
     "videoSound": "Video sound",
     "videoSoundHint": "The video plays its sound along with the music, at the same volumes and with the same fades.",
-    "noFade": "None"
+    "noFade": "None",
+    "ending": "End of the battle",
+    "endingHint": "After this time the outcome banner goes away and the screen returns to the previous scene, or to black.",
+    "outcomeSeconds": "Outcome banner duration"
   },
   "appearance": {
     "title": "Appearance",
@@ -1115,18 +1111,13 @@
     }
   },
   "encounters": {
-    "intro": "Battles ready to run. An encounter can belong to an area, and then it also shows in the Regia among its scenes, or stand alone: recall it from the Regia with the I key.",
+    "intro": "Battles ready to run. An encounter can belong to an area, and then it also shows in the Regia among its scenes, or stand alone: send it on air from here.",
     "empty": "No encounters yet. Create one: choose who fights, the background and the music.",
-    "none": "No encounter ready.",
-    "goCreate": "Create one",
-    "search": "Find an encounter",
-    "noMatch": "No encounter with this name.",
-    "recall": "Recall encounter",
-    "recallHint": "Recall an encounter (I key)",
     "back": "Back to encounters",
     "delete": "Delete encounter",
     "duplicate": "Duplicate encounter",
-    "edit": "Edit encounter"
+    "edit": "Edit encounter",
+    "busy": "A battle is already in progress: end it before sending another encounter on air."
   },
   "heading": {
     "title": "Title and subtitle",

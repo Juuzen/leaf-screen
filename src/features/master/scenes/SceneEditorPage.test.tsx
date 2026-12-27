@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 
@@ -40,7 +40,7 @@ async function reset() {
 describe('Battle scene editor', () => {
   beforeEach(reset)
 
-  it('prepares a new battle from the Regia and loads it into the Battle page', async () => {
+  it('makes a new encounter from the Regia and sends it on air, on the Battle page', async () => {
     const user = userEvent.setup()
     const router = renderMaster('/master/stage')
     await user.click(await screen.findByRole('button', { name: 'Nuovo incontro' }))
@@ -65,9 +65,10 @@ describe('Battle scene editor', () => {
       ]),
     )
 
-    await user.click(within(editor).getByRole('button', { name: 'Carica in Battaglia' }))
+    await user.click(within(editor).getByRole('button', { name: 'Manda in onda' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/master/battle'))
-    expect(await screen.findByText(/Scena caricata: Agguato al porto/)).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Campo' })).toBeInTheDocument()
+    expect(battleStore.getState().battle.phase).toBe('active')
     expect(battleStore.getState().battle.combatants.map((c) => c.name)).toEqual([
       'Lyra',
       'Goblin 1',
@@ -75,11 +76,26 @@ describe('Battle scene editor', () => {
     ])
   }, 15_000) // the longest path of the Master: Regia, editor, Battle page
 
+  it('says how long the banner of the outcome stays, or follows the settings', async () => {
+    const scene = await library.addScene(createEncounter('s', 'Bosco'), porto.id)
+    const user = userEvent.setup()
+    renderMaster(`/master/scenes/${scene.id}`)
+    const editor = await screen.findByRole('article', { name: 'Bosco' })
+    await user.click(within(editor).getByRole('tab', { name: 'Ambientazione' }))
+    const time = within(editor).getByLabelText("Durata del banner dell'esito")
+    expect(within(time).getByRole('option', { selected: true })).toHaveTextContent('10 s')
+    await user.selectOptions(time, '30 s')
+    await waitFor(async () =>
+      expect(await library.getScene('s')).toMatchObject({ outcomeSeconds: 30 }),
+    )
+  })
+
   it('a deleted enemy sheet disappears from the scene', async () => {
     await library.saveScene({
       id: 's',
       kind: 'battle',
       fadeSeconds: null,
+      outcomeSeconds: null,
       areaId: porto.id,
       order: 0,
       name: 'Bosco',
@@ -99,11 +115,12 @@ describe('Battle scene editor', () => {
     expect(within(editor).getByText('Nessun nemico in questa scena.')).toBeInTheDocument()
   })
 
-  it('lays out the sprites in the live preview, saves them and loads them on the field', async () => {
+  it('lays out the sprites in the live preview, saves them and brings them on the field', async () => {
     await library.saveScene({
       id: 's',
       kind: 'battle',
       fadeSeconds: null,
+      outcomeSeconds: null,
       areaId: porto.id,
       order: 0,
       name: 'Bosco',
@@ -162,7 +179,7 @@ describe('Battle scene editor', () => {
     expect(open).toHaveFocus()
     expect(within(editor).getByText(/1 sprite disposto a mano/)).toBeInTheDocument()
 
-    await user.click(within(editor).getByRole('button', { name: 'Carica in Battaglia' }))
+    await user.click(within(editor).getByRole('button', { name: 'Manda in onda' }))
     await waitFor(() => {
       const goblin2 = battleStore.getState().battle.combatants.find((c) => c.name === 'Goblin 2')
       expect(goblin2).toMatchObject({ placement: { scale: 1.5 }, depth: 1, flipSprite: true })
@@ -175,6 +192,7 @@ describe('Battle scene editor', () => {
       id: 's',
       kind: 'battle',
       fadeSeconds: null,
+      outcomeSeconds: null,
       areaId: porto.id,
       order: 0,
       name: 'Bosco',
@@ -242,6 +260,18 @@ describe('Narrative scene editor', () => {
       }),
     )
     expect(within(editor).getByRole('button', { name: 'In onda ora' })).toBeDisabled()
+
+    // Over a battle in progress, also from here the GM is asked first.
+    act(() => {
+      battleStore.setState({ battle: { ...createEmptyBattle('Agguato'), phase: 'active' } })
+      showStore.getState().dispatch({ type: 'ENTER_BATTLE' })
+    })
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true
+    }
+    await user.click(within(editor).getByRole('button', { name: 'Manda in onda' }))
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent("Il molo all'alba")
+    expect(showStore.getState().show.mode).toBe('battle')
   })
 
   it('a new scene focuses its name', async () => {

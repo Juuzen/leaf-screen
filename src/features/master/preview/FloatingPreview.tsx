@@ -59,7 +59,7 @@ export function FloatingPreview() {
   const { t } = useTranslation()
   const { open, minimized, position, width, close, setMinimized, moveTo, resizeTo } =
     usePreviewWindow()
-  const preparing = useBattleStore((s) => s.battle.phase === 'preparation')
+  const idle = useBattleStore((s) => s.battle.phase === 'idle')
   const blackout = useShowStore((s) => s.show.blackout.on)
   const sceneOnAir = useShowStore((s) => (s.show.mode === 'scene' ? s.show.live?.name : null))
   // What the players see right now, in a word: the blackout hides everything else.
@@ -67,7 +67,7 @@ export function FloatingPreview() {
     ? t('master.preview.blackout')
     : sceneOnAir
       ? t('master.preview.onAir', { name: sceneOnAir })
-      : preparing
+      : idle
         ? t('master.preview.waiting')
         : null
   const viewport = useViewport()

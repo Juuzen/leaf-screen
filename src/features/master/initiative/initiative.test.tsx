@@ -64,7 +64,7 @@ describe('initiative bar', () => {
   })
 
   it('is there only while the battle is on', () => {
-    seed(null, { phase: 'preparation' })
+    seed(null, { phase: 'ended' })
     setup()
     expect(screen.queryByRole('region', { name: 'Iniziativa' })).toBeNull()
   })

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useShallow } from 'zustand/shallow'
 
-import { useEncounters, useUnits } from '@/app/library/hooks'
+import { useUnits } from '@/app/library/hooks'
 import { useBattleActions, useBattleStore } from '@/app/store'
 import { combatantFromUnit, MAX_ENEMY_COPIES, numberedNames, type Side, type Unit } from '@/domain'
 import { GameTerm } from '@/features/display'
@@ -14,9 +14,8 @@ import { panelId, tabId } from '@/shared/ui/tabIds'
 import { TabList } from '@/shared/ui/TabList'
 
 import { AddCombatantForm } from '../roster/AddCombatantForm'
-import { LoadSceneButton } from '../scenes/LoadSceneButton'
 
-const TABS = ['scene', 'party', 'enemies', 'quick'] as const
+const TABS = ['party', 'enemies', 'quick'] as const
 type Tab = (typeof TABS)[number]
 
 const ROW = 'card flex items-center gap-3 rounded-md px-3 py-2'
@@ -37,37 +36,6 @@ function Empty({ text, to, label }: { text: string; to: string; label: string })
     <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted">
       {text} <GoTo to={to} label={label} />
     </p>
-  )
-}
-
-function SceneTab() {
-  const { t } = useTranslation()
-  const scenes = useEncounters()
-  if (!scenes) return null
-  if (scenes.length === 0) {
-    return (
-      <Empty text={t('deploy.scene.none')} to="/master/stage" label={t('deploy.goTo.scenes')} />
-    )
-  }
-  return (
-    <ul className="flex flex-col gap-2">
-      {scenes.map((scene) => (
-        <li key={scene.id} className={ROW}>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate font-display font-semibold tracking-wide text-ink">
-              {scene.name}
-            </span>
-            <span className="text-sm text-muted tabular-nums">
-              {t('scenes.summary', {
-                party: scene.partyUnitIds.length,
-                enemies: scene.enemies.reduce((sum, e) => sum + e.count, 0),
-              })}
-            </span>
-          </span>
-          <LoadSceneButton scene={scene} label={t('deploy.scene.load')} variant="secondary" />
-        </li>
-      ))}
-    </ul>
   )
 }
 
@@ -268,13 +236,13 @@ function QuickTab() {
 }
 
 /**
- * The four ways to put combatants on the field: a whole prepared scene, party members,
- * enemies from the bestiary (×N), or someone improvised. Arrow keys move between tabs.
+ * The ways someone joins the battle: party members, enemies from the bestiary (×N), or
+ * someone improvised. Arrow keys move between tabs.
  */
-export function DeployTabs() {
+function DeployTabs() {
   const { t } = useTranslation()
   const id = useId()
-  const [tab, setTab] = useState<Tab>('scene')
+  const [tab, setTab] = useState<Tab>('party')
 
   return (
     <div className="flex flex-col gap-4">
@@ -286,7 +254,6 @@ export function DeployTabs() {
         onChange={setTab}
       />
       <div role="tabpanel" id={panelId(id, tab)} aria-labelledby={tabId(id, tab)}>
-        {tab === 'scene' && <SceneTab />}
         {tab === 'party' && <PartyTab />}
         {tab === 'enemies' && <EnemiesTab />}
         {tab === 'quick' && <QuickTab />}
@@ -295,7 +262,7 @@ export function DeployTabs() {
   )
 }
 
-/** "Schiera" over a populated field: the same tabs in a panel anchored to the button. */
+/** "Schiera": who joins the battle, in a panel anchored to the button. */
 export function DeployPopover() {
   const { t } = useTranslation()
   return (

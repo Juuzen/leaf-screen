@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createLibrary } from '@/app/library/library'
 import { createBattleStore, createShowStore, type BattleStore, type ShowStore } from '@/app/store'
@@ -10,11 +10,12 @@ import {
   resolveLiveScene,
   type NarrativeScene,
 } from '@/domain'
+import { startEncounterCommand } from '@/domain/encounter.test-utils'
 
 import { LibraryDb } from '@/infra/library/libraryDb'
 
-import { startIntroTimer } from './introTimer'
 import { linkBattleToShow, useBattleShowLink } from './battleLink'
+import { startBattleTimer } from './battleTimer'
 
 let battle: BattleStore
 let show: ShowStore
@@ -29,12 +30,11 @@ const molo = resolveLiveScene(
   DEFAULT_SHOW_DEFAULTS,
 )
 
-function prepareFight() {
-  battle.getState().dispatch({
-    type: 'ADD_COMBATANT',
-    combatant: { id: 'goblin', name: 'Goblin', side: 'enemy', maxHp: 20 },
-  })
-}
+const goblin = { id: 'goblin', name: 'Goblin', side: 'enemy', maxHp: 20 } as const
+const start = (changes: Parameters<typeof startEncounterCommand>[0] = {}) =>
+  battle.getState().dispatch(startEncounterCommand({ combatants: [goblin], ...changes }))
+const end = (now = 0) =>
+  battle.getState().dispatch({ type: 'END_BATTLE', outcome: { kind: 'victory', text: '' }, now })
 
 beforeEach(() => {
   battle = createBattleStore({ storage: null })
@@ -43,21 +43,17 @@ beforeEach(() => {
 })
 
 describe('the screen follows the battle', () => {
-  it('keeps the scene on air while the battle is prepared, then shows the battle', () => {
+  it('gives the screen to an encounter as soon as it starts', () => {
     const stop = linkBattleToShow({ battleStore: battle, showStore: show })
-    prepareFight()
-    expect(show.getState().show.mode).toBe('scene')
-
-    battle.getState().dispatch({ type: 'START_BATTLE' })
+    start()
     expect(show.getState().show).toMatchObject({ mode: 'battle', cue: 2 })
     stop()
   })
 
   it('gives the screen back to the scene when the field is cleared', () => {
     const stop = linkBattleToShow({ battleStore: battle, showStore: show })
-    prepareFight()
-    battle.getState().dispatch({ type: 'START_BATTLE' })
-    battle.getState().dispatch({ type: 'END_BATTLE', outcome: { kind: 'victory', text: '' } })
+    start()
+    end()
     // The outcome banner is part of the battle: the screen stays on it.
     expect(show.getState().show.mode).toBe('battle')
 
@@ -68,11 +64,28 @@ describe('the screen follows the battle', () => {
 
   it('stays on the battle when an ended battle resumes', () => {
     const stop = linkBattleToShow({ battleStore: battle, showStore: show })
-    prepareFight()
-    battle.getState().dispatch({ type: 'START_BATTLE' })
-    battle.getState().dispatch({ type: 'END_BATTLE', outcome: { kind: 'flee', text: '' } })
+    start()
+    end()
     battle.getState().dispatch({ type: 'RESUME_BATTLE' })
     expect(show.getState().show).toMatchObject({ mode: 'battle', cue: 2 })
+    stop()
+  })
+
+  it('an encounter after an ended one makes its own entrance, also when it is the same', () => {
+    const stop = linkBattleToShow({ battleStore: battle, showStore: show })
+    start({ audio: upgradeAudioPlan('war', 3) })
+    end()
+    start({ encounterId: 'altro', audio: upgradeAudioPlan('duel', 3) })
+    expect(show.getState().show).toMatchObject({
+      mode: 'battle',
+      cue: 3,
+      audio: { music: { assetId: 'duel' } },
+    })
+    end()
+    start({ encounterId: 'altro', audio: upgradeAudioPlan('duel', 3) })
+    expect(show.getState().show.cue).toBe(4)
+    battle.getState().dispatch({ type: 'END_ENCOUNTER' })
+    expect(show.getState().show).toMatchObject({ mode: 'scene', live: { sceneId: 'molo' } })
     stop()
   })
 
@@ -81,8 +94,7 @@ describe('the screen follows the battle', () => {
       useBattleShowLink({ battleStore: battle, showStore: show }),
     )
     unmount()
-    prepareFight()
-    battle.getState().dispatch({ type: 'START_BATTLE' })
+    start()
     expect(show.getState().show.mode).toBe('scene')
   })
 
@@ -96,18 +108,10 @@ describe('the screen follows the battle', () => {
 
     const stop = linkBattleToShow({ battleStore: battle, showStore: show, library })
     const heard = () => show.getState().show.audio.music?.assetId ?? null
-    battle.getState().dispatch({
-      type: 'LOAD_ENCOUNTER',
-      name: 'Agguato',
-      backgroundAssetId: null,
-      audio: upgradeAudioPlan('war', 3),
-      fadeSeconds: null,
-      combatants: [],
-    })
     expect(heard()).toBeNull()
-    battle.getState().dispatch({ type: 'START_BATTLE' })
+    start({ audio: upgradeAudioPlan('war', 3) })
     expect(heard()).toBe('war')
-    battle.getState().dispatch({ type: 'END_BATTLE', outcome: { kind: 'victory', text: '' } })
+    end()
     await vi.waitFor(() => expect(heard()).toBe(fanfare.id))
     expect(show.getState().show.audio.music?.loop).toBe(false)
     battle.getState().dispatch({ type: 'RESUME_BATTLE' })
@@ -121,17 +125,11 @@ describe('the screen follows the battle', () => {
   it('with an intro, the fighters come in when it ends, after a reload too', () => {
     vi.useFakeTimers()
     const links = [linkBattleToShow({ battleStore: battle, showStore: show })]
-    links.push(startIntroTimer({ battleStore: battle, showStore: show }))
-    battle.getState().dispatch({
-      type: 'LOAD_ENCOUNTER',
-      name: 'Agguato',
-      backgroundAssetId: null,
+    links.push(startBattleTimer({ battleStore: battle, showStore: show }))
+    start({
       audio: upgradeAudioPlan('war', 3),
       intro: { assetId: 'horn', volume: 100, fadeSeconds: 2, durationSeconds: 8 },
-      fadeSeconds: null,
-      combatants: [],
     })
-    battle.getState().dispatch({ type: 'START_BATTLE' })
     expect(show.getState().show).toMatchObject({
       mode: 'battle',
       audio: { intro: { assetId: 'horn' }, music: { assetId: 'war' } },
@@ -139,7 +137,7 @@ describe('the screen follows the battle', () => {
     const { run } = show.getState().show.audio.music!
     vi.advanceTimersByTime(5000)
     links.pop()!()
-    links.push(startIntroTimer({ battleStore: battle, showStore: show }))
+    links.push(startBattleTimer({ battleStore: battle, showStore: show }))
     vi.advanceTimersByTime(2999)
     expect(battle.getState().battle.phase).toBe('intro')
     vi.advanceTimersByTime(1)
@@ -148,5 +146,58 @@ describe('the screen follows the battle', () => {
     expect(show.getState().show.audio).toMatchObject({ intro: null, music: { run } })
     for (const stop of links) stop()
     vi.useRealTimers()
+  })
+
+  describe('once it has ended', () => {
+    let links: (() => void)[]
+    const phase = () => battle.getState().battle.phase
+    const follow = () => links.push(startBattleTimer({ battleStore: battle, showStore: show }))
+
+    beforeEach(() => {
+      vi.useFakeTimers()
+      links = [linkBattleToShow({ battleStore: battle, showStore: show })]
+      follow()
+    })
+    afterEach(() => {
+      for (const stop of links) stop()
+      vi.useRealTimers()
+    })
+
+    it('leaves the screen when the banner has been up long enough, after a reload too', () => {
+      start({ outcomeSeconds: 10 })
+      end(Date.now())
+      vi.advanceTimersByTime(6000)
+      links.pop()!()
+      follow()
+      vi.advanceTimersByTime(3999)
+      expect(phase()).toBe('ended')
+      vi.advanceTimersByTime(1)
+      expect(phase()).toBe('idle')
+      expect(show.getState().show).toMatchObject({ mode: 'scene', live: { sceneId: 'molo' } })
+    })
+
+    it('closes at once if its time went by while the Master was closed', () => {
+      start({ outcomeSeconds: 10 })
+      links.pop()!()
+      end(Date.now())
+      vi.advanceTimersByTime(60_000)
+      follow()
+      vi.advanceTimersByTime(0)
+      expect(phase()).toBe('idle')
+    })
+
+    it('does not close a battle that was resumed, nor the encounter that came next', () => {
+      start({ outcomeSeconds: 10 })
+      end(Date.now())
+      battle.getState().dispatch({ type: 'RESUME_BATTLE' })
+      vi.advanceTimersByTime(60_000)
+      expect(phase()).toBe('active')
+
+      end(Date.now())
+      vi.advanceTimersByTime(5000)
+      start({ encounterId: 'altro' })
+      vi.advanceTimersByTime(60_000)
+      expect(battle.getState().battle).toMatchObject({ phase: 'active', encounterId: 'altro' })
+    })
   })
 })

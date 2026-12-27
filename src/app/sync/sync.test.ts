@@ -13,6 +13,7 @@ import {
   type LiveScene,
   type ShowState,
 } from '@/domain'
+import { startEncounterCommand } from '@/domain/encounter.test-utils'
 
 import { createBattleStore, type BattleStore } from '../store/battleStore'
 import { createShowStore, type ShowStore } from '../store/showStore'
@@ -92,13 +93,13 @@ describe('Master ↔ Display sync', () => {
     expect(screen.last()?.events.map((e) => e.type)).toEqual(['DAMAGED', 'CRISIS_ENTERED'])
   })
 
-  describe('preparation phase', () => {
+  describe('with no battle on', () => {
     it('sends no combatant (waiting screen) and no combatant events', () => {
       const hub = createMemoryHub()
-      const store = makeStore('preparation')
+      const store = makeStore('idle')
       master(hub.connect(), store)
       const screen = display(hub.connect())
-      expect(screen.last()?.state.phase).toBe('preparation')
+      expect(screen.last()?.state.phase).toBe('idle')
       expect(ids(screen.last()?.state)).toEqual([])
 
       store.getState().dispatch({ type: 'DAMAGE', id: 'orc', amount: 5 })
@@ -107,13 +108,20 @@ describe('Master ↔ Display sync', () => {
       expect(screen.last()?.events).toEqual([])
     })
 
-    it('reveals party and enemies on START_BATTLE', () => {
+    it('reveals party and enemies when an encounter starts', () => {
       const hub = createMemoryHub()
-      const store = makeStore('preparation')
+      const store = makeStore('idle')
       master(hub.connect(), store)
       const screen = display(hub.connect())
 
-      store.getState().dispatch({ type: 'START_BATTLE' })
+      store.getState().dispatch(
+        startEncounterCommand({
+          combatants: [
+            { id: 'hero', name: 'Hero', side: 'ally', maxHp: 30 },
+            { id: 'orc', name: 'Orc', side: 'enemy', maxHp: 30 },
+          ],
+        }),
+      )
       expect(ids(screen.last()?.state)).toEqual(['hero', 'orc'])
       expect(screen.last()?.events).toEqual([{ type: 'BATTLE_STARTED' }])
     })

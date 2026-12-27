@@ -21,7 +21,7 @@ const wyrm = parseCreature(JSON.stringify(EMBER_WYRM), {
 
 const stored = async (id: string) => (await library.getUnits([id])).get(id)
 
-function seedBattle(phase: 'preparation' | 'active' = 'preparation') {
+function seedBattle(phase: 'idle' | 'active' = 'idle') {
   battleStore.setState({
     battle: { ...createEmptyBattle(), phase },
     lastError: null,

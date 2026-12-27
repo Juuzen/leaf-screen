@@ -80,22 +80,16 @@
     },
     "battle": {
       "end": "Termina battaglia",
-      "endCancel": "Annulla",
-      "endHint": "Scegli l'esito: il banner compare ai giocatori e lo schermo resta com'è finché non termini la scena.",
-      "start": "Inizia battaglia",
+      "endHint": "Scegli l'esito: il banner compare ai giocatori, poi lo schermo torna da solo alla scena di prima.",
       "endTitle": "Fine della battaglia",
       "endKind": "Esito",
       "endText": "Testo del banner",
       "endTextDefault": "Vuoto: «{{text}}».",
       "endTextRequired": "Obbligatorio per un esito personalizzato.",
       "endShow": "Mostra il banner",
-      "abortScene": "Oppure termina la scena senza banner",
       "ended": "Battaglia terminata: {{kind}}",
       "resume": "Riprendi battaglia",
       "resumeHint": "Toglie il banner e si torna a combattere.",
-      "endScene": "Termina scena",
-      "endSceneConfirm": "Conferma: termina la scena",
-      "endSceneHint": "Tutti escono dal campo; PV e PM del party tornano sulle schede. I giocatori tornano alla scena che era in onda.",
       "suggest": {
         "victory": "Vittoria",
         "defeat": "Sconfitta"
@@ -106,7 +100,13 @@
       },
       "intro": "Intro in corso",
       "introHint": "I combattenti entrano quando finisce.",
-      "introLocked": "Suona l'intro: i giocatori vedono solo lo sfondo. Quando finisce entrano i combattenti e puoi agire."
+      "introLocked": "Suona l'intro: i giocatori vedono solo lo sfondo. Quando finisce entrano i combattenti e puoi agire.",
+      "endWithoutBanner": "Oppure termina senza banner",
+      "giveUp": "Interrompi incontro",
+      "closeNow": "Chiudi subito",
+      "closeHint": "Tutti escono dal campo; PV e PM del party tornano sulle schede. I giocatori tornano alla scena che era in onda.",
+      "toScene": "si torna alla scena tra {{seconds}} s",
+      "toBlack": "schermo nero tra {{seconds}} s"
     },
     "errors": {
       "dismiss": "Chiudi",
@@ -123,11 +123,11 @@
       "BATTLE_NOT_ACTIVE": "Si può terminare solo una battaglia in corso.",
       "BATTLE_NOT_ENDED": "La battaglia non è terminata.",
       "INVALID_OUTCOME": "Scrivi il testo del banner (al massimo 40 caratteri).",
-      "INTRO_PLAYING": "Aspetta la fine dell'intro."
+      "INTRO_PLAYING": "Aspetta la fine dell'intro.",
+      "BATTLE_IN_PROGRESS": "Termina prima la battaglia in corso."
     },
     "connected": "Schermo giocatori collegato",
     "notConnected": "Schermo giocatori non collegato",
-    "enemiesHidden": "Nascosti ai giocatori",
     "action": {
       "name": "Nome azione",
       "namePlaceholder": "Es. Palla di fuoco",
@@ -160,7 +160,6 @@
       "back": "Abilità",
       "backHint": "Torna alle abilità (Esc)",
       "actingHint": "{{name}} agisce",
-      "preparing": "Battaglia non iniziata: i valori cambiano, ma i giocatori non vedono la sequenza.",
       "emptyTarget": "Ogni bersaglio ha bisogno di un valore o di uno status.",
       "badNumber": "Usa numeri interi, 0 o più."
     },
@@ -210,7 +209,6 @@
         "fullscreen": "Schermo intero, nella finestra del Display",
         "texts": "Mostra o nasconde i testi della scena in onda",
         "text": "Mostra o nasconde un testo della scena in onda",
-        "encounter": "Richiama un incontro",
         "quickAdd": "Aggiungi al volo musica, suoni o effetti",
         "heading": "Mostra o nascondi titolo e sottotitolo"
       }
@@ -365,6 +363,11 @@
       "equipment": "Equipaggiamento",
       "hinder": "Intralcio",
       "hinderHint": "Scegli bersaglio e status."
+    },
+    "noBattle": {
+      "title": "Nessuna battaglia in corso",
+      "hint": "Manda in onda un incontro da qui o dalla Regia.",
+      "goToEncounters": "Vai agli incontri"
     }
   },
   "display": {
@@ -680,12 +683,8 @@
       }
     },
     "summary": "{{party}} PG · {{enemies}} nemici",
-    "load": "Carica in Battaglia",
-    "loadHint": "Sostituisce chi è in campo; la battaglia resta in preparazione finché non premi Inizia.",
-    "confirmReplace": "Conferma: sostituisci il campo",
-    "loaded": "Scena caricata: {{name}}",
-    "missingUnits_one": "{{count}} scheda di questa scena non esiste più ed è stata saltata.",
-    "missingUnits_other": "{{count}} schede di questa scena non esistono più e sono state saltate.",
+    "missingUnits_one": "{{count}} scheda di questo incontro non esiste più ed è stata saltata.",
+    "missingUnits_other": "{{count}} schede di questo incontro non esistono più e sono state saltate.",
     "errors": {
       "name": "Serve un nome."
     },
@@ -697,14 +696,9 @@
   "deploy": {
     "title": "Schiera",
     "tabs": {
-      "scene": "Scena",
       "party": "Party",
       "enemies": "Nemici",
       "quick": "Al volo"
-    },
-    "scene": {
-      "none": "Nessuna scena preparata.",
-      "load": "Carica"
     },
     "party": {
       "none": "Nessuna scheda nel Party.",
@@ -721,15 +715,11 @@
       "side": "Lato"
     },
     "goTo": {
-      "scenes": "Vai alla Regia",
       "party": "Vai a Party",
       "enemies": "Vai a Nemici"
     },
-    "sceneLoaded": "Scena caricata: {{name}}. Premi Inizia battaglia in Regia quando sei pronto.",
     "dismiss": "Chiudi avviso",
-    "hint": "Aggiungi combattenti al campo",
-    "closeSetup": "Fatto",
-    "emptyHint": "Il campo è vuoto: carica una scena o schiera party e nemici."
+    "hint": "Aggiungi combattenti al campo"
   },
   "assets": {
     "upload": "Carica",
@@ -839,10 +829,7 @@
       "cut": "Cambio netto",
       "transition": "Dissolvenza di {{seconds}} s",
       "goLive": "Manda in onda",
-      "alreadyOnAir": "In onda ora",
-      "prepare": "Prepara la battaglia",
-      "prepareHint": "Mette in campo party e nemici; i giocatori vedono la scena in onda finché non inizi.",
-      "preparedHint": "Il campo è pronto: all'inizio lo schermo passa alla battaglia."
+      "alreadyOnAir": "In onda ora"
     },
     "onAir": {
       "title": "In onda",
@@ -886,6 +873,12 @@
       "emptyMusic": "Nessuna musica in libreria: carica la prima.",
       "emptyAmbient": "Nessun suono ambientale in libreria: carica il primo.",
       "full": "Ci sono già {{max}} suoni insieme, il massimo: spegnine uno per aggiungerne altri."
+    },
+    "interrupt": {
+      "title": "Interrompere la battaglia?",
+      "text": "«{{battle}}» si chiude senza esito e va in onda «{{scene}}». PV e PM del party tornano sulle schede.",
+      "keep": "Continua la battaglia",
+      "confirm": "Interrompi e manda in onda"
     }
   },
   "sceneEditor": {
@@ -922,7 +915,10 @@
     "default": "Predefinita ({{value}})",
     "videoSound": "Suono del video",
     "videoSoundHint": "Il video suona insieme alla musica, con gli stessi volumi e le stesse dissolvenze.",
-    "noFade": "Nessuna"
+    "noFade": "Nessuna",
+    "ending": "Fine della battaglia",
+    "endingHint": "Passato questo tempo il banner dell'esito se ne va e lo schermo torna alla scena di prima, o al nero.",
+    "outcomeSeconds": "Durata del banner dell'esito"
   },
   "appearance": {
     "title": "Aspetto",
@@ -1115,18 +1111,13 @@
     }
   },
   "encounters": {
-    "intro": "Le battaglie pronte. Un incontro può appartenere a un'area, e allora lo trovi anche nella Regia tra le sue scene, oppure stare da solo: lo richiami dalla Regia con il tasto I.",
+    "intro": "Le battaglie pronte. Un incontro può appartenere a un'area, e allora lo trovi anche nella Regia tra le sue scene, oppure stare da solo: lo mandi in onda da qui.",
     "empty": "Nessun incontro. Creane uno: scegli chi combatte, lo sfondo e la musica.",
-    "none": "Nessun incontro pronto.",
-    "goCreate": "Creane uno",
-    "search": "Cerca un incontro",
-    "noMatch": "Nessun incontro con questo nome.",
-    "recall": "Richiama incontro",
-    "recallHint": "Richiama un incontro (tasto I)",
     "back": "Torna agli incontri",
     "delete": "Elimina incontro",
     "duplicate": "Duplica incontro",
-    "edit": "Modifica incontro"
+    "edit": "Modifica incontro",
+    "busy": "C'è già una battaglia in corso: terminala prima di mandare in onda un altro incontro."
   },
   "heading": {
     "title": "Titolo e sottotitolo",

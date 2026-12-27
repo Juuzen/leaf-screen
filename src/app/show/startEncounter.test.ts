@@ -1,0 +1,79 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+
+import { createLibrary, type Library } from '@/app/library/library'
+import { createBattleStore, type BattleStore } from '@/app/store'
+import {
+  createEncounter,
+  createUnit,
+  DEFAULT_SHOW_DEFAULTS,
+  type Encounter,
+  type NewScene,
+} from '@/domain'
+import { LibraryDb } from '@/infra/library/libraryDb'
+
+import { startEncounter } from './startEncounter'
+
+let library: Library
+let store: BattleStore
+let dbCount = 0
+
+const lyra = createUnit({ id: 'lyra', kind: 'party', name: 'Lyra', maxHp: 40, hp: 18 })
+const goblin = createUnit({ id: 'gob', kind: 'enemy', name: 'Goblin', maxHp: 20 })
+
+const add = async (id: string, changes: Partial<Encounter> = {}) =>
+  (await library.addScene(
+    { ...createEncounter(id, id), partyUnitIds: ['lyra'], ...changes } as NewScene,
+    null,
+  )) as Encounter
+const battle = () => store.getState().battle
+const start = (encounter: Encounter) => startEncounter(encounter, { library, store })
+
+beforeEach(async () => {
+  library = createLibrary(new LibraryDb(`test-start-${++dbCount}`))
+  store = createBattleStore({ storage: null })
+  await Promise.all([library.saveUnit(lyra), library.saveUnit(goblin)])
+})
+
+afterEach(async () => {
+  await library.db.delete()
+})
+
+describe('startEncounter', () => {
+  it('starts the battle with everyone in it, and counts the sheets that are gone', async () => {
+    const enemies = [
+      { unitId: 'gob', count: 2 },
+      { unitId: 'gone', count: 1 },
+    ]
+    expect(await start(await add('agguato', { enemies }))).toEqual({ ok: true, missing: 1 })
+    expect(battle()).toMatchObject({ phase: 'active', encounterId: 'agguato' })
+    expect(battle().combatants.map((c) => [c.name, c.hp])).toEqual([
+      ['Lyra', 18],
+      ['Goblin 1', 20],
+      ['Goblin 2', 20],
+    ])
+  })
+
+  it('the banner stays as long as the encounter says, else as in the settings', async () => {
+    await library.saveShowDefaults({ ...DEFAULT_SHOW_DEFAULTS, outcomeSeconds: 20 })
+    await start(await add('uno'))
+    expect(battle().outcomeSeconds).toBe(20)
+    store.getState().dispatch({ type: 'END_ENCOUNTER' })
+    await start(await add('due', { outcomeSeconds: 5 }))
+    expect(battle().outcomeSeconds).toBe(5)
+  })
+
+  it('right after an ended battle, the party comes in with the PV it had left', async () => {
+    await start(await add('uno'))
+    const { dispatch } = store.getState()
+    dispatch({ type: 'DAMAGE', id: battle().combatants[0]!.id, amount: 11 })
+    dispatch({ type: 'END_BATTLE', outcome: { kind: 'victory', text: '' }, now: 0 })
+    await start(await add('due'))
+    expect(battle()).toMatchObject({ encounterId: 'due', combatants: [{ name: 'Lyra', hp: 7 }] })
+  })
+
+  it('leaves the battle in progress alone', async () => {
+    await start(await add('uno'))
+    expect((await start(await add('due'))).ok).toBe(false)
+    expect(battle().encounterId).toBe('uno')
+  })
+})

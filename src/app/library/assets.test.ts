@@ -103,6 +103,7 @@ describe('library files', () => {
       id: 'porto',
       kind: 'battle',
       fadeSeconds: null,
+      outcomeSeconds: null,
       areaId: 'area',
       order: 0,
       name: 'Porto',

@@ -3,7 +3,12 @@ import { useEffect } from 'react'
 import { useStore } from 'zustand'
 
 import { library as defaultLibrary, type Library } from '@/app/library/library'
-import { showStore as defaultShowStore, type ShowStore } from '@/app/store'
+import {
+  battleStore as defaultBattleStore,
+  showStore as defaultShowStore,
+  type BattleStore,
+  type ShowStore,
+} from '@/app/store'
 import { isNarrativeScene, resolveLiveScene, type LiveScene } from '@/domain'
 
 type Deps = { library?: Library; store?: ShowStore }
@@ -19,16 +24,25 @@ async function snapshotOf(sceneId: string, library: Library): Promise<LiveScene 
 }
 
 /**
- * "Manda in onda": the scene replaces what the players see, with a crossfade. Battle scenes
- * go on the field instead (see loadEncounter). Returns whether the scene went live.
+ * "Manda in onda": the scene replaces what the players see, with a crossfade. A battle gives way
+ * to it, with no outcome (the GM is asked first: see useSendScene). Encounters have their own
+ * way on air (see startEncounter). Returns whether the scene went live.
  */
 export async function goLive(
   sceneId: string,
-  { library = defaultLibrary, store = defaultShowStore }: Deps = {},
+  {
+    library = defaultLibrary,
+    store = defaultShowStore,
+    battleStore = defaultBattleStore,
+  }: Deps & { battleStore?: BattleStore } = {},
 ): Promise<boolean> {
   const scene = await snapshotOf(sceneId, library)
   if (!scene) return false
   store.getState().dispatch({ type: 'GO_LIVE', scene })
+  // In this order: with the new scene on air, the end of the battle does not bring back the old one.
+  if (battleStore.getState().battle.phase !== 'idle') {
+    battleStore.getState().dispatch({ type: 'END_ENCOUNTER' })
+  }
   return true
 }
 

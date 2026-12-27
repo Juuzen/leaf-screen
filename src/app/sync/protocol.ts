@@ -3,8 +3,8 @@ import { z } from 'zod'
 import { BattleStateSchema, ShowStateSchema, type BattleEvent } from '@/domain'
 
 export { SYNC_CHANNEL_NAME } from '@/shared/lib/storageKeys'
-/** v7 (phase 36): the battle carries the initiative. */
-export const PROTOCOL_VERSION = 7
+/** v8 (phase 37): no preparation any more; an ended battle says when it closes. */
+export const PROTOCOL_VERSION = 8
 
 const version = z.literal(PROTOCOL_VERSION)
 const displayId = z.string().min(1)

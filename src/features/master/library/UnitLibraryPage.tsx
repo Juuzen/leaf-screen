@@ -46,8 +46,8 @@ export function UnitLibraryPage({ kind }: { kind: UnitKind }) {
   const { t } = useTranslation()
   const units = useUnits(kind)
   // Riposo would refill sheets the field is about to overwrite: not during a fight.
-  // (also after the battle ends: the party is still on the field until the scene ends)
-  const fighting = useBattleStore((s) => s.battle.phase !== 'preparation')
+  // (also after the battle ends: the party is still on the field until the encounter closes)
+  const fighting = useBattleStore((s) => s.battle.phase !== 'idle')
   const [params, setParams] = useSearchParams()
   const [createdId, setCreatedId] = useState<string | null>(null)
   const [report, setReport] = useState<ImportReport | null>(null)

@@ -59,7 +59,6 @@ export function ShortcutHelp() {
       rows: [
         { keys: ['←', '→', '↑', '↓'], label: t('master.strip.shortcutList.walkScenes') },
         { keys: [enter], label: t('master.strip.shortcutList.goLive') },
-        { keys: ['I'], label: t('master.strip.shortcutList.encounter') },
         { keys: ['A'], label: t('master.strip.shortcutList.quickAdd') },
         { keys: ['B'], label: t('master.strip.shortcutList.blackout') },
         { keys: ['T'], label: t('master.strip.shortcutList.texts') },

@@ -2,7 +2,6 @@ import { useEffect } from 'react'
 
 import { library } from '@/app/library/library'
 import {
-  defaultTrack,
   soundCues,
   type BattleEvent,
   type BattleState,
@@ -67,17 +66,6 @@ export function useProgramAudio(battle: BattleState | null, show: ShowState | nu
     displayAudio()?.setMusic(audio.music)
     displayAudio()?.setAmbient(audio.ambient)
   }, [audio])
-
-  // While the GM prepares a battle its first tracks are decoded, to start with it.
-  const ahead =
-    battle?.phase === 'preparation'
-      ? [battle.intro?.assetId, defaultTrack(battle.audio)?.assetId]
-          .filter((id) => id != null)
-          .join()
-      : ''
-  useEffect(() => {
-    displayAudio()?.preload(ahead ? ahead.split(',') : [])
-  }, [ahead])
 
   useEffect(() => {
     displayAudio()?.setSilenced(silenced, BLACKOUT_FADE_SECONDS)

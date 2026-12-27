@@ -1,21 +1,30 @@
+import { library as defaultLibrary, type Library } from '@/app/library/library'
 import { battleStore, type BattleStore } from '@/app/store'
-import { resolveAudio, resolveIntro, sceneCombatants, type Encounter } from '@/domain'
+import {
+  createEmptyBattle,
+  partyLeavingField,
+  resolveAudio,
+  resolveIntro,
+  sceneCombatants,
+  type Encounter,
+} from '@/domain'
 
-import { library as defaultLibrary, type Library } from './library'
-
-export type LoadSceneResult = { ok: boolean; missing: number }
+export type StartEncounterResult = { ok: boolean; missing: number }
 
 /**
- * Puts a prepared encounter on the field: party members bring the PV/PM stored on their sheets,
- * enemies enter numbered and at full strength. The battle stays in preparation.
+ * "Manda in onda" of an encounter: party members bring the PV/PM stored on their sheets,
+ * enemies enter numbered and at full strength, and the battle takes the screen (see
+ * linkBattleToShow). `missing` counts the sheets that no longer exist.
  */
-export async function loadEncounter(
+export async function startEncounter(
   scene: Encounter,
   {
     library = defaultLibrary,
     store = battleStore,
   }: { library?: Library; store?: BattleStore } = {},
-): Promise<LoadSceneResult> {
+): Promise<StartEncounterResult> {
+  // Whoever is still on the field of an ended battle takes their PV/PM to the next one.
+  await library.writeBackParty(partyLeavingField(store.getState().battle, createEmptyBattle()))
   const ids = [...scene.partyUnitIds, ...scene.enemies.map((e) => e.unitId)]
   const units = await library.getUnits(ids)
   const { combatants, missing } = sceneCombatants(scene, units, () => crypto.randomUUID())
@@ -24,11 +33,13 @@ export async function loadEncounter(
   const introFile = scene.intro ? await library.getAsset(scene.intro.assetId) : undefined
   const transition = scene.transition ?? defaults.transition
   const result = store.getState().dispatch({
-    type: 'LOAD_ENCOUNTER',
+    type: 'START_ENCOUNTER',
+    encounterId: scene.id,
     name: scene.name,
     backgroundAssetId: scene.backgroundAssetId,
     audio: resolveAudio(scene.audio, tracks, defaults.musicFadeSeconds),
     fadeSeconds: scene.fadeSeconds ?? defaults.fadeSeconds,
+    outcomeSeconds: scene.outcomeSeconds ?? defaults.outcomeSeconds,
     intro: resolveIntro(scene.intro, introFile, defaults.musicFadeSeconds),
     effects: scene.effects,
     transition: transition === 'none' ? null : transition,

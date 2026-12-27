@@ -87,6 +87,7 @@ describe('asset library', () => {
       id: 'porto',
       kind: 'battle',
       fadeSeconds: null,
+      outcomeSeconds: null,
       areaId: 'area',
       order: 0,
       name: 'Porto',

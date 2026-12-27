@@ -25,19 +25,18 @@ import { EditorSection, EmptyNote } from './EditorSection'
 import { EditorTabs } from './EditorTabs'
 import { EnemyRow, PartyPicker } from './EncounterLineup'
 import { LayoutSection } from './LayoutSection'
-import { LoadSceneButton } from './LoadSceneButton'
-import { PICTURE_FADE_CHOICES } from './secondsChoices'
+import { OUTCOME_CHOICES, PICTURE_FADE_CHOICES } from './secondsChoices'
 import { SecondsSelect } from './SecondsSelect'
+import { BattleInProgressNote, SendEncounterButton } from './SendEncounterButton'
 import { TransitionSelect } from './TransitionSelect'
 
 type Props = {
   scene: Encounter
   autoFocusName?: boolean
-  onLoaded: (missing: number) => void
 }
 
 /** Editor for one prepared encounter. Saves by itself once it has a name. */
-export function EncounterEditor({ scene, autoFocusName, onLoaded }: Props) {
+export function EncounterEditor({ scene, autoFocusName }: Props) {
   const { t } = useTranslation()
   const defaults = useShowDefaults() ?? DEFAULT_SHOW_DEFAULTS
   const partyRows = useUnits('party')
@@ -55,6 +54,7 @@ export function EncounterEditor({ scene, autoFocusName, onLoaded }: Props) {
     transition: scene.transition,
     layout: scene.layout,
     fadeSeconds: scene.fadeSeconds,
+    outcomeSeconds: scene.outcomeSeconds,
   }))
   const [tab, setTab] = useState<'fighters' | 'layout' | 'setting' | 'effects' | 'audio'>(
     'fighters',
@@ -181,6 +181,16 @@ export function EncounterEditor({ scene, autoFocusName, onLoaded }: Props) {
           />
         </div>
       </EditorSection>
+      <EditorSection title={t('sceneEditor.ending')} hint={t('sceneEditor.endingHint')} boxed>
+        <SecondsSelect
+          label={t('sceneEditor.outcomeSeconds')}
+          value={draft.outcomeSeconds}
+          onChange={(outcomeSeconds) => set({ outcomeSeconds })}
+          choices={OUTCOME_CHOICES}
+          defaultSeconds={defaults.outcomeSeconds}
+          className="max-w-xs"
+        />
+      </EditorSection>
     </div>
   )
 
@@ -195,8 +205,9 @@ export function EncounterEditor({ scene, autoFocusName, onLoaded }: Props) {
         status={status}
         note={t('scenes.summary', { party: draft.partyUnitIds.length, enemies: enemyCount })}
       >
-        {parsed.success && <LoadSceneButton scene={parsed.data} onLoaded={onLoaded} />}
+        {parsed.success && <SendEncounterButton scene={parsed.data} />}
       </EditorHeader>
+      <BattleInProgressNote besides={scene.id} />
 
       <EditorTabs
         label={t('sceneEditor.tabs.labelBattle')}
