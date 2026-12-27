@@ -40,7 +40,7 @@ La stessa app, impacchettata con [Electron](https://www.electronjs.org/). Rispet
 | `npm run electron:build:win`   | Installer (`Leaf-Screen-Setup-*.exe`) e versione portable, in `release/` |
 | `npm run electron:build:linux` | AppImage, in `release/` (da Linux o dalla CI)                            |
 
-**Rilasci e aggiornamenti.** Si porta `version` di `package.json` al numero nuovo, si fa il commit e si pubblica un tag uguale (`git tag v0.2.0 && git push origin v0.2.0`): il workflow `Release` costruisce Windows e Linux e pubblica i file in una GitHub Release. L'app installata e l'AppImage controllano le release all'avvio, scaricano l'aggiornamento in sottofondo e offrono **Riavvia e aggiorna** nella barra dei comandi: non si riavviano mai da sole. La versione portable non si aggiorna, si scarica quella nuova. Gli aggiornamenti funzionano solo se le release del repository sono pubbliche.
+**Rilasci e aggiornamenti.** Ogni PR verso `main` porta una versione nuova: `npm version minor --no-git-tag-version` (o `patch`, per sole correzioni) aggiorna `package.json` e `package-lock.json`, e la CI rifiuta una PR con la versione di prima. Dopo il merge il workflow `Release` costruisce Windows e Linux e, se entrambe riescono, crea il tag e pubblica i file in una GitHub Release, con gli avvisi di `.github/release-notice.md`. Se una build fallisce la release resta in bozza: si riparte con "Re-run failed jobs". L'app installata e l'AppImage controllano le release all'avvio, scaricano l'aggiornamento in sottofondo e offrono **Riavvia e aggiorna** nella barra dei comandi: non si riavviano mai da sole. La versione portable non si aggiorna, si scarica quella nuova. Gli aggiornamenti funzionano solo se le release del repository sono pubbliche.
 
 **Firma.** Gli eseguibili non sono firmati: al primo avvio Windows mostra l'avviso di SmartScreen (“Ulteriori informazioni” → “Esegui comunque”).
 
@@ -71,4 +71,4 @@ Questo progetto contiene materiale generato con l'intelligenza artificiale: codi
 
 > Leaf Screen is an independent production by Michele Rega and is not affiliated with Need Games or Rooster Games. It is published under the Fabula Ultima Third-Party Tabletop License 1.0. Fabula Ultima is a roleplaying game created by Emanuele Galletto and published by Need Games. Fabula Ultima is © Need Games and Rooster Games. Leaf Screen requires the Fabula Ultima Core Rulebook. This project contains AI-generated content: code, interface texts, icons, frames and patterns of the styles.
 
-Gli stessi avvisi vanno riportati nella pagina di vendita e nelle note di ogni rilascio. Le licenze di font, effetti e librerie si leggono nell'app, in Impostazioni → Informazioni e licenza.
+Gli stessi avvisi vanno riportati nella pagina di vendita e nelle note di ogni rilascio (`.github/release-notice.md`). Le licenze di font, effetti e librerie si leggono nell'app, in Impostazioni → Informazioni e licenza.

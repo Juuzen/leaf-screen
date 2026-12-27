@@ -1,5 +1,5 @@
 # Desktop packages: `npm run electron:build:win` / `npm run electron:build:linux`.
-# Releases are published by .github/workflows/release.yml when a v* tag is pushed.
+# Releases are published by .github/workflows/release.yml when main gets a new version.
 appId: io.github.juuzen.leafscreen
 productName: Leaf Screen
 directories:
@@ -32,4 +32,4 @@ linux:
 publish:
   provider: github
   owner: Juuzen
-  repo: fable-screen
+  repo: leaf-screen

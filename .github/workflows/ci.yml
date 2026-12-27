@@ -23,3 +23,22 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  # Whatever reaches main is released: it needs a version of its own.
+  version:
+    if: github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that the version is higher than on main
+        run: |
+          git fetch --depth=1 origin main
+          version_of() { node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version"; }
+          new="$(version_of < package.json)"
+          old="$(git show FETCH_HEAD:package.json | version_of)"
+          highest="$(printf '%s\n' "$old" "$new" | sort -V | tail -n 1)"
+          if [ "$new" = "$old" ] || [ "$new" != "$highest" ]; then
+            echo "::error::package.json is at $new and main at $old. Run: npm version minor --no-git-tag-version"
+            exit 1
+          fi
+          echo "$old -> $new"

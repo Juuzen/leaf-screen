@@ -35,6 +35,10 @@ L'app è pubblicata secondo la Fabula Ultima Third-Party Tabletop License 1.0 (`
 
 In caso di conflitto: richieste dell'utente, poi questo file, poi i requisiti, poi il processo, poi `ponytail`, poi `impeccable`.
 
+## Versioni
+
+Ogni PR verso `main` aumenta la versione, con `npm version minor --no-git-tag-version` (`patch` per sole correzioni): la CI lo controlla. Il merge pubblica da solo tag e release desktop: niente tag a mano.
+
 ## Controlli prima di ogni push
 
 `npm run format:check && npm run lint && npm run typecheck && npm test && npm run build`
