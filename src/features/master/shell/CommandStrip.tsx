@@ -84,9 +84,10 @@ function DisplayConnection({ displays }: { displays: number }) {
 export function CommandStrip({ displays }: { displays: number }) {
   const { t } = useTranslation()
   return (
+    // No backdrop filter here: it would hold the fixed panels of the strip, and push them off screen.
     <header
       aria-label={t('master.strip.label')}
-      className="sticky top-0 z-20 border-b border-line bg-canvas/95 backdrop-blur"
+      className="sticky top-0 z-20 border-b border-line bg-canvas"
     >
       <div className="flex min-h-16 flex-wrap items-center gap-x-6 gap-y-2 px-6 py-3">
         <DisplayConnection displays={displays} />
