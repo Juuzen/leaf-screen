@@ -1,4 +1,4 @@
-import { MessageSquareText, Timer, Type } from 'lucide-react'
+import { Timer, Type } from 'lucide-react'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -16,92 +16,103 @@ import {
   toggleHeading,
   toggleTextAt,
 } from './liveTexts'
-import { KBD, WINDOW_BUTTON } from './windowButton'
+import { KBD, QUICK_COMMAND, WINDOW_OFF, WINDOW_ON } from './windowButton'
 
-const ON = 'bg-window-frame text-window-mid'
-const OFF = 'bg-black/25 text-window-ink hover:bg-black/40'
+const TITLE = 'text-xs font-medium tracking-wide text-muted uppercase'
+
+/** A choice in the panel, on or off. */
+const ON = 'bg-accent/20 text-ink-strong ring-focus'
+const OFF = 'bg-field text-soft ring-edge hover:bg-raised'
+
+const CHIP =
+  'control inline-flex h-8 max-w-full min-w-0 items-center gap-1.5 px-2 text-sm font-medium ring-1 focus-visible:outline-focus'
 
 /**
- * The texts of the scene on air, each a switch (1–9), and one for all of them (T). Hidden
- * when the scene has none, or while the battle holds the screen.
+ * The texts of the scene on air, each a switch (1–9), and one for all of them (T).
+ * None while the battle holds the screen.
  */
-export function LiveTexts() {
+function LiveTexts() {
   const { t } = useTranslation()
   const show = useShowStore((s) => s.show)
   const dispatch = useShowStore((s) => s.dispatch)
   const texts = liveTexts(show)
   const heading = liveHeading(show)
-  if (texts.length === 0 && !heading) return null
+  if (texts.length === 0 && !heading) {
+    return <p className="text-sm text-muted">{t('texts.live.none')}</p>
+  }
   const headingOn = show.textVisibility[HEADING_ID] === true
   const any = anyTextVisible(show)
 
   return (
-    <div role="group" aria-label={t('texts.live.label')} className="flex flex-wrap gap-1.5">
-      <button
-        type="button"
-        aria-pressed={any}
-        aria-keyshortcuts="T"
-        title={t('texts.live.allHint')}
-        onClick={() => toggleAllTexts(show).forEach((c) => dispatch(c))}
-        className={`${WINDOW_BUTTON} h-8 px-2 ${any ? ON : OFF}`}
-      >
-        <Type className="h-4 w-4" aria-hidden="true" />
-        {t('texts.live.all')}
-        <kbd className={KBD} aria-hidden="true">
-          T
-        </kbd>
-      </button>
-      {heading && (
+    <div className="flex flex-col gap-2.5">
+      <h3 className={TITLE}>{t('texts.live.label')}</h3>
+      <div role="group" aria-label={t('texts.live.label')} className="flex flex-wrap gap-1.5">
         <button
           type="button"
-          aria-pressed={headingOn}
-          aria-keyshortcuts="0"
-          title={t('heading.live')}
-          onClick={() => {
-            const command = toggleHeading(show)
-            if (command) dispatch(command)
-          }}
-          className={`${WINDOW_BUTTON} h-8 max-w-full min-w-0 px-2 font-medium ${headingOn ? ON : OFF}`}
+          aria-pressed={any}
+          aria-keyshortcuts="T"
+          title={t('texts.live.allHint')}
+          onClick={() => toggleAllTexts(show).forEach((c) => dispatch(c))}
+          className={`${CHIP} ${any ? ON : OFF}`}
         >
+          <Type className="h-4 w-4" aria-hidden="true" />
+          {t('texts.live.toggleAll')}
           <kbd className={KBD} aria-hidden="true">
-            0
+            T
           </kbd>
-          <span className="max-w-40 truncate">{heading.title.trim() || heading.subtitle}</span>
         </button>
-      )}
-      {texts.map((text, i) => {
-        const on = show.textVisibility[text.id] === true
-        const label = text.text.trim() || t('texts.untitled')
-        return (
+        {heading && (
           <button
-            key={text.id}
             type="button"
-            aria-pressed={on}
-            aria-keyshortcuts={i < 9 ? String(i + 1) : undefined}
-            title={label}
+            aria-pressed={headingOn}
+            aria-keyshortcuts="0"
+            title={t('heading.live')}
             onClick={() => {
-              const command = toggleTextAt(show, i)
+              const command = toggleHeading(show)
               if (command) dispatch(command)
             }}
-            className={`${WINDOW_BUTTON} h-8 max-w-full min-w-0 px-2 font-medium ${on ? ON : OFF}`}
+            className={`${CHIP} ${headingOn ? ON : OFF}`}
           >
-            {i < 9 && (
-              <kbd className={KBD} aria-hidden="true">
-                {i + 1}
-              </kbd>
-            )}
-            <span className="max-w-40 truncate">{label}</span>
-            {text.autoHideSeconds !== null && (
-              <>
-                <Timer className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
-                <span className="sr-only">
-                  {t('texts.live.autoHide', { seconds: text.autoHideSeconds })}
-                </span>
-              </>
-            )}
+            <kbd className={KBD} aria-hidden="true">
+              0
+            </kbd>
+            <span className="max-w-40 truncate">{heading.title.trim() || heading.subtitle}</span>
           </button>
-        )
-      })}
+        )}
+        {texts.map((text, i) => {
+          const on = show.textVisibility[text.id] === true
+          const label = text.text.trim() || t('texts.untitled')
+          return (
+            <button
+              key={text.id}
+              type="button"
+              aria-pressed={on}
+              aria-keyshortcuts={i < 9 ? String(i + 1) : undefined}
+              title={label}
+              onClick={() => {
+                const command = toggleTextAt(show, i)
+                if (command) dispatch(command)
+              }}
+              className={`${CHIP} ${on ? ON : OFF}`}
+            >
+              {i < 9 && (
+                <kbd className={KBD} aria-hidden="true">
+                  {i + 1}
+                </kbd>
+              )}
+              <span className="max-w-40 truncate">{label}</span>
+              {text.autoHideSeconds !== null && (
+                <>
+                  <Timer className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
+                  <span className="sr-only">
+                    {t('texts.live.autoHide', { seconds: text.autoHideSeconds })}
+                  </span>
+                </>
+              )}
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -126,7 +137,7 @@ function QuickTextPanel() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <label htmlFor={id} className="text-xs font-medium tracking-wide text-muted uppercase">
+        <label htmlFor={id} className={TITLE}>
           {t('texts.quick.text')}
         </label>
         <textarea
@@ -159,11 +170,7 @@ function QuickTextPanel() {
               type="button"
               aria-pressed={on}
               onClick={() => set({ style: { ...quick.style, sizePx: size.px } })}
-              className={`${SEGMENT} ${
-                on
-                  ? 'bg-accent/20 text-ink-strong ring-focus'
-                  : 'bg-field text-soft ring-edge hover:bg-raised'
-              }`}
+              className={`${SEGMENT} ${on ? ON : OFF}`}
             >
               {t(`texts.quick.sizes.${size.key}`)}
             </button>
@@ -189,20 +196,32 @@ function QuickTextPanel() {
   )
 }
 
-/** The quick text, one button away beside the blackout; rose while the players read it. */
-export function QuickTextButton() {
+/** The texts of the scene on air and the quick text; lit while the players read any. */
+export function LiveTextsButton() {
   const { t } = useTranslation()
-  const visible = useShowStore((s) => s.show.quickText?.visible ?? false)
+  const reading = useShowStore(
+    (s) => anyTextVisible(s.show) || (s.show.quickText?.visible ?? false),
+  )
   return (
     <Popover
-      label={t('texts.quick.title')}
-      title={t('texts.quick.title')}
+      label={t('texts.live.all')}
+      title={t('texts.live.title')}
       align="start"
-      triggerClassName={`${WINDOW_BUTTON} w-9 px-0! ${visible ? 'bg-danger text-on-signal' : OFF}`}
-      panelClassName="w-[min(22rem,calc(100vw-2rem))]"
-      trigger={<MessageSquareText className="h-4 w-4" aria-hidden="true" />}
+      triggerClassName={`${QUICK_COMMAND} ${reading ? WINDOW_ON : WINDOW_OFF}`}
+      panelClassName="w-[min(24rem,calc(100vw-2rem))]"
+      trigger={
+        <>
+          <Type className="h-4 w-4" aria-hidden="true" />
+          {t('texts.live.all')}
+        </>
+      }
     >
-      <QuickTextPanel />
+      <div className="flex flex-col gap-4">
+        <LiveTexts />
+        <div className="border-t border-line pt-4">
+          <QuickTextPanel />
+        </div>
+      </div>
     </Popover>
   )
 }

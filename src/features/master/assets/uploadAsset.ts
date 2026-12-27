@@ -25,11 +25,13 @@ export async function uploadAsset(
   file: File,
   role: AssetRole,
   track?: Partial<TrackInfo>,
+  /** Shown everywhere in place of the file's own name, when given. */
+  name = '',
 ): Promise<UploadResult> {
   try {
     const info = await probeMedia(file)
     const asset = await library.addAsset({
-      name: baseName(file.name),
+      name: name.trim() || baseName(file.name),
       fileName: file.name,
       blob: file,
       role,

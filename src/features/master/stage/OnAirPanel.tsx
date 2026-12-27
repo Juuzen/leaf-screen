@@ -1,5 +1,5 @@
-import { Moon, Music, SlidersHorizontal, Volume2, VolumeX } from 'lucide-react'
-import { useMemo } from 'react'
+import { Moon, Music } from 'lucide-react'
+import { useMemo, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useAssetMeta } from '@/app/library/assetHooks'
@@ -7,13 +7,12 @@ import { enterBattle } from '@/app/show/battleLink'
 import { battleStore, useBattleStore, useShowStore } from '@/app/store'
 import { projectForPlayers } from '@/domain'
 import { ProgramScreen, ScaledStage } from '@/features/display'
-import { Popover } from '@/shared/ui/Popover'
 
-import { Mixer } from '../audio/Mixer'
-import { useSetAudio } from '../screen/useSetAudio'
 import { LiveEffectsButton } from '../effects/LiveEffects'
-import { LiveTexts, QuickTextButton } from './LiveTextControls'
-import { KBD, WINDOW_BUTTON } from './windowButton'
+import { LiveSoundButton } from './LiveSound'
+import { LiveTextsButton } from './LiveTextControls'
+import { QuickAddButton } from './QuickAdd'
+import { WINDOW_BUTTON, WINDOW_OFF, WINDOW_ON } from './windowButton'
 
 /** What the players see now, in a few words. */
 function useOnAirStatus(): string {
@@ -46,9 +45,7 @@ function ProgramSwitch() {
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`${WINDOW_BUTTON} min-w-0 flex-1 ${
-        on ? 'bg-window-frame text-window-mid' : 'bg-black/25 text-window-ink hover:bg-black/40'
-      }`}
+      className={`${WINDOW_BUTTON} min-w-0 flex-1 ${on ? WINDOW_ON : WINDOW_OFF}`}
     >
       <span className="truncate">{label}</span>
     </button>
@@ -92,58 +89,67 @@ function NowPlaying() {
   )
 }
 
-/** Mute at once, and the mixer. */
-function SoundButtons() {
+/** The blackout, always at hand (B). */
+function BlackoutButton() {
   const { t } = useTranslation()
-  const muted = useBattleStore((s) => s.battle.presentation.audio.muted)
-  const setAudio = useSetAudio()
-  const Speaker = muted ? VolumeX : Volume2
+  const dark = useShowStore((s) => s.show.blackout.on)
+  const dispatch = useShowStore((s) => s.dispatch)
   return (
-    <div className="flex shrink-0 gap-1">
-      <button
-        type="button"
-        aria-pressed={muted}
-        aria-label={t('master.liveAudio.mute')}
-        title={t('master.liveAudio.muteHint')}
-        onClick={() => setAudio({ muted: !muted })}
-        className={`${WINDOW_BUTTON} h-8 w-8 px-0! ${
-          muted ? 'bg-danger text-on-signal' : 'bg-black/25 text-window-ink hover:bg-black/40'
-        }`}
+    <button
+      type="button"
+      aria-pressed={dark}
+      aria-keyshortcuts="B"
+      aria-label={t('stage.onAir.blackout')}
+      title={t('stage.onAir.blackoutHint')}
+      onClick={() => dispatch({ type: 'SET_BLACKOUT', on: !dark })}
+      className={`${WINDOW_BUTTON} w-9 shrink-0 px-0! ${
+        dark ? 'bg-black text-window-strong ring-2 ring-white/70' : WINDOW_OFF
+      }`}
+    >
+      <Moon className="h-4 w-4" aria-hidden="true" />
+    </button>
+  )
+}
+
+/**
+ * What the GM changes on the fly: texts, effects, sound, and what to add to them. Each opens
+ * its own panel.
+ */
+function QuickCommands({ addRef }: { addRef: RefObject<HTMLDivElement | null> }) {
+  const { t } = useTranslation()
+  return (
+    <section aria-labelledby="regia-quick" className="flex flex-col gap-1.5">
+      <h3
+        id="regia-quick"
+        className="text-xs font-semibold tracking-wider text-window-muted/80 uppercase [text-shadow:none] short:sr-only"
       >
-        <Speaker className="h-4 w-4" aria-hidden="true" />
-      </button>
-      <Popover
-        label={t('audio.mixer')}
-        title={t('audio.mixerHint')}
-        triggerClassName={`${WINDOW_BUTTON} h-8 w-8 px-0! bg-black/25 text-window-ink hover:bg-black/40`}
-        panelClassName="w-[min(28rem,calc(100vw-2rem))]"
-        trigger={<SlidersHorizontal className="h-4 w-4" aria-hidden="true" />}
-      >
-        <Mixer />
-      </Popover>
-    </div>
+        {t('stage.onAir.quickCommands')}
+      </h3>
+      <div className="grid grid-cols-3 gap-1.5">
+        <LiveTextsButton />
+        <LiveEffectsButton />
+        <LiveSoundButton />
+      </div>
+      <QuickAddButton ref={addRef} />
+    </section>
   )
 }
 
 /**
  * The program monitor: exactly what the player screen shows, in the JRPG window, with a rose
- * tally frame. Under it, what acts on the screen as a whole: scene or battle, the quick text,
- * the blackout; last, the texts of the scene on air.
+ * tally frame. The blackout sits in its corner; under it, scene or battle and the quick commands.
  */
-export function OnAirPanel() {
+export function OnAirPanel({ addRef }: { addRef: RefObject<HTMLDivElement | null> }) {
   const { t } = useTranslation()
   const battle = useBattleStore((s) => s.battle)
   const show = useShowStore((s) => s.show)
-  const dispatch = useShowStore((s) => s.dispatch)
   const visible = useMemo(() => projectForPlayers(battle), [battle])
   const status = useOnAirStatus()
-  const dark = show.blackout.on
-  const withAudio = show.blackout.withAudio
 
   return (
     <section
       aria-labelledby="regia-on-air"
-      className="jrpg-window flex h-auto flex-col gap-2.5 px-4 py-3 [--ornament-zoom:var(--ornament-tight)]"
+      className="jrpg-window flex h-auto flex-col gap-2.5 px-4 py-3 [--ornament-zoom:var(--ornament-tight)] short:gap-2 short:py-2.5"
     >
       <header className="flex items-center gap-2">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -161,7 +167,7 @@ export function OnAirPanel() {
           </h2>
           <NowPlaying />
         </div>
-        <SoundButtons />
+        <BlackoutButton />
       </header>
       <div aria-hidden="true" className="pointer-events-none rounded-lg ring-3 ring-tally">
         <ScaledStage>
@@ -169,43 +175,7 @@ export function OnAirPanel() {
         </ScaledStage>
       </div>
       <ProgramSwitch />
-      <div className="flex gap-1.5">
-        <QuickTextButton />
-        <LiveEffectsButton />
-        <button
-          type="button"
-          aria-pressed={dark}
-          aria-keyshortcuts="B"
-          onClick={() => dispatch({ type: 'SET_BLACKOUT', on: !dark })}
-          className={`${WINDOW_BUTTON} min-w-0 flex-1 ${
-            dark
-              ? 'bg-black text-window-strong ring-2 ring-white/70'
-              : 'bg-black/25 text-window-ink hover:bg-black/40'
-          }`}
-        >
-          <Moon className="h-4 w-4" aria-hidden="true" />
-          {t('stage.onAir.blackout')}
-          <kbd className={`ml-auto ${KBD}`} aria-hidden="true">
-            B
-          </kbd>
-        </button>
-        <button
-          type="button"
-          aria-pressed={withAudio}
-          aria-label={t('stage.onAir.blackoutAudio')}
-          title={t('stage.onAir.blackoutAudioHint')}
-          onClick={() => dispatch({ type: 'SET_BLACKOUT', on: dark, withAudio: !withAudio })}
-          className={`${WINDOW_BUTTON} w-9 shrink-0 px-0! ${
-            withAudio
-              ? 'bg-window-frame text-window-mid'
-              : 'bg-black/25 text-window-ink hover:bg-black/40'
-          }`}
-        >
-          <Music className="h-4 w-4" aria-hidden="true" />
-        </button>
-      </div>
-      {/* Last: the blackout keeps its place above the fold, the texts have their keys. */}
-      <LiveTexts />
+      <QuickCommands addRef={addRef} />
     </section>
   )
 }

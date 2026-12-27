@@ -11,6 +11,7 @@ import {
   createEmptyBattle,
   createEmptyShow,
   createNarrativeScene,
+  createTextOverlay,
   createUnit,
   type Area,
 } from '@/domain'
@@ -120,6 +121,7 @@ describe('Battle scene editor', () => {
     renderMaster('/master/scenes/s')
     const editor = await screen.findByRole('article', { name: 'Bosco' })
     expect(await within(editor).findByText(/Formazione automatica/)).toBeInTheDocument()
+    await user.click(within(editor).getByRole('tab', { name: 'Disposizione' }))
     const open = within(editor).getByRole('button', { name: 'Apri anteprima live' })
     await user.click(open)
 
@@ -193,6 +195,7 @@ describe('Battle scene editor', () => {
     renderMaster('/master/scenes/s')
     const editor = await screen.findByRole('article', { name: 'Bosco' })
     expect(await within(editor).findByText(/2 sprite disposti a mano/)).toBeInTheDocument()
+    await user.click(within(editor).getByRole('tab', { name: 'Disposizione' }))
     await user.click(within(editor).getByRole('button', { name: 'Ripristina layout di default' }))
     await user.click(within(editor).getByRole('button', { name: /Conferma: tutti in formazione/ }))
     await waitFor(async () =>
@@ -266,11 +269,65 @@ describe('Narrative scene editor', () => {
   it('deleting the scene goes back to the Regia', async () => {
     const user = userEvent.setup()
     const router = renderMaster('/master/scenes/molo')
-    const editor = await screen.findByRole('article', { name: 'Molo' })
-    await user.click(within(editor).getByRole('button', { name: 'Elimina scena' }))
-    await user.click(within(editor).getByRole('button', { name: 'Conferma: elimina Molo' }))
+    await screen.findByRole('article', { name: 'Molo' })
+    await user.click(screen.getByRole('button', { name: 'Elimina scena' }))
+    await user.click(screen.getByRole('button', { name: 'Conferma: elimina Molo' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/master/stage'))
     expect(await library.getScene('molo')).toBeUndefined()
+  })
+
+  it('duplicates an encounter from the top of its page', async () => {
+    const user = userEvent.setup()
+    renderMaster('/master/scenes/agguato')
+    await user.click(await screen.findByRole('button', { name: 'Duplica incontro' }))
+    expect(await screen.findByRole('article', { name: 'Agguato (copia)' })).toBeInTheDocument()
+    expect(await library.listEncounters()).toHaveLength(2)
+  })
+
+  it('shows one part at a time, by click and by arrow keys', async () => {
+    const user = userEvent.setup()
+    renderMaster('/master/scenes/molo')
+    await user.click(await screen.findByRole('tab', { name: 'Effetti' }))
+    expect(screen.getByRole('region', { name: 'Effetti di scena' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Immagine di sfondo' })).not.toBeInTheDocument()
+
+    await user.keyboard('{ArrowLeft}{ArrowLeft}') // past the first one: round to the last
+    expect(screen.getByRole('tab', { name: 'Audio' })).toHaveFocus()
+    expect(screen.getByRole('region', { name: 'Suoni ambientali' })).toBeInTheDocument()
+  })
+
+  it('a text picked on the preview opens its tab, and moves in the dialog too', async () => {
+    // jsdom has no modal dialogs.
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true
+    }
+    const text = createTextOverlay('insegna', 'Locanda')
+    const scene = await library.getScene('molo')
+    if (scene?.kind !== 'narrative') throw new Error('expected a scene')
+    await library.saveScene({ ...scene, texts: [text] })
+    const user = userEvent.setup()
+    renderMaster('/master/scenes/molo')
+    const editor = await screen.findByRole('article', { name: 'Molo' })
+    expect(within(editor).getByRole('tab', { name: 'Immagine' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+
+    await user.click(within(editor).getByRole('button', { name: 'Anteprima' }))
+    const dialog = within(editor).getByRole('dialog', { name: 'Anteprima' })
+    const onStage = within(dialog).getByRole('button', { name: /^Testo 1: Locanda/ })
+    onStage.focus()
+    await user.keyboard('{ArrowRight}')
+    expect(onStage).toHaveFocus()
+    expect(within(editor).getByRole('tab', { name: 'Testi' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    await waitFor(async () =>
+      expect(await library.getScene('molo')).toMatchObject({
+        texts: [{ position: { x: text.position.x + 1, y: text.position.y } }],
+      }),
+    )
   })
 
   it('says so when the scene no longer exists', async () => {
@@ -294,19 +351,22 @@ describe('Narrative scene texts', () => {
     const user = userEvent.setup()
     renderMaster('/master/scenes/molo')
     const editor = await screen.findByRole('article', { name: 'Molo' })
+    await user.click(within(editor).getByRole('tab', { name: 'Testi' }))
     const texts = within(editor).getByRole('region', { name: 'Testi' })
 
     await user.click(within(texts).getByRole('button', { name: 'Aggiungi testo' }))
-    const inspector = within(texts).getByRole('region', { name: 'Testo 1' })
+    const inspector = within(texts).getByRole('tabpanel')
     const words = within(inspector).getByRole('textbox', { name: 'Testo' })
     await user.clear(words)
     await user.type(words, 'Porto di Nerea')
     await user.selectOptions(within(inspector).getByLabelText('Font'), 'Uncial Antiqua')
-    fireEvent.change(within(inspector).getByLabelText('Grandezza'), { target: { value: '96' } })
+    fireEvent.change(within(inspector).getByLabelText('Grandezza (px)'), {
+      target: { value: '96' },
+    })
     await user.click(within(inspector).getByRole('button', { name: 'A sinistra' }))
-    await user.click(within(inspector).getByRole('switch', { name: 'Contorno' }))
-    await user.click(within(inspector).getByRole('switch', { name: /^Compare con la scena/ }))
-    await user.selectOptions(within(inspector).getByLabelText('Si nasconde'), 'Dopo 8 s')
+    await user.click(within(inspector).getByRole('button', { name: 'Contorno' }))
+    await user.click(within(inspector).getByRole('button', { name: 'Quando decido io' }))
+    await user.selectOptions(within(inspector).getByLabelText('Sparisce'), 'Dopo 8 s')
 
     // On the stage: focus the text and nudge it with the arrows.
     const onStage = within(editor).getByRole('button', { name: /^Testo 1: Porto di Nerea/ })
@@ -323,32 +383,82 @@ describe('Narrative scene texts', () => {
             align: 'left',
             outline: true,
           }),
-          anchor: 'left',
+          anchor: 'center', // the alignment does not move the text
           position: { x: 961, y: 854 },
           autoShow: false,
           autoHideSeconds: 8,
         }),
       ]),
     )
-    expect(within(texts).getByRole('button', { name: /Porto di Nerea.*nascosto/ })).toHaveAttribute(
-      'aria-pressed',
+    expect(within(texts).getByRole('tab', { name: /Porto di Nerea.*nascosto/ })).toHaveAttribute(
+      'aria-selected',
       'true',
     )
   })
 
-  it('deletes a text and picks the next one', async () => {
+  it('deletes a text from its tab and picks the next one', async () => {
     const user = userEvent.setup()
     renderMaster('/master/scenes/molo')
-    const texts = await screen.findByRole('region', { name: 'Testi' })
-    await user.click(within(texts).getByRole('button', { name: 'Aggiungi testo' }))
-    await user.click(within(texts).getByRole('button', { name: 'Aggiungi testo' }))
-    await waitFor(async () => expect(await savedTexts()).toHaveLength(2))
-    const second = (await savedTexts())[1]!
+    await user.click(await screen.findByRole('tab', { name: 'Testi' }))
+    const texts = screen.getByRole('region', { name: 'Testi' })
+    const add = within(texts).getByRole('button', { name: 'Aggiungi testo' })
+    for (let i = 0; i < 3; i++) await user.click(add)
+    await waitFor(async () => expect(await savedTexts()).toHaveLength(3))
+    const [, second, third] = await savedTexts()
 
-    await user.click(within(texts).getByRole('button', { name: /^1 ?Nuovo testo/ }))
-    await user.click(within(texts).getByRole('button', { name: 'Elimina testo' }))
+    // Another tab than the open one: the open one stays.
+    await user.click(within(texts).getByRole('button', { name: 'Elimina testo 1' }))
+    await waitFor(async () => expect(await savedTexts()).toEqual([second, third]))
+    expect(within(texts).getByRole('tab', { name: /^2/, selected: true })).toHaveFocus()
+
+    await user.keyboard('{Delete}')
     await waitFor(async () => expect(await savedTexts()).toEqual([second]))
-    expect(within(texts).getByRole('region', { name: 'Testo 1' })).toBeInTheDocument()
+    expect(within(texts).getByRole('tab', { name: /^1/, selected: true })).toHaveFocus()
+    await user.click(within(texts).getByRole('button', { name: 'Elimina testo 1' }))
+    expect(within(texts).getByText('Nessun testo: aggiungine uno.')).toBeInTheDocument()
+  })
+
+  it('stops at nine texts, and keeps those of an older scene that has more', async () => {
+    const scene = await library.getScene('molo')
+    if (scene?.kind !== 'narrative') throw new Error('expected a scene')
+    const many = Array.from({ length: 10 }, (_, i) => createTextOverlay(`t${i}`, `Testo${i}`))
+    await library.saveScene({ ...scene, texts: many })
+    const user = userEvent.setup()
+    renderMaster('/master/scenes/molo')
+    await user.click(await screen.findByRole('tab', { name: 'Testi' }))
+    const texts = screen.getByRole('region', { name: 'Testi' })
+    const add = within(texts).getByRole('button', { name: 'Aggiungi testo' })
+    expect(within(texts).getAllByRole('tab')).toHaveLength(10)
+    await user.click(within(texts).getByRole('button', { name: 'Elimina testo 10' }))
+    await waitFor(async () => expect(await savedTexts()).toHaveLength(9))
+    expect(add).toBeDisabled()
+    await user.click(within(texts).getByRole('button', { name: 'Elimina testo 9' }))
+    expect(add).toBeEnabled()
+  })
+
+  it('shows on the preview only the text being edited', async () => {
+    const scene = await library.getScene('molo')
+    if (scene?.kind !== 'narrative') throw new Error('expected a scene')
+    await library.saveScene({
+      ...scene,
+      heading: { ...scene.heading, title: 'Porto' },
+      texts: [createTextOverlay('a', 'Alba'), createTextOverlay('b', 'Locanda')],
+    })
+    const user = userEvent.setup()
+    renderMaster('/master/scenes/molo')
+    const editor = await screen.findByRole('article', { name: 'Molo' })
+    const onStage = () =>
+      within(editor)
+        .getAllByTestId(/^stage-text-/)
+        .map((el) => el.dataset.testid)
+    expect(onStage()).toHaveLength(3)
+
+    await user.click(within(editor).getByRole('tab', { name: 'Testi' }))
+    expect(onStage()).toEqual(['stage-text-a'])
+    await user.click(within(editor).getByRole('tab', { name: /Locanda/ }))
+    expect(onStage()).toEqual(['stage-text-b'])
+    await user.click(within(editor).getByRole('tab', { name: 'Titolo' }))
+    expect(onStage()).toEqual(['stage-text-heading'])
   })
 })
 
@@ -367,6 +477,7 @@ describe('Narrative scene audio', () => {
     const user = userEvent.setup()
     renderMaster('/master/scenes/molo')
     const editor = await screen.findByRole('article', { name: 'Molo' })
+    await user.click(within(editor).getByRole('tab', { name: 'Audio' }))
     const music = await within(editor).findByRole('region', { name: 'Musica' })
     await user.click(within(music).getByRole('button', { name: 'Aggiungi musica' }))
     await user.click(await within(music).findByRole('button', { name: 'Tema del porto' }))
@@ -417,13 +528,40 @@ describe('Narrative scene audio', () => {
     const user = userEvent.setup()
     renderMaster('/master/scenes/molo')
     const editor = await screen.findByRole('article', { name: 'Molo' })
+    await user.click(within(editor).getByRole('tab', { name: 'Titolo' }))
     const section = within(editor).getByRole('region', { name: 'Titolo e sottotitolo' })
-    expect(within(section).queryByText('Permanenza')).not.toBeInTheDocument()
+    expect(within(section).queryByText('Compare')).not.toBeInTheDocument()
 
     await user.type(within(section).getByLabelText('Titolo'), 'Porto')
     await user.click(within(section).getByRole('button', { name: 'In alto a destra' }))
-    await user.selectOptions(within(section).getByLabelText('Permanenza'), 'manual')
+    await user.selectOptions(within(section).getByLabelText('Sparisce'), 'Mai')
+    await user.click(within(section).getByRole('button', { name: 'Quando decido io' }))
+    expect(within(section).queryByLabelText('Sparisce')).not.toBeInTheDocument()
     const block = within(editor).getByTestId('stage-text-heading')
+    // The alignment follows the position until it is chosen; then the position leaves it alone.
+    expect(block).toHaveStyle({ textAlign: 'right' })
+    await user.click(within(section).getByRole('button', { name: 'A sinistra' }))
+    await user.click(within(section).getByRole('button', { name: 'In basso al centro' }))
+    await user.click(within(section).getByRole('button', { name: 'In alto a destra' }))
+    expect(block).toHaveStyle({ textAlign: 'left' })
+
+    const size = within(section).getByLabelText('Grandezza (px)')
+    await user.clear(size)
+    await user.type(size, '999')
+    await user.tab()
+    expect(size).toHaveValue(400) // the largest there is
+    // Back to the settings, then the scene's own again.
+    const toDefault = within(section).getByRole('button', { name: /^Torna allo stile/ })
+    await user.click(toDefault)
+    expect(size).toHaveValue(96)
+    expect(toDefault).toBeDisabled()
+    await user.click(within(section).getByRole('button', { name: 'A sinistra' }))
+    await user.clear(size)
+    await user.type(size, '120')
+
+    expect(within(section).queryByRole('tooltip')).not.toBeInTheDocument()
+    await user.hover(within(section).getByRole('button', { name: 'Informazioni: Dissolvenza' }))
+    expect(within(section).getByRole('tooltip')).toHaveTextContent(/svanire gradualmente/)
     block.focus()
     await user.keyboard('{ArrowLeft}')
     await waitFor(async () =>
@@ -431,8 +569,10 @@ describe('Narrative scene audio', () => {
         heading: {
           title: 'Porto',
           stay: 'manual',
+          align: 'left',
+          sizePx: 120,
+          fontId: null, // untouched: as in the settings
           place: { anchor: 'top-right', position: { x: 1823, y: 96 } },
-          color: null,
         },
       }),
     )

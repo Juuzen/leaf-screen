@@ -323,14 +323,22 @@ export function updatePlan(
     const now = after.music.find((m) => m.linkId === playing.linkId)
     if (old && !now) next = { ...next, music: null }
     else if (old && now && !sameTrack(old, now)) next = { ...next, music: { ...playing, ...now } }
+  } else if (playing) {
+    // Added live and now kept in the scene: it goes on, as the scene's own.
+    const kept = after.music.find(
+      (m) =>
+        m.assetId === playing.assetId && !before.music.some((other) => other.linkId === m.linkId),
+    )
+    if (kept) next = { ...next, music: { ...playing, linkId: kept.linkId } }
   }
 
   const old = new Map(before.ambient.map((a) => [a.linkId, a]))
   const now = new Map(after.ambient.map((a) => [a.linkId, a]))
   const ambient = next.ambient.flatMap((instance) => {
-    // Saved into the scene while playing: the link took the id of the instance.
-    const saved = instance.linkId === null ? now.get(instance.id) : undefined
-    if (saved) return [{ ...instance, ...saved }]
+    // Kept in the scene while playing: the link took the id of the instance.
+    if (instance.linkId === null && now.has(instance.id)) {
+      return [{ ...instance, linkId: instance.id }]
+    }
     const was = old.get(instance.linkId)
     if (!was) return [instance]
     const is = now.get(instance.linkId)
@@ -343,41 +351,47 @@ export function updatePlan(
     .reduce((audio, track) => addAmbient(audio, `${idPrefix}:${track.linkId}`, track, env), next)
 }
 
-/** The links that would make the scene sound as it does now ("Save in the scene"). */
-export function audioFromLive(
-  scene: SceneAudio,
-  live: LiveAudio,
-  sources: ReadonlyMap<AssetId, TrackSource>,
+// ── Kept in the scene ────────────────────────────────────────────────────────
+
+/** Only what differs from the library: the rest keeps following it. */
+function ownSettings(
+  track: Track,
+  source: TrackSource,
   defaultFade: number,
-  newId: () => string,
+): MusicLink['settings'] {
+  const base = resolveTrack(track.assetId, source, defaultFade)
+  const keys = Object.keys(TrackSettingsSchema.shape) as (keyof TrackSettings)[]
+  return Object.fromEntries(keys.filter((k) => track[k] !== base[k]).map((k) => [k, track[k]]))
+}
+
+/**
+ * Music added live joins the scene, as it sounds now. It starts by itself only where there was
+ * no music at all: otherwise what the scene starts with is the GM's choice, made in the editor.
+ */
+export function keepMusic(
+  scene: SceneAudio,
+  track: Track,
+  id: string,
+  source: TrackSource,
+  defaultFade: number,
 ): SceneAudio {
-  /** Only what differs from the library: the rest keeps following it. */
-  const overrides = (track: Track): MusicLink['settings'] => {
-    const source = sources.get(track.assetId)
-    if (!source) return {}
-    const base = resolveTrack(track.assetId, source, defaultFade)
-    const keys = Object.keys(TrackSettingsSchema.shape) as (keyof TrackSettings)[]
-    return Object.fromEntries(keys.filter((k) => track[k] !== base[k]).map((k) => [k, track[k]]))
-  }
-  const { music } = live
-  const known = music && scene.music.find((m) => m.id === music.linkId)
-  const link = music && {
-    id: known?.id ?? newId(),
-    assetId: music.assetId,
-    settings: overrides(music),
-  }
+  const link = { id, assetId: track.assetId, settings: ownSettings(track, source, defaultFade) }
   return {
-    music: !link
-      ? scene.music
-      : known
-        ? scene.music.map((m) => (m.id === link.id ? link : m))
-        : [...scene.music, link],
-    defaultMusicId: link?.id ?? null,
-    ambient: live.ambient.map((a) => ({
-      id: a.linkId ?? a.id,
-      assetId: a.assetId,
-      settings: overrides(a),
-      pauses: a.pauses,
-    })),
+    ...scene,
+    music: [...scene.music, link],
+    defaultMusicId: scene.music.length === 0 ? id : scene.defaultMusicId,
   }
+}
+
+/** An ambient sound added live joins the scene. The id of what is playing ties the two. */
+export function keepAmbient(
+  scene: SceneAudio,
+  track: AmbientTrack,
+  id: string,
+  source: TrackSource,
+  defaultFade: number,
+): SceneAudio {
+  const settings = ownSettings(track, source, defaultFade)
+  const link = { id, assetId: track.assetId, settings, pauses: track.pauses }
+  return { ...scene, ambient: [...scene.ambient, link] }
 }

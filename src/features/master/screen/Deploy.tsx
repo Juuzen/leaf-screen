@@ -1,5 +1,5 @@
 import { Check, Minus, Plus, UserPlus, Users } from 'lucide-react'
-import { useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useShallow } from 'zustand/shallow'
@@ -10,6 +10,8 @@ import { combatantFromUnit, MAX_ENEMY_COPIES, numberedNames, type Side, type Uni
 import { GameTerm } from '@/features/display'
 import { Button } from '@/shared/ui/Button'
 import { Popover } from '@/shared/ui/Popover'
+import { panelId, tabId } from '@/shared/ui/tabIds'
+import { TabList } from '@/shared/ui/TabList'
 
 import { AddCombatantForm } from '../roster/AddCombatantForm'
 import { LoadSceneButton } from '../scenes/LoadSceneButton'
@@ -251,7 +253,9 @@ function QuickTab() {
             aria-checked={side === s}
             onClick={() => setSide(s)}
             className={`rounded px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus ${
-              side === s ? 'bg-command text-on-command' : 'text-soft hover:text-ink-strong'
+              side === s
+                ? 'bg-accent/20 text-ink-strong ring-1 ring-focus'
+                : 'text-soft hover:text-ink-strong'
             }`}
           >
             {t(s === 'ally' ? 'master.party' : 'master.enemies')}
@@ -271,50 +275,17 @@ export function DeployTabs() {
   const { t } = useTranslation()
   const id = useId()
   const [tab, setTab] = useState<Tab>('scene')
-  const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({})
-
-  // Arrow keys move between tabs (WAI-ARIA tabs pattern, automatic activation).
-  const onTabKey = (e: KeyboardEvent) => {
-    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
-    if (!step) return
-    e.preventDefault()
-    const next = TABS[(TABS.indexOf(tab) + step + TABS.length) % TABS.length] ?? 'scene'
-    setTab(next)
-    tabRefs.current[next]?.focus()
-  }
 
   return (
     <div className="flex flex-col gap-4">
-      <div
-        role="tablist"
-        aria-label={t('deploy.title')}
-        onKeyDown={onTabKey}
-        className="flex gap-1 border-b border-line"
-      >
-        {TABS.map((key) => (
-          <button
-            key={key}
-            ref={(el) => {
-              tabRefs.current[key] = el
-            }}
-            type="button"
-            role="tab"
-            id={`${id}-tab-${key}`}
-            aria-selected={tab === key}
-            aria-controls={`${id}-panel`}
-            tabIndex={tab === key ? 0 : -1}
-            onClick={() => setTab(key)}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus ${
-              tab === key
-                ? 'border-focus text-ink-strong'
-                : 'border-transparent text-muted hover:text-ink-soft'
-            }`}
-          >
-            {t(`deploy.tabs.${key}`)}
-          </button>
-        ))}
-      </div>
-      <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${tab}`}>
+      <TabList
+        id={id}
+        label={t('deploy.title')}
+        tabs={TABS.map((key) => ({ key, label: t(`deploy.tabs.${key}`) }))}
+        value={tab}
+        onChange={setTab}
+      />
+      <div role="tabpanel" id={panelId(id, tab)} aria-labelledby={tabId(id, tab)}>
         {tab === 'scene' && <SceneTab />}
         {tab === 'party' && <PartyTab />}
         {tab === 'enemies' && <EnemiesTab />}

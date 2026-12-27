@@ -5,6 +5,7 @@ import type { IntroLink } from '@/domain'
 
 import { AssetPicker } from '../assets/AssetPicker'
 import { FADE_CHOICES } from '../scenes/secondsChoices'
+import { EditorSection } from '../scenes/EditorSection'
 import { SecondsSelect } from '../scenes/SecondsSelect'
 import { VolumeSlider } from './TrackFields'
 
@@ -21,7 +22,7 @@ export function IntroField({
   const { t } = useTranslation()
   const asset = useAssetMeta(intro?.assetId ?? null)
   return (
-    <div className="flex flex-col gap-3">
+    <EditorSection title={t('audio.introTitle')} hint={t('audio.introHint')} boxed>
       <AssetPicker
         role="music"
         label={t('audio.intro')}
@@ -30,7 +31,6 @@ export function IntroField({
           onChange(assetId ? { volume: 100, fadeSeconds: null, ...intro, assetId } : null)
         }
       />
-      <p className="max-w-prose text-sm text-muted">{t('audio.introHint')}</p>
       {intro && asset && asset.durationMs === null && (
         <p className="max-w-prose text-sm text-warning-ink">{t('audio.introNoLength')}</p>
       )}
@@ -53,6 +53,6 @@ export function IntroField({
           />
         </div>
       )}
-    </div>
+    </EditorSection>
   )
 }

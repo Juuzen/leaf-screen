@@ -1,12 +1,16 @@
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { InfoTip } from '@/shared/ui/InfoTip'
+
 import { SELECT } from '../action/pickers'
 
 const DEFAULT = ''
 
 type Props = {
   label: string
+  /** Explains the choice, from an icon beside the label. */
+  info?: string
   /** null stands for the default of the settings (only with `defaultSeconds`). */
   value: number | null
   onChange: (seconds: number | null) => void
@@ -21,6 +25,7 @@ type Props = {
 /** A duration in seconds, from a short list; a value set elsewhere stays selectable. */
 export function SecondsSelect({
   label,
+  info,
   value,
   onChange,
   choices,
@@ -36,9 +41,12 @@ export function SecondsSelect({
 
   return (
     <div className={`flex min-w-0 flex-col gap-1 ${className}`}>
-      <label htmlFor={id} className="text-xs font-medium tracking-wide text-muted uppercase">
-        {label}
-      </label>
+      <div className="flex items-center gap-1.5">
+        <label htmlFor={id} className="text-xs font-medium tracking-wide text-muted uppercase">
+          {label}
+        </label>
+        {info && <InfoTip label={t('app.info', { label })} text={info} />}
+      </div>
       <select
         id={id}
         className={SELECT}

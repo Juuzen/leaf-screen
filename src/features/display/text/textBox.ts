@@ -1,18 +1,10 @@
-import { FIELD_HEIGHT, FIELD_WIDTH, type TextAnchor, type TextStyle } from '@/domain'
+import { FIELD_HEIGHT, FIELD_WIDTH, type TextAnchor } from '@/domain'
 
 /** Where the anchor sits in the text box, as fractions of its width and height. */
 export function anchorFractions(anchor: TextAnchor): { fx: number; fy: number } {
   const fx = anchor.endsWith('left') ? 0 : anchor.endsWith('right') ? 1 : 0.5
   const fy = anchor.startsWith('top') ? 0 : anchor.startsWith('bottom') ? 1 : 0.5
   return { fx, fy }
-}
-
-/** The anchor that keeps a text's alignment: left-aligned text grows from its left edge. */
-export function anchorForAlign(anchor: TextAnchor, align: TextStyle['align']): TextAnchor {
-  const row = anchor.startsWith('top') ? 'top' : anchor.startsWith('bottom') ? 'bottom' : ''
-  const column = align === 'center' ? '' : align
-  if (row && column) return `${row}-${column}` as TextAnchor
-  return (row || column || 'center') as TextAnchor
 }
 
 /** Margin kept between a text and the stage edge before it wraps. */

@@ -1,143 +1,104 @@
-import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import {
-  HEADING_STAYS,
-  MAX_TEXT_LENGTH,
-  type Heading,
-  type HeadingLook,
-  type HeadingStay,
-} from '@/domain'
-import { Button } from '@/shared/ui/Button'
-import { TextField, Toggle } from '@/shared/ui/fields'
+import { headingAlign, MAX_TEXT_LENGTH, type Heading, type HeadingLook } from '@/domain'
+import { TextField } from '@/shared/ui/fields'
 
-import { SELECT } from '../../action/pickers'
 import { PICTURE_FADE_CHOICES } from '../secondsChoices'
+import { EditorSection } from '../EditorSection'
 import { SecondsSelect } from '../SecondsSelect'
-import { AUTO_HIDE_CHOICES } from '../texts/textPlacement'
-import { HeadingStyleFields, PlaceGrid } from './HeadingFields'
+import { TextControls } from '../texts/TextControls'
 
 const DELAY_CHOICES = [0, 0.5, 1, 2, 3, 5, 8, 10, 15] as const
+const DEFAULT_STYLE = { fontId: null, sizePx: null, color: null, align: null }
 
 type Props = {
-  sceneId: string
   heading: Heading
   defaults: HeadingLook
   onChange: (heading: Heading) => void
 }
 
 /** Title and subtitle of the scene: words first; the rest shows once there is something to read. */
-export function HeadingSection({ sceneId, heading, defaults, onChange }: Props) {
+export function HeadingSection({ heading, defaults, onChange }: Props) {
   const { t } = useTranslation()
-  const stayId = useId()
   const set = (changes: Partial<Heading>) => onChange({ ...heading, ...changes })
   const written = heading.title.trim() !== '' || heading.subtitle.trim() !== ''
-  const ownStyle = heading.fontId !== null || heading.sizePx !== null || heading.color !== null
-  const style = {
-    fontId: heading.fontId ?? defaults.fontId,
-    sizePx: heading.sizePx ?? defaults.sizePx,
-    color: heading.color ?? defaults.color,
-  }
+  const place = heading.place ?? defaults.place
+  const { fontId, sizePx, color, align } = heading
+  const ownStyle = [fontId, sizePx, color, align].some((part) => part !== null)
+  const withScene = heading.stay !== 'manual'
 
   return (
-    <section
-      aria-labelledby={`heading-${sceneId}`}
-      className="flex flex-col gap-4 border-t border-line pt-6"
-    >
-      <h3 id={`heading-${sceneId}`} className="font-heading text-lg font-semibold tracking-wide">
-        {t('heading.title')}
-      </h3>
-      <p className="max-w-prose text-sm text-muted">{t('heading.hint')}</p>
-      <TextField
-        label={t('heading.name')}
-        placeholder={t('heading.namePlaceholder')}
-        maxLength={MAX_TEXT_LENGTH}
-        value={heading.title}
-        onChange={(e) => set({ title: e.target.value })}
-      />
-      <TextField
-        label={t('heading.subtitle')}
-        placeholder={t('heading.subtitlePlaceholder')}
-        maxLength={MAX_TEXT_LENGTH}
-        value={heading.subtitle}
-        onChange={(e) => set({ subtitle: e.target.value })}
-      />
-
-      {written && (
-        <>
-          <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
-            <div className="flex flex-col items-start gap-2">
-              <PlaceGrid
-                value={heading.place ?? defaults.place}
-                onChange={(place) => set({ place })}
-              />
-              {heading.place && (
-                <Button size="sm" variant="ghost" onClick={() => set({ place: null })}>
-                  {t('heading.defaultPlace')}
-                </Button>
-              )}
-              <p className="text-xs text-muted">
-                {heading.place?.position ? t('heading.free') : t('heading.freeHint')}
-              </p>
-            </div>
-            <div className="grid min-w-56 flex-1 gap-4 sm:grid-cols-2">
-              <div className="flex flex-col gap-1">
-                <label
-                  htmlFor={stayId}
-                  className="text-xs font-medium tracking-wide text-muted uppercase"
-                >
-                  {t('heading.stay')}
-                </label>
-                <select
-                  id={stayId}
-                  className={SELECT}
-                  value={heading.stay}
-                  onChange={(e) => set({ stay: e.target.value as HeadingStay })}
-                >
-                  {HEADING_STAYS.map((stay) => (
-                    <option key={stay} value={stay}>
-                      {t(`heading.stays.${stay}`)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {heading.stay === 'timed' && (
-                <SecondsSelect
-                  label={t('heading.staySeconds')}
-                  value={heading.staySeconds}
-                  choices={AUTO_HIDE_CHOICES}
-                  zeroLabel=""
-                  onChange={(s) => set({ staySeconds: s ?? heading.staySeconds })}
-                />
-              )}
-              {heading.stay !== 'manual' && (
-                <SecondsSelect
-                  label={t('heading.delay')}
-                  value={heading.delaySeconds}
-                  choices={DELAY_CHOICES}
-                  zeroLabel={t('heading.delayNone')}
-                  onChange={(s) => set({ delaySeconds: s ?? 0 })}
-                />
-              )}
-              <SecondsSelect
-                label={t('heading.fade')}
-                value={heading.fadeSeconds}
-                choices={PICTURE_FADE_CHOICES}
-                zeroLabel={t('heading.noFade')}
-                defaultSeconds={defaults.fadeSeconds}
-                onChange={(fadeSeconds) => set({ fadeSeconds })}
-              />
-            </div>
-          </div>
-          <Toggle
-            label={t('heading.ownStyle')}
-            description={t('heading.ownStyleHint')}
-            checked={ownStyle}
-            onChange={(on) => set(on ? style : { fontId: null, sizePx: null, color: null })}
+    <EditorSection title={t('heading.title')} hint={t('heading.hint')}>
+      <div className="@container flex flex-col gap-5 rounded-lg bg-panel/60 p-4 ring-1 ring-line">
+        <div className="grid gap-4 @lg:grid-cols-2">
+          <TextField
+            label={t('heading.name')}
+            placeholder={t('heading.namePlaceholder')}
+            maxLength={MAX_TEXT_LENGTH}
+            value={heading.title}
+            onChange={(e) => set({ title: e.target.value })}
           />
-          {ownStyle && <HeadingStyleFields value={style} onChange={set} />}
-        </>
-      )}
-    </section>
+          <TextField
+            label={t('heading.subtitle')}
+            placeholder={t('heading.subtitlePlaceholder')}
+            maxLength={MAX_TEXT_LENGTH}
+            value={heading.subtitle}
+            onChange={(e) => set({ subtitle: e.target.value })}
+          />
+        </div>
+        {written && (
+          <TextControls
+            style={{
+              value: {
+                fontId: fontId ?? defaults.fontId,
+                sizePx: sizePx ?? defaults.sizePx,
+                color: color ?? defaults.color,
+                align: headingAlign({ align, place }),
+              },
+              // Only what is touched becomes the scene's own.
+              onChange: set,
+              alignInfo: t('heading.alignInfo'),
+              onReset: ownStyle ? () => set(DEFAULT_STYLE) : null,
+            }}
+            place={{
+              value: place,
+              onChange: (next) => set({ place: next }),
+              onReset: heading.place ? () => set({ place: null }) : null,
+            }}
+            withScene={withScene}
+            onWithScene={(on) => {
+              if (on !== withScene) set({ stay: on ? 'timed' : 'manual' })
+            }}
+            withSceneInfo={t('texts.timing.appearsInfo', { keys: '0' })}
+            hideAfter={
+              !withScene ? undefined : heading.stay === 'fixed' ? null : heading.staySeconds
+            }
+            onHideAfter={(seconds) =>
+              set(seconds === null ? { stay: 'fixed' } : { stay: 'timed', staySeconds: seconds })
+            }
+          >
+            {withScene && (
+              <SecondsSelect
+                label={t('heading.delay')}
+                info={t('heading.delayInfo')}
+                value={heading.delaySeconds}
+                choices={DELAY_CHOICES}
+                zeroLabel={t('heading.delayNone')}
+                onChange={(s) => set({ delaySeconds: s ?? 0 })}
+              />
+            )}
+            <SecondsSelect
+              label={t('heading.fade')}
+              info={t('heading.fadeInfo')}
+              value={heading.fadeSeconds}
+              choices={PICTURE_FADE_CHOICES}
+              zeroLabel={t('heading.noFade')}
+              defaultSeconds={defaults.fadeSeconds}
+              onChange={(fadeSeconds) => set({ fadeSeconds })}
+            />
+          </TextControls>
+        )}
+      </div>
+    </EditorSection>
   )
 }

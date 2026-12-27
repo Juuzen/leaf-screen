@@ -1,14 +1,15 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { Film, GripVertical, Image, ImageOff, Music, Swords, type LucideIcon } from 'lucide-react'
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useAssetMeta } from '@/app/library/assetHooks'
-import type { Scene } from '@/domain'
+import type { Area, Scene } from '@/domain'
 
 import { AssetThumb } from '../assets/AssetThumb'
 import { dragHandle } from './dragHandle'
-import { sceneDragId } from './regiaModel'
+import { SceneMenu } from './SceneMenu'
 
 /** The picture a scene shows: its media, or the background of a battle. */
 const pictureOf = (scene: Scene) =>
@@ -32,6 +33,8 @@ function useKind(scene: Scene): { label: string; icon: LucideIcon } | null {
 
 type Props = {
   scene: Scene
+  /** Every area: where its menu can move it. */
+  areas: Area[]
   selected: boolean
   onAir: boolean
   onSelect: () => void
@@ -44,7 +47,7 @@ type Props = {
  * tally frame and tag) are separate states: a click only selects. Dragged by the whole card
  * with the mouse, or by its grip with the keyboard (Space, arrows, Space).
  */
-export function SceneCard({ scene, selected, onAir, onSelect, onGoLive }: Props) {
+export function SceneCard({ scene, areas, selected, onAir, onSelect, onGoLive }: Props) {
   const { t } = useTranslation()
   const kind = useKind(scene)
   const KindIcon = kind?.icon
@@ -58,7 +61,8 @@ export function SceneCard({ scene, selected, onAir, onSelect, onGoLive }: Props)
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: sceneDragId(scene.id) })
+  } = useSortable({ id: scene.id })
+  const menu = useRef<HTMLDivElement>(null)
   const music = hasMusic(scene)
   // Named by its title; on air, kind and music are read after it.
   const ids = {
@@ -73,7 +77,10 @@ export function SceneCard({ scene, selected, onAir, onSelect, onGoLive }: Props)
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      onPointerDown={dragHandle(listeners).onPointerDown}
+      onPointerDown={(e) => {
+        // The menu is inside the card, but pressing it is not dragging the card.
+        if (!menu.current?.contains(e.target as Node)) dragHandle(listeners).onPointerDown?.(e)
+      }}
       className={`group relative rounded-lg p-1.5 transition-colors ${
         selected ? 'bg-command/20 ring-2 ring-accent' : 'hover:bg-raised/60'
       } ${isDragging ? 'z-10 opacity-80 shadow-[0_10px_30px_rgba(0,0,0,0.55)]' : ''}`}
@@ -135,6 +142,9 @@ export function SceneCard({ scene, selected, onAir, onSelect, onGoLive }: Props)
           )}
         </span>
       </button>
+      <div ref={menu} className="absolute top-3 right-3">
+        <SceneMenu scene={scene} areas={areas} />
+      </div>
       <button
         type="button"
         ref={setActivatorNodeRef}
@@ -143,7 +153,7 @@ export function SceneCard({ scene, selected, onAir, onSelect, onGoLive }: Props)
         onKeyDown={dragHandle(listeners).onKeyDown}
         aria-label={t('stage.dragScene', { name: scene.name })}
         title={t('stage.dragHint')}
-        className="absolute top-3 right-3 inline-flex h-7 w-7 items-center justify-center rounded-md bg-scrim/80 text-scrim-soft opacity-0 transition-opacity group-hover:opacity-100 hover:text-scrim-strong focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-focus"
+        className="absolute right-1 bottom-1 inline-flex h-6 w-6 items-center justify-center rounded-md bg-panel text-soft opacity-0 transition-opacity group-hover:opacity-100 hover:text-ink-strong focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-focus"
       >
         <GripVertical className="h-4 w-4" aria-hidden="true" />
       </button>

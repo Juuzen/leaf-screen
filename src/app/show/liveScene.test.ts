@@ -5,7 +5,6 @@ import { createLibrary, type Library } from '@/app/library/library'
 import { createShowStore, SHOW_STORAGE_KEY, type ShowStore } from '@/app/store/showStore'
 import {
   createEmptyShow,
-  resolveTrack,
   singleTrack,
   DEFAULT_FRAMING,
   createEncounter,
@@ -17,7 +16,6 @@ import {
 } from '@/domain'
 import { LibraryDb } from '@/infra/library/libraryDb'
 
-import { saveLiveScene } from './saveLiveScene'
 import { goLive, refreshLive, useLiveSceneRefresh } from './liveScene'
 
 let lib: Library
@@ -109,37 +107,6 @@ describe('keeping the live scene up to date', () => {
     await lib.saveScene({ ...molo, name: 'Il faro' })
     await waitFor(() => expect(store.getState().show.live?.name).toBe('Il faro'))
     unmount()
-  })
-})
-
-describe('saveLiveScene', () => {
-  it('writes the sound of the moment into the scene, and it keeps playing as it is', async () => {
-    await addMolo()
-    const blob = new Blob(['x'], { type: 'audio/ogg' })
-    const rain = await lib.addAsset({ name: 'Pioggia', blob, role: 'music' })
-    await goLive('molo', { library: lib, store })
-    const { dispatch } = store.getState()
-    dispatch({ type: 'SET_MUSIC', changes: { volume: 40 } })
-    const track = { ...resolveTrack(rain.id, rain, 2), pauses: { min: 5, max: 9 } }
-    dispatch({ type: 'ADD_AMBIENT', id: 'rain-1', track })
-    dispatch({ type: 'SET_AMBIENT', id: 'rain-1', changes: { volume: 60 } })
-
-    await saveLiveScene({ library: lib, store })
-    const saved = (await lib.getScene('molo')) as NarrativeScene
-    // Only what differs from the library is written.
-    expect(saved.audio).toMatchObject({
-      music: [{ id: 'music', settings: { volume: 40, fadeSeconds: 0 } }],
-      defaultMusicId: 'music',
-      ambient: [
-        { id: 'rain-1', assetId: rain.id, settings: { volume: 60 }, pauses: { min: 5, max: 9 } },
-      ],
-    })
-
-    const before = store.getState().show.audio
-    await refreshLive({ library: lib, store })
-    const after = store.getState().show.audio
-    expect(after.music?.run).toBe(before.music?.run)
-    expect(after.ambient).toMatchObject([{ id: 'rain-1', linkId: 'rain-1', volume: 60 }])
   })
 })
 

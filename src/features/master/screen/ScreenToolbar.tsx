@@ -83,7 +83,9 @@ function ScreenSettings() {
                 aria-checked={mode === m}
                 onClick={() => mode !== m && setPanel({ mode: m })}
                 className={`rounded px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus ${
-                  mode === m ? 'bg-command text-on-command' : 'text-soft hover:text-ink-strong'
+                  mode === m
+                    ? 'bg-accent/20 text-ink-strong ring-1 ring-focus'
+                    : 'text-soft hover:text-ink-strong'
                 }`}
               >
                 {t(`master.enemyPanel.${m}`)}
@@ -115,7 +117,7 @@ function EnemyWindowToggle() {
   const Icon = visible ? EyeOff : Eye
   return (
     <Button
-      variant={visible ? 'primary' : 'secondary'}
+      className={visible ? 'bg-accent/20! ring-focus!' : ''}
       aria-pressed={visible}
       title={t('master.enemyPanel.toggleHint')}
       onClick={() =>

@@ -14,6 +14,7 @@ import { NO_AREA } from '../stage/regiaModel'
 import { useRegia } from '../stage/regiaStore'
 import { NarrativeSceneEditor } from './NarrativeSceneEditor'
 import { EncounterEditor } from './EncounterEditor'
+import { SceneActions } from './SceneActions'
 
 /** Which area the scene belongs to; changing it moves the scene to the end of that area. */
 function AreaSelect({ scene }: { scene: Scene }) {
@@ -99,23 +100,22 @@ export function SceneEditorPage() {
             : t('sceneEditor.titleNarrative')}
         </h2>
         {scene && <AreaSelect scene={scene} />}
+        {scene && (
+          <div className="ml-auto">
+            <SceneActions key={scene.id} scene={scene} onDeleted={() => void navigate(home)} />
+          </div>
+        )}
       </header>
 
       {scene === null ? (
         <p className="text-sm text-muted">{t('sceneEditor.missing')}</p>
       ) : scene.kind === 'narrative' ? (
-        <NarrativeSceneEditor
-          key={scene.id}
-          scene={scene}
-          autoFocusName={isNew}
-          onDeleted={() => void navigate(home)}
-        />
+        <NarrativeSceneEditor key={scene.id} scene={scene} autoFocusName={isNew} />
       ) : (
         <EncounterEditor
           key={scene.id}
           scene={scene}
           autoFocusName={isNew}
-          onDeleted={() => void navigate(home)}
           onLoaded={(missing) =>
             void navigate(sectionPath('battle'), { state: { loadedScene: scene.name, missing } })
           }

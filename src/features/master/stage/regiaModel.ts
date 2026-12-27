@@ -1,57 +1,16 @@
-/**
- * Drag and drop in the Regia. Draggable ids carry what they are: `area:<id>` for an area of
- * the column, `scene:<id>` for a scene card of the open area.
- */
-/** Stands for "no area" where the Regia needs an id: a row, a drop target, a select. */
+/** Stands for "no area" where the Regia needs an id: a row, a select. */
 export const NO_AREA = 'none'
 
-export const areaDragId = (id: string) => `area:${id}`
-export const sceneDragId = (id: string) => `scene:${id}`
+type Box = { left: number; top: number; width: number; height: number }
 
-function parseDragId(dragId: string): { type: 'area' | 'scene'; id: string } | null {
-  const match = /^(area|scene):(.+)$/.exec(dragId)
-  return match ? { type: match[1] as 'area' | 'scene', id: match[2]! } : null
-}
-
-export type DropPlan =
-  /** The areas in their new order. */
-  | { type: 'reorderAreas'; ids: string[] }
-  /** A scene to a position of an area: its own (reorder) or another (move, at the end). */
-  | { type: 'moveScene'; sceneId: string; areaId: string; index: number }
-
-type Layout = {
-  /** The areas, in order. */
-  areaIds: readonly string[]
-  /** The open area and its scenes, in order. */
-  openAreaId: string | null
-  sceneIds: readonly string[]
-}
-
-/** What dropping `active` on `over` does; null when it does nothing. */
-export function planDrop(active: string, over: string | null, layout: Layout): DropPlan | null {
-  const from = parseDragId(active)
-  const to = over === null ? null : parseDragId(over)
-  if (!from || !to || from.id === to.id) return null
-
-  if (from.type === 'area' && to.type === 'area') {
-    const ids = layout.areaIds.filter((id) => id !== from.id)
-    const at = layout.areaIds.indexOf(to.id)
-    if (at < 0 || !layout.areaIds.includes(from.id)) return null
-    ids.splice(at, 0, from.id)
-    return { type: 'reorderAreas', ids }
+/** How far an item may be dragged from where it started, staying within the box of its list. */
+export function keepInside(move: { x: number; y: number }, item: Box, list: Box) {
+  const clamp = (value: number, start: number, size: number, from: number, length: number) =>
+    Math.max(from - start, Math.min(value, from + length - (start + size)))
+  return {
+    x: clamp(move.x, item.left, item.width, list.left, list.width),
+    y: clamp(move.y, item.top, item.height, list.top, list.height),
   }
-
-  if (from.type === 'scene' && to.type === 'scene' && layout.openAreaId) {
-    const index = layout.sceneIds.indexOf(to.id)
-    if (index < 0) return null
-    return { type: 'moveScene', sceneId: from.id, areaId: layout.openAreaId, index }
-  }
-
-  if (from.type === 'scene' && to.type === 'area' && to.id !== layout.openAreaId) {
-    // Dropped on another area: it goes at the end of it (the library clamps the index).
-    return { type: 'moveScene', sceneId: from.id, areaId: to.id, index: Number.MAX_SAFE_INTEGER }
-  }
-  return null
 }
 
 /**

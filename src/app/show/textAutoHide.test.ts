@@ -120,6 +120,7 @@ describe('startTextAutoHide', () => {
   it('times the title block from the end of its entrance, delay included only once', () => {
     const heading = {
       ...DEFAULT_HEADING_LOOK,
+      align: null,
       title: 'Porto',
       subtitle: '',
       delaySeconds: 3,

@@ -19,7 +19,7 @@ export function PartyPicker({
   if (party.length === 0) return <p className="text-sm text-muted">{t('scenes.party.none')}</p>
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-2 text-sm text-muted">{t('scenes.party.hint')}</legend>
+      <legend className="sr-only">{t('scenes.party.hint')}</legend>
       <div className="flex flex-wrap gap-2">
         {party.map((unit) => {
           const on = selected.includes(unit.id)

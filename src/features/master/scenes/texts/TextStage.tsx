@@ -27,7 +27,9 @@ type Props = {
   scene: LiveScene
   texts: readonly TextOverlay[]
   selectedId: string | null
-  onSelect: (id: string | null) => void
+  /** Shows this one alone, null for none; without it, everything. */
+  only?: string | null
+  onSelect: (id: string) => void
   onMove: (id: string, position: Point) => void
 }
 
@@ -63,7 +65,7 @@ function useStageZoom() {
  * (it snaps to the centre, the thirds, the safe margins and the other texts; Alt places it
  * freely), or focus it and use the arrows. Texts that start hidden are drawn fainter.
  */
-export function TextStage({ scene, texts, selectedId, onSelect, onMove }: Props) {
+export function TextStage({ scene, texts, selectedId, only, onSelect, onMove }: Props) {
   const { t } = useTranslation()
   const { box, zoom } = useStageZoom()
   const drag = useRef<Drag | null>(null)
@@ -71,16 +73,16 @@ export function TextStage({ scene, texts, selectedId, onSelect, onMove }: Props)
   const [guides, setGuides] = useState<Guides>(NO_GUIDES)
   const hairline = 1 / Math.max(zoom, 0.01)
 
-  const heading = scene.heading
+  const shown = (id: string) => only === undefined || id === only
+  const heading = shown(HEADING_ID) ? scene.heading : null
   const placedHeading: Placed | null = heading && {
     id: HEADING_ID,
     position: headingPosition(heading.place),
   }
-  const placed = [...texts, ...(placedHeading ? [placedHeading] : [])]
+  const placed = [...texts.filter((x) => shown(x.id)), ...(placedHeading ? [placedHeading] : [])]
 
   const start = (text: Placed) => (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return
-    e.stopPropagation()
     onSelect(text.id)
     e.currentTarget.setPointerCapture(e.pointerId)
     drag.current = {
@@ -145,9 +147,6 @@ export function TextStage({ scene, texts, selectedId, onSelect, onMove }: Props)
       data-testid="text-stage"
       className="relative w-full touch-none overflow-hidden rounded-lg bg-black scheme-dark ring-1 ring-edge select-none"
       style={{ aspectRatio: `${STAGE_WIDTH} / ${STAGE_HEIGHT}` }}
-      onPointerDown={(e) => {
-        if (e.button === 0) onSelect(null)
-      }}
     >
       <div
         className="absolute top-0 left-0 origin-top-left"
@@ -176,6 +175,7 @@ export function TextStage({ scene, texts, selectedId, onSelect, onMove }: Props)
           />
         )}
         {texts.map((text, i) => {
+          if (!shown(text.id)) return null
           const empty = text.text.trim() === ''
           const label = empty ? t('texts.untitled') : text.text
           return (

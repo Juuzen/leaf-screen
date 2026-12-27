@@ -1,7 +1,6 @@
-import { Music, Pencil, Radio, Swords } from 'lucide-react'
+import { Music, Radio, Swords } from 'lucide-react'
 import { useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
 
 import { useAssetMeta } from '@/app/library/assetHooks'
 import { useShowDefaults, useUnits } from '@/app/library/hooks'
@@ -29,7 +28,6 @@ import { Button } from '@/shared/ui/Button'
 
 import { previewBattle } from '../scenes/layout/previewBattle'
 import { LoadSceneButton } from '../scenes/LoadSceneButton'
-import { scenePath } from '../shell/sections'
 import { useRegia } from './regiaStore'
 
 const PREVIEW_TIMING = { seconds: 0.3, delay: 0 }
@@ -156,7 +154,7 @@ function BattlePreview({ scene }: { scene: Encounter }) {
   )
 }
 
-/** Name, one fact (timing or line-up) and the way to the editor. */
+/** Name, one fact (timing or line-up) and the sound. */
 function SceneFacts({ scene, children }: { scene: Scene; children: string }) {
   const { t } = useTranslation()
   const { music, defaultMusicId, ambient } = scene.audio
@@ -169,18 +167,9 @@ function SceneFacts({ scene, children }: { scene: Scene; children: string }) {
   ].filter(Boolean)
   return (
     <div className="flex min-w-0 flex-col">
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="min-w-0 truncate font-display text-lg font-semibold tracking-wide text-ink-bright">
-          {scene.name}
-        </h3>
-        <Link
-          to={scenePath(scene.id)}
-          className="control -mt-0.5 inline-flex h-8 shrink-0 items-center gap-1.5 px-2.5 text-sm text-soft hover:bg-raised hover:text-ink-strong focus-visible:outline-focus"
-        >
-          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-          {t('stage.preview.edit')}
-        </Link>
-      </div>
+      <h3 className="truncate font-display text-lg font-semibold tracking-wide text-ink-bright">
+        {scene.name}
+      </h3>
       <p className="flex min-w-0 items-center gap-1.5 text-sm text-muted">
         <span className="shrink-0 tabular-nums">{children}</span>
         <span aria-hidden="true">·</span>

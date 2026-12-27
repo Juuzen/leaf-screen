@@ -6,13 +6,17 @@ import {
   enterPlan,
   freeOffset,
   isFinished,
+  keepAmbient,
+  keepMusic,
   MAX_AMBIENT,
+  NO_AUDIO,
   resolveAudio,
   resolveIntro,
   resolveTrack,
   SILENCE,
   SILENT_PLAN,
   startMusic,
+  singleTrack,
   updatePlan,
   type AmbientTrack,
   type AudioPlan,
@@ -195,6 +199,41 @@ describe('editing the scene on air', () => {
     expect(update(live, after).music?.assetId).toBe('wood')
     const picked = startMusic(live, music('crypt', null), false, env)
     expect(update(picked, after).music?.assetId).toBe('crypt')
+  })
+})
+
+describe('keeping in the scene what was added live', () => {
+  const wood = { ...music('wood', null), volume: 40 }
+
+  it('saves only what differs from the library', () => {
+    const kept = keepMusic(NO_AUDIO, wood, 'k', source, 2)
+    expect(kept.music).toEqual([{ id: 'k', assetId: 'wood', settings: { volume: 40 } }])
+    const rain = { ...sound('rain', null), pauses: { min: 1, max: 5 } }
+    expect(keepAmbient(NO_AUDIO, rain, 'x', source, 2).ambient).toEqual([
+      { id: 'x', assetId: 'rain', settings: {}, pauses: { min: 1, max: 5 } },
+    ])
+  })
+
+  it('the music starts by itself only in a scene that had none', () => {
+    expect(keepMusic(NO_AUDIO, wood, 'k', source, 2).defaultMusicId).toBe('k')
+    const starred = singleTrack('sea')
+    expect(keepMusic(starred, wood, 'k', source, 2).defaultMusicId).toBe('music')
+    const unstarred = { ...starred, defaultMusicId: null }
+    expect(keepMusic(unstarred, wood, 'k', source, 2).defaultMusicId).toBeNull()
+  })
+
+  it('goes on playing without a new start, now as part of the scene', () => {
+    const before = plan()
+    const playing = addAmbient(
+      startMusic(SILENCE, music('wood', null), false, env),
+      'x',
+      sound('rain', null),
+      env,
+    )
+    const after = withDefault(music('wood', 'k'), { ambient: [sound('rain', 'x')] })
+    const next = updatePlan(playing, before, after, '1', env)
+    expect(next.music).toEqual({ ...playing.music, linkId: 'k' })
+    expect(next.ambient).toEqual([{ ...playing.ambient[0], linkId: 'x' }])
   })
 })
 

@@ -9,7 +9,7 @@ import { DEFAULT_FRAMING, FramingSchema } from './framing'
 import { EMPTY_HEADING, HeadingSchema } from './heading'
 import { DepthSchema, SpriteTransformSchema } from './placement'
 import { PictureFadeSchema } from './fades'
-import { MAX_SCENE_TEXTS, TextOverlaySchema } from './text'
+import { MAX_STORED_TEXTS, TextOverlaySchema } from './text'
 import { combatantFromUnit, numberedNames, UnitIdSchema, type Unit, type UnitId } from './unit'
 
 export const MAX_ENEMY_COPIES = 12
@@ -112,7 +112,7 @@ export const NarrativeSceneSchema = z.object({
   heading: HeadingSchema.default(EMPTY_HEADING),
   texts: z
     .array(TextOverlaySchema)
-    .max(MAX_SCENE_TEXTS)
+    .max(MAX_STORED_TEXTS)
     .refine((texts) => new Set(texts.map((t) => t.id)).size === texts.length, {
       message: 'text ids must be unique',
     }),

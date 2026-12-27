@@ -13,17 +13,19 @@ export function TransitionSelect({
   value,
   onChange,
   defaultValue,
+  className = '',
 }: {
   label: string
   value: Choice
   onChange: (value: Choice) => void
   defaultValue?: Transition | null
+  className?: string
 }) {
   const { t } = useTranslation()
   const id = useId()
   const name = (v: Transition | 'none' | null) => t(`ambience.transitions.${v ?? 'none'}`)
   return (
-    <div className="flex w-64 flex-col gap-1">
+    <div className={`flex min-w-0 flex-col gap-1 ${className}`}>
       <label htmlFor={id} className="text-xs font-medium tracking-wide text-muted uppercase">
         {label}
       </label>

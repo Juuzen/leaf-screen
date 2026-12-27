@@ -1,5 +1,4 @@
-import { useDroppable } from '@dnd-kit/core'
-import { useSortable } from '@dnd-kit/sortable'
+import { arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { CircleDashed, Download, GripVertical, MapPin, Pencil, Plus } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
@@ -15,7 +14,8 @@ import { AssetThumb } from '../assets/AssetThumb'
 import { ExportStatusLine } from '../transfer/ExportStatusLine'
 import { useLeafExport } from '../transfer/useLeafExport'
 import { dragHandle } from './dragHandle'
-import { areaDragId, NO_AREA } from './regiaModel'
+import { NO_AREA } from './regiaModel'
+import { SortableList } from './SortableList'
 
 /** Name field for a new area, or for renaming one. Enter saves, Escape cancels. */
 function AreaNameForm({
@@ -150,7 +150,7 @@ function AreaRow({ area, count, open, onAir, onOpen, onEdit }: RowProps) {
     transition,
     isOver,
     isDragging,
-  } = useSortable({ id: areaDragId(area.id) })
+  } = useSortable({ id: area.id })
 
   return (
     <li
@@ -190,13 +190,13 @@ function AreaRow({ area, count, open, onAir, onOpen, onEdit }: RowProps) {
           </>
         )}
       </button>
-      <div className="absolute right-1 flex rounded-md bg-panel opacity-0 shadow-[-8px_0_8px_var(--color-panel)] transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+      <div className="absolute inset-y-0 right-1 flex flex-col justify-between rounded-md bg-panel opacity-0 shadow-[-8px_0_8px_var(--color-panel)] transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
         <button
           type="button"
           onClick={onEdit}
           aria-label={t('stage.areas.edit', { name: area.name })}
           title={t('stage.areas.edit', { name: area.name })}
-          className="inline-flex h-7 w-6 items-center justify-center rounded-md text-soft hover:text-ink-strong focus-visible:outline-2 focus-visible:outline-focus"
+          className="inline-flex h-6 w-6 items-center justify-center rounded-md text-soft hover:text-ink-strong focus-visible:outline-2 focus-visible:outline-focus"
         >
           <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
@@ -207,7 +207,7 @@ function AreaRow({ area, count, open, onAir, onOpen, onEdit }: RowProps) {
           onKeyDown={dragHandle(listeners).onKeyDown}
           aria-label={t('stage.areas.drag', { name: area.name })}
           title={t('stage.dragHint')}
-          className="inline-flex h-7 w-6 items-center justify-center rounded-md text-soft hover:text-ink-strong focus-visible:outline-2 focus-visible:outline-focus"
+          className="inline-flex h-6 w-6 items-center justify-center rounded-md text-soft hover:text-ink-strong focus-visible:outline-2 focus-visible:outline-focus"
         >
           <GripVertical className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -216,16 +216,14 @@ function AreaRow({ area, count, open, onAir, onOpen, onEdit }: RowProps) {
   )
 }
 
-/** The scenes in no area, when there are any. A scene dropped here leaves its area. */
+/** The scenes in no area, when there are any. */
 function LooseRow({ count, open, onOpen }: { count: number; open: boolean; onOpen: () => void }) {
   const { t } = useTranslation()
-  const { setNodeRef, isOver } = useDroppable({ id: areaDragId(NO_AREA) })
   return (
     <li
-      ref={setNodeRef}
       className={`rounded-md transition-colors ${
         open ? 'bg-command/20 ring-1 ring-accent/70' : 'hover:bg-raised/60'
-      } ${isOver ? 'ring-2 ring-focus' : ''}`}
+      }`}
     >
       <button
         type="button"
@@ -257,12 +255,13 @@ type Props = {
   onOpen: (areaId: string) => void
 }
 
-/** The places of the campaign, in the GM's order. Scenes dragged onto an area move there. */
+/** The places of the campaign, in the GM's order. */
 export function AreaColumn({ areas, counts, looseCount, openAreaId, liveAreaId, onOpen }: Props) {
   const { t } = useTranslation()
   const headingId = useId()
   const [creating, setCreating] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
+  const ids = areas.map((a) => a.id)
 
   const create = async (name: string) => {
     const area = await library.createArea(name)
@@ -291,36 +290,42 @@ export function AreaColumn({ areas, counts, looseCount, openAreaId, liveAreaId, 
           onCancel={() => setCreating(false)}
         />
       )}
-      <ul className="-mx-1 flex min-h-0 flex-col gap-1 overflow-y-auto px-1 py-1">
-        {areas.map((area) =>
-          area.id === editingId ? (
-            <li key={area.id}>
-              <AreaEditor
+      <SortableList
+        ids={ids}
+        strategy={verticalListSortingStrategy}
+        onMove={(id, index) => void library.reorderAreas(arrayMove(ids, ids.indexOf(id), index))}
+      >
+        <ul className="-mx-1 flex min-h-0 flex-col gap-1 overflow-y-auto px-1 py-1">
+          {areas.map((area) =>
+            area.id === editingId ? (
+              <li key={area.id}>
+                <AreaEditor
+                  area={area}
+                  count={counts[area.id] ?? 0}
+                  onDone={() => setEditingId(null)}
+                />
+              </li>
+            ) : (
+              <AreaRow
+                key={area.id}
                 area={area}
                 count={counts[area.id] ?? 0}
-                onDone={() => setEditingId(null)}
+                open={area.id === openAreaId}
+                onAir={area.id === liveAreaId}
+                onOpen={() => onOpen(area.id)}
+                onEdit={() => setEditingId(area.id)}
               />
-            </li>
-          ) : (
-            <AreaRow
-              key={area.id}
-              area={area}
-              count={counts[area.id] ?? 0}
-              open={area.id === openAreaId}
-              onAir={area.id === liveAreaId}
-              onOpen={() => onOpen(area.id)}
-              onEdit={() => setEditingId(area.id)}
+            ),
+          )}
+          {looseCount > 0 && (
+            <LooseRow
+              count={looseCount}
+              open={openAreaId === NO_AREA}
+              onOpen={() => onOpen(NO_AREA)}
             />
-          ),
-        )}
-        {looseCount > 0 && (
-          <LooseRow
-            count={looseCount}
-            open={openAreaId === NO_AREA}
-            onOpen={() => onOpen(NO_AREA)}
-          />
-        )}
-      </ul>
+          )}
+        </ul>
+      </SortableList>
     </nav>
   )
 }

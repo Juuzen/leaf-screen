@@ -44,7 +44,7 @@ export const SceneEffectSchema = z.object({
 })
 export type SceneEffect = z.infer<typeof SceneEffectSchema>
 
-/** The effects of a scene or an encounter, all at once, each at most one time. */
+/** The effects of a scene or an encounter, all at once, from the back to the front, each once. */
 export const SceneEffectsSchema = z
   .array(SceneEffectSchema)
   .refine((all) => new Set(all.map((e) => e.effect)).size === all.length, {
@@ -67,7 +67,27 @@ export function setEffect(
   return [...effects, { effect, opacity }]
 }
 
-/** The scene on air was edited: only the effects the edit touched change. */
+/**
+ * The same, live: the effects of the scene (`chosen`) keep its order, so one shown again goes
+ * back to its own depth; those added on the fly stay in front.
+ */
+export function setLiveEffect(
+  chosen: readonly SceneEffect[],
+  shown: readonly SceneEffect[],
+  effect: AmbientRef,
+  opacity: number | null,
+): SceneEffect[] {
+  const next = setEffect(shown, effect, opacity)
+  return [
+    ...chosen.flatMap((c) => next.find((e) => e.effect === c.effect) ?? []),
+    ...next.filter((e) => !chosen.some((c) => c.effect === e.effect)),
+  ]
+}
+
+/**
+ * The scene on air was edited: only the effects the edit touched change. A new order in the
+ * scene applies to its effects; those put on by hand stay where they are.
+ */
 export function updateEffects(
   live: SceneEffect[],
   before: readonly SceneEffect[],
@@ -75,9 +95,14 @@ export function updateEffects(
 ): SceneEffect[] {
   const opacityIn = (all: readonly SceneEffect[], ref: AmbientRef) =>
     all.find((e) => e.effect === ref)?.opacity ?? null
-  return [...new Set([...before, ...after].map((e) => e.effect))]
+  const next = [...new Set([...before, ...after].map((e) => e.effect))]
     .filter((ref) => opacityIn(before, ref) !== opacityIn(after, ref))
     .reduce((effects, ref) => setEffect(effects, ref, opacityIn(after, ref)), live)
+  const order = (all: readonly SceneEffect[]) => all.map((e) => e.effect).join()
+  if (order(before) === order(after)) return next
+  const inScene = new Set(after.map((e) => e.effect))
+  const sorted = after.flatMap((a) => next.find((e) => e.effect === a.effect) ?? [])
+  return next.map((e) => (inScene.has(e.effect) ? (sorted.shift() ?? e) : e))
 }
 
 /** Ways to cover the screen and open it on a battle, instead of a crossfade. */

@@ -213,8 +213,7 @@ function Segments<T extends string>({
           onClick={() => onChange(option.value)}
           className={`rounded px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-40 ${
             value === option.value
-              ? // The symbols' own colours don't read on indigo.
-                'bg-command text-on-command [&_*]:text-on-command!'
+              ? 'bg-accent/20 text-ink-strong ring-1 ring-focus'
               : 'text-soft hover:text-ink-strong'
           }`}
         >

@@ -5,6 +5,7 @@ import {
   ambientRef,
   SceneEffectsSchema,
   setEffect,
+  setLiveEffect,
   updateEffects,
   type SceneEffect,
 } from './ambience'
@@ -41,10 +42,27 @@ describe('ambient effects', () => {
     expect(setEffect([rain, fog], 'fx:rain', null)).toEqual([fog])
   })
 
+  it('live, those of the scene keep its order and the ones added stay in front', () => {
+    const dust: SceneEffect = { effect: 'fx:dust', opacity: 30 }
+    const chosen = [rain, fog]
+    expect(setLiveEffect(chosen, [fog], 'fx:dust', 30)).toEqual([fog, dust])
+    // Shown again, the rain goes back behind the fog; the dust is not lost.
+    expect(setLiveEffect(chosen, [fog, dust], 'fx:rain', 100)).toEqual([rain, fog, dust])
+    expect(setLiveEffect(chosen, [rain, fog, dust], 'fx:fog', null)).toEqual([rain, dust])
+    expect(setLiveEffect(chosen, [rain, dust], 'fx:dust', null)).toEqual([rain])
+  })
+
   it('an edit of the scene changes only what it touched', () => {
     const byHand: SceneEffect = { effect: 'fx:dust', opacity: 30 }
     expect(updateEffects([rain, byHand], [rain], [rain, fog])).toEqual([rain, byHand, fog])
     expect(updateEffects([rain, byHand], [rain], [])).toEqual([byHand])
+  })
+
+  it('a new order in the scene reaches the air around what was put on by hand', () => {
+    const byHand: SceneEffect = { effect: 'fx:dust', opacity: 30 }
+    const dim = { ...rain, opacity: 20 } // turned down live
+    expect(updateEffects([dim, byHand, fog], [rain, fog], [fog, rain])).toEqual([fog, byHand, dim])
+    expect(updateEffects([fog, rain], [rain, fog], [rain, fog])).toEqual([fog, rain])
   })
 
   it('lose a video deleted from the library', () => {
@@ -58,7 +76,10 @@ describe('effects on air', () => {
   it('come with the scene and its fade; by hand they take two seconds', () => {
     const wet = applyShowCommand(createEmptyShow(), { type: 'GO_LIVE', scene: live([rain]) })
     expect(wet).toMatchObject({ effects: [rain], effectsFadeSeconds: 3 })
-    const foggy = applyShowCommand(wet, { type: 'SET_EFFECT', effect: 'fx:fog', opacity: 60 })
+    const foggy = applyShowCommand(wet, {
+      type: 'SET_EFFECTS',
+      effects: [...wet.effects, { effect: 'fx:fog', opacity: 60 }],
+    })
     expect(foggy).toMatchObject({ effects: [rain, fog], effectsFadeSeconds: 2 })
     // Put on by hand, it does not follow into the next scene.
     const next = applyShowCommand(foggy, { type: 'GO_LIVE', scene: live([rain]) })

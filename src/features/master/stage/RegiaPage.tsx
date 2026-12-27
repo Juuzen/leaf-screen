@@ -1,18 +1,4 @@
-import {
-  closestCenter,
-  DndContext,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from '@dnd-kit/core'
-import {
-  rectSortingStrategy,
-  SortableContext,
-  sortableKeyboardCoordinates,
-  verticalListSortingStrategy,
-} from '@dnd-kit/sortable'
+import { rectSortingStrategy } from '@dnd-kit/sortable'
 import { Map as MapIcon, Plus, Swords } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -22,7 +8,7 @@ import { useAreas, useAreaScenes, useScene, useSceneCounts } from '@/app/library
 import { library } from '@/app/library/library'
 import { goLive } from '@/app/show/liveScene'
 import { showStore, useShowStore } from '@/app/store'
-import { createEncounter, createNarrativeScene, type Scene } from '@/domain'
+import { createEncounter, createNarrativeScene, type Area, type Scene } from '@/domain'
 import { Button } from '@/shared/ui/Button'
 
 import { scenePath, sectionPath } from '../shell/sections'
@@ -31,17 +17,10 @@ import { toggleAllTexts, toggleHeading, toggleTextAt } from './liveTexts'
 import { EncounterPicker } from './EncounterPicker'
 import { OnAirPanel } from './OnAirPanel'
 import { PreviewPanel } from './PreviewPanel'
-import {
-  areaDragId,
-  defaultSelection,
-  NO_AREA,
-  planDrop,
-  sceneDragId,
-  stepInGrid,
-  type GridStep,
-} from './regiaModel'
+import { defaultSelection, NO_AREA, stepInGrid, type GridStep } from './regiaModel'
 import { useRegia } from './regiaStore'
 import { SceneCard } from './SceneCard'
+import { SortableList } from './SortableList'
 
 const ARROWS: Record<string, GridStep> = {
   ArrowLeft: 'left',
@@ -71,14 +50,15 @@ function useGoLive() {
 
 /**
  * Arrows walk the scenes of the open area (up and down by rows), Enter sends the selected one
- * on air, I recalls an encounter, B covers the screen, T and 1–9 show and hide the live scene's texts. Off while
- * typing; a card's own Enter wins.
+ * on air, I recalls an encounter, B covers the screen, T and 1–9 show and hide the live scene's
+ * texts, A adds to what is on air. Off while typing; a card's own Enter wins.
  */
 function useRegiaShortcuts(
   scenes: Scene[],
   selected: Scene | null,
   gridRef: RefObject<HTMLUListElement | null>,
   pickerRef: RefObject<HTMLDivElement | null>,
+  addRef: RefObject<HTMLDivElement | null>,
 ) {
   const select = useRegia((s) => s.select)
   const act = useGoLive()
@@ -111,6 +91,9 @@ function useRegiaShortcuts(
     } else if (e.key.toLowerCase() === 'i' && !e.shiftKey && !e.repeat) {
       e.preventDefault()
       pickerRef.current?.querySelector('button')?.click()
+    } else if (e.key.toLowerCase() === 'a' && !e.shiftKey && !e.repeat) {
+      e.preventDefault()
+      addRef.current?.querySelector('button')?.click()
     } else if (e.key.toLowerCase() === 't' && !e.shiftKey && !e.repeat) {
       e.preventDefault()
       const { show, dispatch } = showStore.getState()
@@ -137,6 +120,7 @@ type OpenArea = { id: string; name: string }
 /** The open area: its scenes and encounters as cards, and the way to add one. */
 function SceneColumn({
   area,
+  areas,
   scenes,
   selectedId,
   liveId,
@@ -144,6 +128,7 @@ function SceneColumn({
   pickerRef,
 }: {
   area: OpenArea
+  areas: Area[]
   scenes: Scene[]
   selectedId: string | null
   liveId: string | null
@@ -214,9 +199,10 @@ function SceneColumn({
           {t('stage.scenes.empty')}
         </p>
       ) : (
-        <SortableContext
-          items={scenes.map((s) => sceneDragId(s.id))}
+        <SortableList
+          ids={scenes.map((s) => s.id)}
           strategy={rectSortingStrategy}
+          onMove={(id, index) => void library.moveScene(id, loose ? null : area.id, index)}
         >
           <ul
             ref={gridRef}
@@ -227,6 +213,7 @@ function SceneColumn({
               <SceneCard
                 key={scene.id}
                 scene={scene}
+                areas={areas}
                 selected={scene.id === selectedId}
                 onAir={scene.id === liveId}
                 onSelect={() => select(scene.id)}
@@ -234,7 +221,7 @@ function SceneColumn({
               />
             ))}
           </ul>
-        </SortableContext>
+        </SortableList>
       )}
     </section>
   )
@@ -280,6 +267,7 @@ export function RegiaPage() {
   const { areaId, sceneId, openArea } = useRegia()
   const gridRef = useRef<HTMLUListElement>(null)
   const pickerRef = useRef<HTMLDivElement>(null)
+  const addRef = useRef<HTMLDivElement>(null)
   const loose = useAreaScenes(null)
   const picked = useScene(sceneId)
 
@@ -297,25 +285,7 @@ export function RegiaPage() {
     scenes?.find((s) => s.id === sceneId) ??
     (picked?.kind === 'battle' ? picked : defaultSelection(scenes ?? [], liveId))
 
-  useRegiaShortcuts(scenes ?? [], selected, gridRef, pickerRef)
-
-  const sensors = useSensors(
-    // A few pixels of travel before a drag starts, so a click still selects.
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  )
-
-  const onDragEnd = ({ active, over }: DragEndEvent) => {
-    const plan = planDrop(String(active.id), over ? String(over.id) : null, {
-      areaIds: areas?.map((a) => a.id) ?? [],
-      openAreaId: area?.id ?? null,
-      sceneIds: scenes?.map((s) => s.id) ?? [],
-    })
-    if (plan?.type === 'reorderAreas') void library.reorderAreas(plan.ids)
-    else if (plan?.type === 'moveScene') {
-      void library.moveScene(plan.sceneId, plan.areaId === NO_AREA ? null : plan.areaId, plan.index)
-    }
-  }
+  useRegiaShortcuts(scenes ?? [], selected, gridRef, pickerRef, addRef)
 
   if (areas === undefined || loose === undefined) return null
 
@@ -325,39 +295,34 @@ export function RegiaPage() {
       {areas.length === 0 && loose.length === 0 ? (
         <NoAreas />
       ) : (
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-          <div className="grid min-h-0 flex-1 gap-6 @5xl:grid-cols-[13.5rem_minmax(0,1fr)_21rem] @7xl:grid-cols-[15rem_minmax(0,1fr)_25rem]">
-            <SortableContext
-              items={areas.map((a) => areaDragId(a.id))}
-              strategy={verticalListSortingStrategy}
-            >
-              <AreaColumn
-                areas={areas}
-                counts={counts}
-                looseCount={loose.length}
-                openAreaId={area?.id ?? null}
-                liveAreaId={liveAreaId}
-                onOpen={openArea}
-              />
-            </SortableContext>
+        <div className="grid min-h-0 flex-1 gap-6 @5xl:grid-cols-[13.5rem_minmax(0,1fr)_21rem] @7xl:grid-cols-[15rem_minmax(0,1fr)_25rem]">
+          <AreaColumn
+            areas={areas}
+            counts={counts}
+            looseCount={loose.length}
+            openAreaId={area?.id ?? null}
+            liveAreaId={liveAreaId}
+            onOpen={openArea}
+          />
 
-            {area && scenes && (
-              <SceneColumn
-                area={area}
-                scenes={scenes}
-                selectedId={selected?.id ?? null}
-                liveId={liveId}
-                gridRef={gridRef}
-                pickerRef={pickerRef}
-              />
-            )}
+          {area && scenes && (
+            <SceneColumn
+              area={area}
+              areas={areas}
+              scenes={scenes}
+              selectedId={selected?.id ?? null}
+              liveId={liveId}
+              gridRef={gridRef}
+              pickerRef={pickerRef}
+            />
+          )}
 
-            <div className="flex min-h-0 flex-col gap-5 overflow-y-auto @5xl:-mr-2 @5xl:pr-2">
-              <PreviewPanel scene={selected} />
-              <OnAirPanel />
-            </div>
+          {/* The padding keeps the monitor's ring inside: a scrolling column clips its sides. */}
+          <div className="-mx-2 flex min-h-0 flex-col gap-5 overflow-y-auto px-2 pb-1 short:gap-3">
+            <PreviewPanel scene={selected} />
+            <OnAirPanel addRef={addRef} />
           </div>
-        </DndContext>
+        </div>
       )}
     </div>
   )
