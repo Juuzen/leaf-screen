@@ -1,4 +1,4 @@
-import { ChevronRight, NotebookText, PenLine, X } from 'lucide-react'
+import { BookOpen, ChevronRight, Eye, EyeOff, NotebookText, PenLine, X } from 'lucide-react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -10,8 +10,10 @@ import { Button } from '@/shared/ui/Button'
 import { Toggle } from '@/shared/ui/fields'
 
 import { useActionDraft } from '../action/actionDraft'
+import { useStudy } from '../study/useStudy'
 import { useEffectName } from '../action/effectName'
 import { ActionComposer } from './ActionComposer'
+import { SheetSummary } from './SheetSummary'
 
 function AbilityMeta({ ability }: { ability: Ability }) {
   const { t } = useTranslation()
@@ -156,6 +158,42 @@ function AbilityList({ actor, unit }: { actor: Combatant; unit: Unit | undefined
   )
 }
 
+/** What the players may know of an enemy: its sheet in the study window, its PV/PM on the side. */
+function EnemyKnowledge({ enemy }: { enemy: Combatant }) {
+  const { t } = useTranslation()
+  const dispatch = useBattleStore((s) => s.dispatch)
+  const revealAll = useBattleStore((s) => s.battle.presentation.revealAllEnemyStats)
+  const study = useStudy(enemy.id)
+  const RevealIcon = enemy.revealStats ? EyeOff : Eye
+  const studyHint = study.open ? t('master.study.closeHint') : t('master.study.hint')
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button
+        size="sm"
+        aria-pressed={study.open}
+        disabled={study.blocked !== null}
+        title={study.blocked ? t(`master.study.blocked.${study.blocked}`) : studyHint}
+        onClick={study.toggle}
+        className={study.open ? 'bg-accent/20! ring-focus!' : ''}
+      >
+        <BookOpen className="h-4 w-4" aria-hidden="true" />
+        {t('master.study.open')}
+      </Button>
+      <Button
+        size="sm"
+        disabled={revealAll}
+        title={revealAll ? t('master.enemyPanel.revealAll') : undefined}
+        onClick={() =>
+          dispatch({ type: 'SET_REVEAL_STATS', id: enemy.id, reveal: !enemy.revealStats })
+        }
+      >
+        <RevealIcon className="h-4 w-4" aria-hidden="true" />
+        {t(enemy.revealStats ? 'master.combatant.hideStats' : 'master.combatant.revealStats')}
+      </Button>
+    </div>
+  )
+}
+
 /** Who is selected and how they stand, with the GM's notes from the sheet. */
 function ActorHeader({ actor, unit }: { actor: Combatant; unit: Unit | undefined }) {
   const { t } = useTranslation()
@@ -203,6 +241,7 @@ function ActorHeader({ actor, unit }: { actor: Combatant; unit: Unit | undefined
           />
         )}
       </div>
+      {actor.side === 'enemy' && <EnemyKnowledge enemy={actor} />}
       {/* Mirroring applies to real artwork only (the placeholder is symmetric). */}
       {actor.spriteAssetId && (
         <Toggle
@@ -214,6 +253,7 @@ function ActorHeader({ actor, unit }: { actor: Combatant; unit: Unit | undefined
           }
         />
       )}
+      {unit?.profile && <SheetSummary profile={unit.profile} abilities={unit.abilities} />}
       {notes && (
         <details className="group text-sm text-soft">
           <summary className="inline-flex cursor-pointer items-center gap-1.5 text-muted hover:text-ink-soft">

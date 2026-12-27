@@ -245,7 +245,10 @@
       "deselectHint": "Torna all'azione del GM (Esc)",
       "notes": "Note del GM",
       "flip": "Specchia sprite",
-      "flipHint": "Vale per questa battaglia; il verso salvato nella scena non cambia."
+      "flipHint": "Vale per questa battaglia; il verso salvato nella scena non cambia.",
+      "sheet": "Scheda",
+      "sheetLevel": "Livello {{level}}",
+      "immuneTo": "Immune a"
     },
     "settings": {
       "title": "Impostazioni schermo"
@@ -299,6 +302,33 @@
       "sameAmount": "Stessa quantità per tutti",
       "hint": "Lo stesso bersaglio può prendere più colpi. Status e KO arrivano dopo l'ultimo.",
       "pick": "Scegli il bersaglio di ogni colpo."
+    },
+    "study": {
+      "open": "Studio",
+      "hint": "Mostra ai giocatori la scheda di questo nemico",
+      "closeHint": "In onda: premi per chiudere",
+      "blocked": {
+        "notFighting": "Si apre a battaglia iniziata.",
+        "offScreen": "I giocatori vedono la scena, non la battaglia."
+      },
+      "onAir": "In onda: Studio di {{name}}",
+      "level": "Che cosa sanno i giocatori",
+      "levels": {
+        "1": "A · Chi è",
+        "2": "A+B · Difese",
+        "3": "A+B+C · Attacchi e incantesimi"
+      },
+      "noLevel": "La scheda non ha niente da mostrare a questo livello.",
+      "gone": "Il nemico non è più in campo.",
+      "previous": "Voce precedente",
+      "next": "Voce successiva",
+      "entries": "Voci: quella premuta va in cima",
+      "entry": {
+        "identity": "Chi è",
+        "traits": "Tratti e difese",
+        "affinities": "Affinità"
+      },
+      "close": "Chiudi lo studio"
     }
   },
   "display": {

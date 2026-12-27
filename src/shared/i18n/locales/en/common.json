@@ -245,7 +245,10 @@
       "deselectHint": "Back to the GM action (Esc)",
       "notes": "GM notes",
       "flip": "Mirror sprite",
-      "flipHint": "For this battle only; the facing saved in the scene does not change."
+      "flipHint": "For this battle only; the facing saved in the scene does not change.",
+      "sheet": "Sheet",
+      "sheetLevel": "Level {{level}}",
+      "immuneTo": "Immune to"
     },
     "settings": {
       "title": "Screen settings"
@@ -299,6 +302,33 @@
       "sameAmount": "Same amount for all",
       "hint": "The same target can take more than one blow. Statuses and KO come after the last.",
       "pick": "Choose the target of each blow."
+    },
+    "study": {
+      "open": "Study",
+      "hint": "Show the players the sheet of this enemy",
+      "closeHint": "On air: press to close",
+      "blocked": {
+        "notFighting": "It opens once the battle has started.",
+        "offScreen": "The players see the scene, not the battle."
+      },
+      "onAir": "On air: study of {{name}}",
+      "level": "What the players know",
+      "levels": {
+        "1": "A · Who it is",
+        "2": "A+B · Defenses",
+        "3": "A+B+C · Attacks and spells"
+      },
+      "noLevel": "The sheet has nothing to show at this level.",
+      "gone": "The enemy is no longer on the field.",
+      "previous": "Previous entry",
+      "next": "Next entry",
+      "entries": "Entries: the one you press goes to the top",
+      "entry": {
+        "identity": "Who it is",
+        "traits": "Traits and defenses",
+        "affinities": "Affinities"
+      },
+      "close": "Close the study"
     }
   },
   "display": {

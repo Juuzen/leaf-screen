@@ -7,6 +7,7 @@ import { useBattleStore } from '@/app/store'
 
 import { DetailPane } from '../detail/DetailPane'
 import { FieldPane } from '../field/FieldPane'
+import { StudyPanel } from '../study/StudyPanel'
 import { ScreenToolbar } from './ScreenToolbar'
 
 type LoadedSceneState = { loadedScene?: string; missing?: number } | null
@@ -55,6 +56,7 @@ export function ScreenControlPage() {
     <div className="flex flex-col gap-4 @5xl:h-[calc(100dvh-7rem)]">
       <SceneLoadedNotice />
       <ScreenToolbar />
+      <StudyPanel />
       {intro && (
         <p
           role="status"
