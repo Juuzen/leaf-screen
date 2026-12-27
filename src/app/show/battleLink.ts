@@ -65,6 +65,8 @@ export function linkBattleToShow({
     } else if (before === 'intro') {
       dispatch({ type: 'END_INTRO' })
     } else if (now === 'ended') {
+      // The banner of the outcome needs the screen.
+      dispatch({ type: 'SET_STUDY', study: null })
       void playOutcome(state.battle, showStore, library)
     } else {
       // Resumed: the battle's own music again.

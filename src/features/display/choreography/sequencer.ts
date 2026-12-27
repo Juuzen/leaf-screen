@@ -172,7 +172,11 @@ export function createSequencer({
   return {
     enqueue(state, events) {
       if (disposed) return
-      queue.push({ state, events })
+      // Volumes, study window: with nothing to play, the newest state is enough. Many of them
+      // must not count as falling behind, or a waiting action would lose its sequence.
+      const last = queue.at(-1)
+      if (events.length === 0 && last?.events.length === 0) last.state = state
+      else queue.push({ state, events })
       if (!running) void run()
     },
     dispose() {

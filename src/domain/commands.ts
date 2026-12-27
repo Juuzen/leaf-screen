@@ -25,6 +25,7 @@ import { domainError, type DomainError } from './errors'
 import type { BattleEvent } from './events'
 import { OutcomeSchema, type Outcome } from './outcome'
 import type { StatusId } from './status'
+import type { StudyLevel } from './study'
 import { AbilitySchema, renamedCopy, type Ability } from './unit'
 
 type EditableFields =
@@ -101,6 +102,8 @@ export type BattleCommand =
   | { type: 'REMEMBER_ABILITY'; id: CombatantId; ability: Ability }
   /** Drops an ability remembered with REMEMBER_ABILITY. */
   | { type: 'FORGET_ABILITY'; id: CombatantId; abilityId: string }
+  /** How much the players have learnt of this enemy, kept until the encounter ends. */
+  | { type: 'SET_STUDY_LEVEL'; id: CombatantId; level: StudyLevel }
   /** The battle is over: its banner goes up and the screen stays as it is. */
   | { type: 'END_BATTLE'; outcome: Outcome }
   /** Takes the banner down and goes on fighting (e.g. an ending chosen by mistake). */
@@ -378,6 +381,7 @@ export function applyCommand(state: BattleState, command: BattleCommand): Comman
         transition: command.transition ?? null,
         combatants: [],
         battleAbilities: {},
+        studied: {},
         presentation: mergePresentation(state.presentation, {
           revealAllEnemyStats: false,
           enemyPanel: { visible: false },
@@ -526,6 +530,14 @@ export function applyCommand(state: BattleState, command: BattleCommand): Comman
       return ok({ ...state, battleAbilities: { ...state.battleAbilities, [key]: next } }, [])
     }
 
+    case 'SET_STUDY_LEVEL': {
+      const current = findCombatant(state, command.id)
+      if (!current) return notFound(command.id)
+      const key = abilityOwnerKey(current)
+      if (state.studied[key] === command.level) return ok(state, [])
+      return ok({ ...state, studied: { ...state.studied, [key]: command.level } }, [])
+    }
+
     case 'FORGET_ABILITY': {
       const current = findCombatant(state, command.id)
       if (!current) return notFound(command.id)
@@ -582,6 +594,7 @@ export function applyCommand(state: BattleState, command: BattleCommand): Comman
           transition: null,
           combatants: [],
           battleAbilities: {},
+          studied: {},
           presentation: mergePresentation(state.presentation, {
             revealAllEnemyStats: false,
             enemyPanel: { visible: false },

@@ -5,6 +5,9 @@ import {
   createCombatant,
   createEmptyBattle,
   createEmptyShow,
+  createProfile,
+  createUnit,
+  studyOf,
   type BattleEvent,
   type BattleState,
   type LiveScene,
@@ -186,6 +189,27 @@ describe('Master ↔ Display sync', () => {
 
       store.getState().dispatch({ type: 'DAMAGE', id: 'orc', amount: 1 })
       expect(screen.last()?.show.blackout.on).toBe(true) // battle updates carry the show too
+    })
+
+    it('sends the study and every step through it, with no battle events', () => {
+      const hub = createMemoryHub()
+      const show = makeShow()
+      const store = makeStore()
+      show.getState().dispatch({ type: 'ENTER_BATTLE' })
+      master(hub.connect(), store, show)
+      const screen = display(hub.connect())
+      const orc = store.getState().battle.combatants[1]!
+      const unit = createUnit({
+        id: 'u',
+        kind: 'enemy',
+        name: 'Orc',
+        maxHp: 30,
+        profile: createProfile(),
+      })
+      show.getState().dispatch({ type: 'SET_STUDY', study: studyOf(orc, unit, 2) })
+      show.getState().dispatch({ type: 'SET_STUDY_ENTRY', entryId: 'affinities' })
+      expect(screen.last()?.show.study).toMatchObject({ name: 'Orc', entryId: 'affinities' })
+      expect(screen.last()?.events).toEqual([])
     })
 
     it('sends nothing for commands that change nothing', () => {

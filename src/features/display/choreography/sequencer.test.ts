@@ -191,6 +191,17 @@ describe('sequencer', () => {
     expect(new Set(stages.filter(Boolean).map((s) => s!.runId)).size).toBe(4)
   })
 
+  it('updates without events (volumes, study window) never make it skip a sequence', async () => {
+    const { sequencer, stages, names } = setup()
+    sequencer.enqueue(battle('first'), action())
+    await advance(0)
+    sequencer.enqueue(battle('second'), action({ name: 'Secondo' }))
+    for (let i = 0; i < MAX_BACKLOG * 2; i++) sequencer.enqueue(battle(`plain ${i}`), [])
+    await advance(WHOLE.slash * 2 + 100)
+    expect(stages.some((s) => s?.name === 'Secondo')).toBe(true)
+    expect(names().at(-1)).toBe(`plain ${MAX_BACKLOG * 2 - 1}`)
+  })
+
   it('applies actions at once when the OS asks to reduce motion', () => {
     const { sequencer, applied, stages } = setup({ reduced: true })
     sequencer.enqueue(battle('now'), action())

@@ -112,5 +112,10 @@ export function migratePersistedBattle(persisted: unknown, fromVersion: number):
     data = { ...data, battle: { battleAbilities: {}, ...data.battle } }
   }
 
+  if (fromVersion < 13 && data?.battle) {
+    // v13: how much the players have learnt of each enemy (nothing in older saves).
+    data = { ...data, battle: { studied: {}, ...data.battle } }
+  }
+
   return data
 }

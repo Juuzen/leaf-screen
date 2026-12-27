@@ -5,6 +5,7 @@ import { AudioPlanSchema, IntroSchema, MAX_VOLUME, SILENT_PLAN } from './audio'
 import { CombatantSchema, type Combatant, type CombatantId, type Side } from './combatant'
 import { OutcomeSchema } from './outcome'
 import { PictureFadeSchema } from './fades'
+import { StudyLevelSchema } from './study'
 import { AbilitySchema, type Ability } from './unit'
 
 export const ENEMY_PANEL_MODES = ['manual', 'auto'] as const
@@ -82,6 +83,8 @@ export const BattleStateSchema = z
      * the GM can repeat them. GM-only, and gone with the scene: never written to the library.
      */
     battleAbilities: z.record(z.string(), z.array(AbilitySchema)).default({}),
+    /** How much the players have learnt of each enemy, by sheet like the abilities. GM-only. */
+    studied: z.record(z.string(), StudyLevelSchema).default({}),
   })
   .refine((b) => (b.phase === 'ended') === (b.outcome !== null), {
     message: 'an outcome goes with the ended phase, and only with it',
@@ -116,6 +119,7 @@ export function createEmptyBattle(name = ''): BattleState {
     effects: [],
     transition: null,
     battleAbilities: {},
+    studied: {},
   }
 }
 
@@ -128,8 +132,8 @@ export function combatantsOnSide(state: BattleState, side: Side): Combatant[] {
 }
 
 /**
- * Who owns a combatant's battle abilities: its library sheet, so copies of the same enemy share
- * them; a combatant added on the fly owns its own.
+ * Who owns what a battle remembers of a combatant (abilities, study level): its library sheet,
+ * so copies of the same enemy share it; a combatant added on the fly has its own.
  */
 export function abilityOwnerKey(c: Pick<Combatant, 'id' | 'unitId'>): string {
   return c.unitId !== null ? `unit:${c.unitId}` : `combatant:${c.id}`

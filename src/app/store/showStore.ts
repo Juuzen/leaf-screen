@@ -16,7 +16,7 @@ import { createEventBus, type EventBus } from '@/shared/lib/eventBus'
 import { STORAGE_KEYS } from '@/shared/lib/storageKeys'
 
 export const SHOW_STORAGE_KEY = STORAGE_KEYS.show
-export const SHOW_STORAGE_VERSION = 3
+export const SHOW_STORAGE_VERSION = 4
 
 export type ShowStoreState = {
   show: ShowState
@@ -51,6 +51,8 @@ function migratePersistedShow(persisted: unknown, version: number): PersistedSho
     const audio = show.mode === 'scene' ? enterPlan(SILENCE, plan, 'v3', env) : SILENCE
     show = { ...show, live: live && { ...live, audio: plan }, audio }
   }
+  // v4: the study window; nothing was open before it existed.
+  if (version < 4) show = { study: null, ...show }
   return { show } as unknown as PersistedShow
 }
 

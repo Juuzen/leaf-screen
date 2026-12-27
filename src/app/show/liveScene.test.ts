@@ -151,6 +151,13 @@ describe('show store', () => {
     })
   })
 
+  it('reads a show saved before the study window: the battle on air goes on', () => {
+    const storage = memoryStorage()
+    const { study: _study, ...show } = { ...createEmptyShow(), mode: 'battle' as const }
+    storage.setItem(SHOW_STORAGE_KEY, JSON.stringify({ state: { show }, version: 3 }))
+    expect(createShowStore({ storage }).getState().show).toEqual({ ...show, study: null })
+  })
+
   it('starts empty when the stored value is corrupt', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     const storage = memoryStorage()

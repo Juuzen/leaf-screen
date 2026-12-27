@@ -237,5 +237,14 @@ describe('battle store', () => {
       const { battle } = createBattleStore({ storage }).getState()
       expect(battle).toEqual({ ...v11, battleAbilities: {} })
     })
+
+    it('upgrades a v12 save: nothing studied yet, the rest as it was', () => {
+      const { studied: _none, ...v12 } = { ...createEmptyBattle(), name: 'Agguato' }
+      const storage = memoryStorage({
+        [BATTLE_STORAGE_KEY]: JSON.stringify({ state: { battle: v12 }, version: 12 }),
+      })
+      const { battle } = createBattleStore({ storage }).getState()
+      expect(battle).toEqual({ ...v12, studied: {} })
+    })
   })
 })
