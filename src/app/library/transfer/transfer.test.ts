@@ -362,6 +362,14 @@ describe('import', () => {
 })
 
 describe('reading a .leaf file', () => {
+  it('reads sheets exported before the turns of a round existed', async () => {
+    await source.saveUnit(createUnit({ id: 'gob', kind: 'enemy', name: 'Goblin', maxHp: 20 }))
+    const { manifest } = await exportLibrary({ kind: 'backup' }, { library: source })
+    const units = manifest.units.map(({ turns: _turns, ...unit }) => unit)
+    const read = unpackLeaf(packLeaf({ ...manifest, assets: [], units } as never, new Map()))
+    expect(read.manifest.units).toMatchObject([{ id: 'gob', turns: 1 }])
+  })
+
   it('refuses what is not one', () => {
     const problem = (bytes: Uint8Array) => {
       try {

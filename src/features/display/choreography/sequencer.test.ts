@@ -123,6 +123,19 @@ describe('sequencer', () => {
     expect(stages).toEqual([])
   })
 
+  it('an action on nobody is played too, and brings the new state at its end', async () => {
+    const { sequencer, applied, stages, landed } = setup()
+    const guard = opening({ effect: null, targetIds: [], split: { cost: 0, hits: [] } })
+    sequencer.enqueue(battle('guard'), [guard])
+    await advance(0)
+    expect(stages.at(-1)).toMatchObject({ actorId: 'hero', name: 'Fendente' })
+    expect(applied).toEqual([])
+    await advance(WHOLE.none)
+    expect(applied).toEqual([{ name: 'guard', events: [], orc: 30 }])
+    expect(landed).toEqual([['ACTION_PERFORMED']])
+    expect(stages.at(-1)).toBeNull()
+  })
+
   it('lands the blows of a sequence one by one, and the KO at the end', async () => {
     const { sequencer, applied, stages, landed } = setup()
     const blow = (hp: number): BattleEvent => ({ type: 'DAMAGED', id: 'orc', amount: 15, hp })

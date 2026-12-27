@@ -20,19 +20,29 @@ import {
   type Combatant,
   type CombatantId,
   type NewCombatant,
+  type Side,
 } from './combatant'
 import { domainError, type DomainError } from './errors'
 import type { BattleEvent } from './events'
+import { freeLastTurn, settleRound, takeTurn } from './initiative'
 import { OutcomeSchema, type Outcome } from './outcome'
 import type { StatusId } from './status'
 import type { StudyLevel } from './study'
 import { AbilitySchema, renamedCopy, type Ability } from './unit'
 
 type EditableFields =
-  'name' | 'maxHp' | 'maxMp' | 'hp' | 'mp' | 'spriteAssetId' | 'portraitAssetId' | 'flipSprite'
+  | 'name'
+  | 'maxHp'
+  | 'maxMp'
+  | 'hp'
+  | 'mp'
+  | 'turns'
+  | 'spriteAssetId'
+  | 'portraitAssetId'
+  | 'flipSprite'
 
 /** What a combatant takes from its library sheet while on the field. */
-export type SheetFields = 'name' | 'maxHp' | 'maxMp' | 'spriteAssetId' | 'portraitAssetId'
+export type SheetFields = 'name' | 'maxHp' | 'maxMp' | 'turns' | 'spriteAssetId' | 'portraitAssetId'
 
 export type PresentationChanges = {
   revealAllEnemyStats?: boolean
@@ -94,7 +104,18 @@ export type BattleCommand =
   /** The intro track is over: the fighters come in and the battle begins. */
   | { type: 'END_INTRO' }
   /** A choreographed action (attack, spell…) on one or more targets: one undo step. */
-  | { type: 'PERFORM_ACTION'; action: Action }
+  | {
+      type: 'PERFORM_ACTION'
+      action: Action
+      /** It is the actor's turn of the round, if it can be: out of turn the tracker stays put. */
+      takesTurn?: boolean
+    }
+  /** Who won the initiative: the tracker starts from the first round. null takes it away. */
+  | { type: 'SET_INITIATIVE'; first: Side | null }
+  /** A turn that goes by without an action; nothing happens if it cannot be theirs. */
+  | { type: 'TAKE_TURN'; id: CombatantId }
+  /** The last turn taken goes back to nobody. What was done in it stays done. */
+  | { type: 'FREE_LAST_TURN' }
   /**
    * Keeps a free action among the combatant's abilities until the encounter ends (shared by
    * copies of the same sheet). One with the same name, case aside, is replaced in place.
@@ -269,7 +290,7 @@ const KIND_COMMAND = {
  * and statuses), all or nothing. The chain's events follow ACTION_PERFORMED, which opens the
  * sequence on the Display (only while the battle is in progress: see the projection).
  */
-function performAction(state: BattleState, input: Action): CommandResult {
+function performAction(state: BattleState, input: Action, takesTurn: boolean): CommandResult {
   const parsed = ActionSchema.safeParse(input)
   if (!parsed.success) return fail(domainError('INVALID_ACTION', parsed.error.message))
   const action = parsed.data
@@ -283,11 +304,12 @@ function performAction(state: BattleState, input: Action): CommandResult {
     return fail(domainError('NOT_ENOUGH_MP', `${actor.name} has ${actor.mp} MP`))
   }
 
-  let current = state
+  // Before the blows: who falls by their own hand has acted all the same.
+  let current = actor && takesTurn ? takeTurn(state, actor.id) : state
   /** Applies some commands and says what happened. They cannot fail: all was checked above. */
   const apply = (steps: BattleCommand[]): BattleEvent[] =>
     steps.flatMap((step) => {
-      const result = applyCommand(current, step)
+      const result = reduce(current, step)
       if (!result.ok) throw new Error(result.error.message)
       current = result.state
       return result.events
@@ -354,8 +376,15 @@ const DURING_INTRO: ReadonlySet<BattleCommand['type']> = new Set([
 /**
  * Pure reducer: applies a command and returns the new state plus the events it produced.
  * Never mutates its input. Invalid commands return `{ ok: false }` and leave state untouched.
+ * Whatever used up the last turn of the round, the next one begins here.
  */
 export function applyCommand(state: BattleState, command: BattleCommand): CommandResult {
+  const result = reduce(state, command)
+  return result.ok ? { ...result, state: settleRound(result.state) } : result
+}
+
+/** The command alone: a command made of others must not end the round halfway. */
+function reduce(state: BattleState, command: BattleCommand): CommandResult {
   if (state.phase === 'intro' && !DURING_INTRO.has(command.type)) {
     return fail(domainError('INTRO_PLAYING', 'The fighters come in when the intro ends'))
   }
@@ -373,6 +402,7 @@ export function applyCommand(state: BattleState, command: BattleCommand): Comman
         name: command.name.trim(),
         phase: 'preparation',
         outcome: null,
+        initiative: null,
         backgroundAssetId: command.backgroundAssetId,
         fadeSeconds: command.fadeSeconds,
         audio: command.audio,
@@ -422,7 +452,7 @@ export function applyCommand(state: BattleState, command: BattleCommand): Comman
         // Saving a sheet without touching what the field uses changes nothing here.
         const keys = Object.keys(changes) as (keyof typeof changes)[]
         if (keys.every((k) => current[k] === changes[k])) continue
-        const result = applyCommand(next, { type: 'UPDATE_COMBATANT', id: current.id, changes })
+        const result = reduce(next, { type: 'UPDATE_COMBATANT', id: current.id, changes })
         if (!result.ok) return result
         next = result.state
         events.push(...result.events)
@@ -511,7 +541,25 @@ export function applyCommand(state: BattleState, command: BattleCommand): Comman
     }
 
     case 'PERFORM_ACTION':
-      return performAction(state, command.action)
+      return performAction(state, command.action, command.takesTurn ?? false)
+
+    case 'SET_INITIATIVE': {
+      if (state.phase !== 'active') {
+        return fail(domainError('BATTLE_NOT_ACTIVE', 'The initiative needs a battle in progress'))
+      }
+      const { first } = command
+      const initiative = first && { first, round: 1, taken: [], lastRound: null }
+      return ok({ ...state, initiative }, [])
+    }
+
+    case 'TAKE_TURN':
+      if (!findCombatant(state, command.id)) return notFound(command.id)
+      return ok(takeTurn(state, command.id), [])
+
+    case 'FREE_LAST_TURN': {
+      const initiative = state.initiative && freeLastTurn(state.initiative)
+      return ok(initiative === state.initiative ? state : { ...state, initiative }, [])
+    }
 
     case 'REMEMBER_ABILITY': {
       const current = findCombatant(state, command.id)
@@ -586,6 +634,7 @@ export function applyCommand(state: BattleState, command: BattleCommand): Comman
           name: '',
           phase: 'preparation',
           outcome: null,
+          initiative: null,
           backgroundAssetId: null,
           fadeSeconds: null,
           audio: SILENT_PLAN,

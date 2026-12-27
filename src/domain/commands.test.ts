@@ -357,6 +357,7 @@ describe('applyCommand', () => {
       name: 'Orco',
       maxHp: 8,
       maxMp: 5,
+      turns: 1,
       spriteAssetId: 'spr',
       portraitAssetId: null,
     }
@@ -394,6 +395,7 @@ describe('applyCommand', () => {
           name: 'Goblin',
           maxHp: 20,
           maxMp: 0,
+          turns: 1,
           spriteAssetId: null,
           portraitAssetId: null,
         },

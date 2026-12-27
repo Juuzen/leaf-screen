@@ -10,6 +10,10 @@ export type Side = z.infer<typeof SideSchema>
 export const CombatantIdSchema = z.string().min(1)
 export type CombatantId = z.infer<typeof CombatantIdSchema>
 
+/** As many as the largest champion has. */
+export const MAX_TURNS = 6
+export const TurnsSchema = z.int().min(1).max(MAX_TURNS).default(1)
+
 const AssetRefSchema = z.string().min(1).nullable()
 
 export const CombatantSchema = z
@@ -24,6 +28,8 @@ export const CombatantSchema = z
     /** Mind Points. `maxMp: 0` means the combatant has no MP gauge. */
     maxMp: z.int().min(0),
     mp: z.int().min(0),
+    /** How many times it acts in a round. */
+    turns: TurnsSchema,
     /** Visual-only markers, kept unique and in insertion order. */
     statuses: z.array(StatusIdSchema),
     /** Battlefield sprite (asset library, phase 7); null = placeholder. */
@@ -59,6 +65,7 @@ export function createCombatant(input: NewCombatant): Combatant {
     hp: input.maxHp,
     maxMp,
     mp: maxMp,
+    turns: 1,
     statuses: [],
     spriteAssetId: null,
     portraitAssetId: null,

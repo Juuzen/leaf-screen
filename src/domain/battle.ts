@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { SceneEffectsSchema, TransitionSchema } from './ambience'
 import { AudioPlanSchema, IntroSchema, MAX_VOLUME, SILENT_PLAN } from './audio'
 import { CombatantSchema, type Combatant, type CombatantId, type Side } from './combatant'
+import { InitiativeSchema } from './initiative'
 import { OutcomeSchema } from './outcome'
 import { PictureFadeSchema } from './fades'
 import { StudyLevelSchema } from './study'
@@ -78,6 +79,8 @@ export const BattleStateSchema = z
     fadeSeconds: PictureFadeSchema.nullable(),
     /** How the battle ended: set only in the ended phase. */
     outcome: OutcomeSchema.nullable(),
+    /** The turns of the round; null until the GM says who won the initiative. */
+    initiative: InitiativeSchema.nullable().default(null),
     /**
      * Free actions used in this battle, kept as abilities by sheet (see `abilityOwnerKey`) so
      * the GM can repeat them. GM-only, and gone with the scene: never written to the library.
@@ -113,6 +116,7 @@ export function createEmptyBattle(name = ''): BattleState {
     combatants: [],
     presentation: createDefaultPresentation(),
     outcome: null,
+    initiative: null,
     fadeSeconds: null,
     audio: SILENT_PLAN,
     intro: null,

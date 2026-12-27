@@ -117,5 +117,19 @@ export function migratePersistedBattle(persisted: unknown, fromVersion: number):
     data = { ...data, battle: { studied: {}, ...data.battle } }
   }
 
+  if (fromVersion < 14 && data?.battle) {
+    // v14: the initiative, not decided in older saves, and how often each one acts in a round.
+    const battle = data.battle
+    const combatants = Array.isArray(battle.combatants) ? battle.combatants : []
+    data = {
+      ...data,
+      battle: {
+        initiative: null,
+        ...battle,
+        combatants: combatants.map((c: Record<string, unknown>) => ({ turns: 1, ...c })),
+      },
+    }
+  }
+
   return data
 }

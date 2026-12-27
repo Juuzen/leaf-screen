@@ -48,7 +48,8 @@ export const ActionSchema = z
     soundAssetId: z.string().min(1).nullable(),
     /** MP spent by the actor (e.g. a spell's cost). Always 0 without an actor. */
     mpCost: z.int().min(0),
-    targets: z.array(ActionTargetSchema).min(1),
+    /** Empty for an actor who only takes their turn (a guard, an objective…). */
+    targets: z.array(ActionTargetSchema),
     /**
      * The targets are blows struck one after the other, in order, and the same one may come up
      * again. Whoever falls stays up until the last blow has landed.
@@ -62,6 +63,10 @@ export const ActionSchema = z
       path: ['targets'],
     },
   )
+  .refine((a) => a.actorId !== null || a.targets.length > 0, {
+    message: 'without an actor there must be a target',
+    path: ['targets'],
+  })
   .refine((a) => a.actorId !== null || a.mpCost === 0, {
     message: 'only an actor can spend MP',
     path: ['mpCost'],

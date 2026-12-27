@@ -130,6 +130,9 @@ function championSize(rank: Rank): number | null {
   return rank.startsWith('champion') ? Number(rank.slice('champion'.length)) : null
 }
 
+/** How many times a rank acts in a round: as many as the soldiers it stands for. */
+export const rankTurns = (rank: Rank): number => championSize(rank) ?? (rank === 'elite' ? 2 : 1)
+
 const defenseValue = ({ base, value }: Defense, die: DieSize) =>
   base === 'fixed' ? value : die + value
 
@@ -145,7 +148,7 @@ export type DerivedStats = {
 export function derivedStats(profile: Profile): DerivedStats {
   const { level, rank, attributes } = profile
   const champion = championSize(rank)
-  const hpFactor = champion ?? (rank === 'elite' ? 2 : 1)
+  const hpFactor = rankTurns(rank)
   const rankInitiative = rank === 'soldier' ? 0 : hpFactor
   return {
     maxHp: (2 * level + 5 * attributes.might + profile.hpBonus) * hpFactor,

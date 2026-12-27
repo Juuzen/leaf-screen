@@ -3,8 +3,8 @@ import { z } from 'zod'
 import { BattleStateSchema, ShowStateSchema, type BattleEvent } from '@/domain'
 
 export { SYNC_CHANNEL_NAME } from '@/shared/lib/storageKeys'
-/** v6 (phase 35): the show carries the study window. */
-export const PROTOCOL_VERSION = 6
+/** v7 (phase 36): the battle carries the initiative. */
+export const PROTOCOL_VERSION = 7
 
 const version = z.literal(PROTOCOL_VERSION)
 const displayId = z.string().min(1)

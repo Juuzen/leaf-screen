@@ -66,6 +66,21 @@ describe('battle store', () => {
     expect(listener).toHaveBeenCalledTimes(1)
   })
 
+  it('publishes an action that changes nothing: the players still see it', () => {
+    const store = createBattleStore({ storage: null })
+    store.getState().dispatch(addHero)
+    const listener = vi.fn<(c: BattleChange) => void>()
+    store.changes.subscribe(listener)
+    const guard = { actorId: 'hero', name: 'Guardia', effect: null, soundAssetId: null }
+    store.getState().dispatch({
+      type: 'PERFORM_ACTION',
+      action: { ...guard, mpCost: 0, targets: [] },
+    })
+    expect(listener.mock.calls[0]?.[0].events).toMatchObject([
+      { type: 'ACTION_PERFORMED', name: 'Guardia' },
+    ])
+  })
+
   describe('persistence', () => {
     it('saves the battle and restores it in a new store', () => {
       const storage = memoryStorage()
@@ -245,6 +260,17 @@ describe('battle store', () => {
       })
       const { battle } = createBattleStore({ storage }).getState()
       expect(battle).toEqual({ ...v12, studied: {} })
+    })
+
+    it('upgrades a v13 save: no initiative yet, everybody acts once a round', () => {
+      const { initiative: _none, ...empty } = { ...createEmptyBattle(), name: 'Agguato' }
+      const { turns: _one, ...hero } = createCombatant(addHero.combatant)
+      const v13 = { ...empty, combatants: [hero] }
+      const storage = memoryStorage({
+        [BATTLE_STORAGE_KEY]: JSON.stringify({ state: { battle: v13 }, version: 13 }),
+      })
+      const { battle } = createBattleStore({ storage }).getState()
+      expect(battle).toEqual({ ...v13, initiative: null, combatants: [{ ...hero, turns: 1 }] })
     })
   })
 })

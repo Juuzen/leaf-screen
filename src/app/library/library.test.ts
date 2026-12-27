@@ -76,6 +76,12 @@ describe('library', () => {
     })
   })
 
+  it('reads sheets saved before the turns of a round existed', async () => {
+    const { turns: _turns, ...oldGoblin } = goblin
+    await lib.db.units.put(oldGoblin as never)
+    expect(await lib.listUnits('enemy')).toMatchObject([{ id: 'gob', turns: 1 }])
+  })
+
   it('reads profiles saved before initiative, villain and gear existed', async () => {
     const {
       initiativeBonus: _i,

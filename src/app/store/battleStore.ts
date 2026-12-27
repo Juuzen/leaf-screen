@@ -17,7 +17,7 @@ import { STORAGE_KEYS } from '@/shared/lib/storageKeys'
 import { migratePersistedBattle } from './migrations'
 
 export const BATTLE_STORAGE_KEY = STORAGE_KEYS.battle
-export const BATTLE_STORAGE_VERSION = 13
+export const BATTLE_STORAGE_VERSION = 14
 
 /** Published after every state change; the sync layer forwards it to the Display. */
 export type BattleChange = { state: BattleState; events: BattleEvent[] }
@@ -68,8 +68,9 @@ export function createBattleStore(options: BattleStoreOptions = {}): BattleStore
         set({ lastError: result.error })
         return result
       }
-      // No-op commands (e.g. setting an already active status) change nothing.
-      if (result.state === battle) return result
+      // No-op commands (e.g. setting an already active status) change nothing. An action on
+      // nobody may leave the state as it was, but the players have it to see.
+      if (result.state === battle && result.events.length === 0) return result
 
       set({ battle: result.state, lastError: null })
       changes.emit({ state: result.state, events: result.events })

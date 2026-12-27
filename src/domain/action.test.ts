@@ -157,7 +157,7 @@ describe('PERFORM_ACTION', () => {
   })
 
   it.each([
-    ['no targets', { targets: [] }],
+    ['no targets and nobody acting', { actorId: null, targets: [] }],
     ['duplicate targets', { targets: [hit('gob', 1), hit('gob', 2)] }],
     ['negative amount', { targets: [hit('gob', -1)] }],
     ['unknown effect', { effect: 'meteor' as Action['effect'] }],

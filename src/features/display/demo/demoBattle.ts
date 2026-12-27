@@ -8,6 +8,17 @@ export const demoBattle: BattleState = {
   name: 'Demo',
   phase: 'active',
   outcome: null,
+  // Halfway through a round.
+  initiative: {
+    first: 'ally',
+    round: 2,
+    taken: [
+      { side: 'ally', id: 'a1' },
+      { side: 'enemy', id: 'e5' },
+      { side: 'ally', id: 'a4' },
+    ],
+    lastRound: null,
+  },
   fadeSeconds: null,
   audio: SILENT_PLAN,
   intro: null,
@@ -78,6 +89,7 @@ export const demoBattle: BattleState = {
       side: 'enemy',
       maxHp: 120,
       hp: 101,
+      turns: 3,
       flipSprite: true,
     }),
   ],

@@ -5,7 +5,7 @@ import { useShallow } from 'zustand/shallow'
 
 import { library } from '@/app/library/library'
 import { battleStore, useBattleStore } from '@/app/store'
-import { createProfile, type Combatant, type Unit } from '@/domain'
+import { createProfile, turnsOf, type Combatant, type Unit } from '@/domain'
 import { GameTerm } from '@/features/display'
 import { parseWholeNumber } from '@/shared/lib/numbers'
 import { Button } from '@/shared/ui/Button'
@@ -124,6 +124,7 @@ function useSaveAndSync(initialName: string) {
           name: saved.name,
           maxHp: saved.maxHp,
           maxMp: saved.maxMp,
+          turns: turnsOf(saved),
           spriteAssetId: saved.spriteAssetId,
           portraitAssetId: saved.portraitAssetId,
         },

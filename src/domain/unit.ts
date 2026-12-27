@@ -3,8 +3,8 @@ import { z } from 'zod'
 import { ActionKindSchema, type Action } from './action'
 import { EffectRefSchema } from './effect'
 import { ElementSchema } from './element'
-import type { NewCombatant } from './combatant'
-import { AttributeSchema, ProfileSchema } from './profile'
+import { TurnsSchema, type NewCombatant } from './combatant'
+import { AttributeSchema, ProfileSchema, rankTurns } from './profile'
 import { StatusIdSchema } from './status'
 
 /** Which library a sheet belongs to. Party sheets keep their current PV/PM between battles. */
@@ -104,6 +104,8 @@ export const UnitSchema = z
     /** Party: current PV/PM, written back when the character leaves the field. Enemies: = max. */
     hp: z.int().min(0),
     mp: z.int().min(0),
+    /** Enemies without a profile: how many times they act in a round. Older sheets have none. */
+    turns: TurnsSchema,
     spriteAssetId: AssetRefSchema,
     portraitAssetId: AssetRefSchema,
     /** Free category, e.g. "Bestia", "Elite", "Boss". Empty = none. */
@@ -133,6 +135,7 @@ export function createUnit(input: NewUnit): Unit {
     hp: input.maxHp,
     maxMp,
     mp: maxMp,
+    turns: 1,
     spriteAssetId: null,
     portraitAssetId: null,
     tag: '',
@@ -143,6 +146,10 @@ export function createUnit(input: NewUnit): Unit {
     ...input,
   }
 }
+
+/** How many times it acts in a round: its rank says it, or the GM for a sheet without a profile. */
+export const turnsOf = (unit: Pick<Unit, 'profile' | 'turns'>): number =>
+  unit.profile ? rankTurns(unit.profile.rank) : unit.turns
 
 /**
  * The combatant a sheet puts on the field. Party members bring their current PV/PM;
@@ -159,6 +166,7 @@ export function combatantFromUnit(unit: Unit, id: string, name = unit.name): New
     hp: party ? Math.min(unit.hp, unit.maxHp) : unit.maxHp,
     maxMp: unit.maxMp,
     mp: party ? Math.min(unit.mp, unit.maxMp) : unit.maxMp,
+    turns: turnsOf(unit),
     spriteAssetId: unit.spriteAssetId,
     portraitAssetId: unit.portraitAssetId,
   }
