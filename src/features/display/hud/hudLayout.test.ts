@@ -6,6 +6,9 @@ import {
   PARTY_CARD_MIN_HEIGHT,
   PARTY_GAP,
   partySlotLayout,
+  TURN_GAP,
+  TURN_TRACK_WIDTH,
+  turnSlotSize,
 } from './hudLayout'
 
 describe('partySlotLayout', () => {
@@ -25,6 +28,20 @@ describe('partySlotLayout', () => {
       const { height } = partySlotLayout(n)
       expect(n * height + (n - 1) * PARTY_GAP).toBeLessThanOrEqual(HUD_INNER_HEIGHT)
     }
+  })
+})
+
+describe('turnSlotSize', () => {
+  it('is large for a usual round, and shrinks to keep a long one on a line', () => {
+    expect(turnSlotSize(9)).toBe(64)
+    expect(turnSlotSize(20)).toBeLessThan(64)
+    for (let n = 1; n <= 25; n++) {
+      expect(n * turnSlotSize(n) + (n - 1) * TURN_GAP).toBeLessThanOrEqual(TURN_TRACK_WIDTH)
+    }
+  })
+
+  it('never gets too small to read: a longer round goes on a second line', () => {
+    expect(turnSlotSize(40)).toBe(36)
   })
 })
 

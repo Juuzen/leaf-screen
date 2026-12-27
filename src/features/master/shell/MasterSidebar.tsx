@@ -4,36 +4,11 @@ import { NavLink } from 'react-router'
 
 import { useBattleStore } from '@/app/store'
 import { useTheme } from '@/shared/theme/themeStore'
+import { Cursor } from '@/shared/ui/Cursor'
 import { LanguageSwitcher } from '@/shared/ui/LanguageSwitcher'
 import { PixelIcon } from '@/shared/ui/PixelIcon'
 
 import { SECTION_GROUPS, SECTIONS, sectionPath, type Section } from './sections'
-
-/** Classic JRPG menu cursor: a white wedge with a dark outline, drawn beside the active row. */
-function MenuCursor({ pixel }: { pixel: boolean }) {
-  if (pixel) {
-    return (
-      <PixelIcon
-        name="cursor"
-        className="pointer-events-none absolute top-1/2 left-0.5 h-3.5 w-2.5 -translate-y-1/2 text-window-frame min-[1440px]:left-1.5"
-      />
-    )
-  }
-  return (
-    <svg
-      viewBox="0 0 12 14"
-      aria-hidden="true"
-      className="pointer-events-none absolute top-1/2 left-0.5 h-3.5 w-3 -translate-y-1/2 drop-shadow-[0_2px_0_rgba(0,0,0,0.6)] min-[1440px]:left-1.5"
-    >
-      <path
-        d="M1 1 L11 7 L1 13 Z"
-        className="fill-window-frame stroke-window-deep"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
 
 function SidebarItem({ section, index, live }: { section: Section; index: number; live: boolean }) {
   const { t } = useTranslation()
@@ -58,7 +33,9 @@ function SidebarItem({ section, index, live }: { section: Section; index: number
       >
         {({ isActive }) => (
           <>
-            {isActive && <MenuCursor pixel={pixel} />}
+            {isActive && (
+              <Cursor className="absolute top-1/2 left-0.5 h-3.5 -translate-y-1/2 min-[1440px]:left-1.5" />
+            )}
             {pixel ? (
               <PixelIcon name={section.id} className="h-6 w-6 shrink-0" />
             ) : (

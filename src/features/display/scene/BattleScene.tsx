@@ -8,8 +8,9 @@ import { EffectLayer } from '../effects/EffectLayer'
 import { OutcomeBanner } from '../effects/OutcomeBanner'
 import { FloatingTextLayer, type Anchor } from '../fx/FloatingTextLayer'
 import { EnemyInfoWindow } from '../hud/EnemyInfoWindow'
-import { HUD_MARGIN } from '../hud/hudLayout'
+import { bannerTop, HUD_MARGIN, hasTurnTracker } from '../hud/hudLayout'
 import { PartyPanel } from '../hud/PartyPanel'
+import { TurnTracker } from '../hud/TurnTracker'
 import { useEnemyPanelVisibility } from '../hud/useEnemyPanelVisibility'
 import { Backdrop } from './Backdrop'
 import { CombatantSprite } from './CombatantSprite'
@@ -54,7 +55,7 @@ function sideLayout(battle: BattleState, side: Side) {
 
 /**
  * What tells the players about the battle, over the field: the party, the enemies' window, the
- * name of the action, the ending. `panels: false` leaves the first two out.
+ * turns of the round, the name of the action, the ending. `panels: false` leaves only the last two.
  */
 export function BattleHud({ battle, panels = true }: { battle: BattleState; panels?: boolean }) {
   const enemies = combatantsOnSide(battle, 'enemy')
@@ -62,9 +63,12 @@ export function BattleHud({ battle, panels = true }: { battle: BattleState; pane
   // The enemy column sits on the left, clear of the action banner: it stays up during actions,
   // so the players see the enemies' gauges move on impact.
   const enemyPanelVisible = useEnemyPanelVisibility(battle)
+  const tracked = panels && hasTurnTracker(battle)
   return (
     <>
-      <ActionBanner />
+      {tracked && <TurnTracker battle={battle} />}
+
+      <ActionBanner top={bannerTop(tracked)} />
 
       {panels && enemies.length > 0 && (
         <EnemyInfoWindow

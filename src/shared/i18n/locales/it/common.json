@@ -345,7 +345,14 @@
     "revive": "Rianimato",
     "hp": "PV",
     "mp": "PM",
-    "masterOffline": "Plancia del Master non collegata"
+    "masterOffline": "Plancia del Master non collegata",
+    "turns": {
+      "title": "Ordine dei turni",
+      "letter": { "ally": "P", "enemy": "N" },
+      "now": { "ally": "Tocca al party", "enemy": "Tocca ai nemici" },
+      "taken": "{{name}} ha agito",
+      "takenByNobody": "Turno svolto"
+    }
   },
   "language": {
     "label": "Lingua",

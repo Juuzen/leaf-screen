@@ -10,15 +10,14 @@ import {
   type StudyEntry,
 } from '@/domain'
 
-import { HUD_FREE_LEFT } from '../hud/hudLayout'
+import { HUD_FREE_LEFT, studyTop } from '../hud/hudLayout'
 import { STAGE_WIDTH } from '../stage/stageScale'
 import { GameTerm } from '../symbols/GameTerm'
 import { AbilityFacts } from './AbilityFacts'
 import { StudyText } from './StudyText'
 
-/** Under the banner of the action, between the two columns of the HUD. */
-const TOP = 150
-const MAX_HEIGHT = 880
+/** Lowest the window may get. */
+const BOTTOM = 1060
 const SIDE_GAP = 40
 
 function Fact({ label, children }: { label: ReactNode; children: ReactNode }) {
@@ -163,9 +162,10 @@ function StudyBody({ study }: { study: LiveStudy }) {
  * What the players have learnt of an enemy, over the battle and between the two columns of the
  * HUD. It holds only what the Master sent, and scrolls only when the Master says so.
  */
-export function StudyWindow({ study }: { study: LiveStudy | null }) {
+export function StudyWindow({ study, tracked }: { study: LiveStudy | null; tracked: boolean }) {
   const { t } = useTranslation()
   const left = HUD_FREE_LEFT + SIDE_GAP
+  const top = studyTop(tracked)
   return (
     <AnimatePresence>
       {study && (
@@ -173,7 +173,7 @@ export function StudyWindow({ study }: { study: LiveStudy | null }) {
           key="study"
           aria-label={t('study.title', { name: study.name })}
           className="jrpg-window absolute! flex h-auto! flex-col gap-4 px-8!"
-          style={{ top: TOP, left, width: STAGE_WIDTH - 2 * left, maxHeight: MAX_HEIGHT }}
+          style={{ top, left, width: STAGE_WIDTH - 2 * left, maxHeight: BOTTOM - top }}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}

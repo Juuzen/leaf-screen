@@ -1,4 +1,6 @@
-import { STAGE_HEIGHT } from '../stage/stageScale'
+import type { BattleState } from '@/domain'
+
+import { STAGE_HEIGHT, STAGE_WIDTH } from '../stage/stageScale'
 
 /**
  * Geometry of the side HUD, in stage px: enemies in a column on the left, the party on the right,
@@ -19,6 +21,29 @@ export const HUD_SLOT_WIDTH = HUD_COLUMN_WIDTH - 2 * WINDOW_INSET
 
 /** Stage x where the free area between the two columns starts (it ends at the mirror point). */
 export const HUD_FREE_LEFT = HUD_MARGIN + HUD_COLUMN_WIDTH
+
+/** Distance of the turn tracker from the top of the stage. */
+export const TURN_TRACK_TOP = 16
+export const TURN_GAP = 8
+/** Room for the places of a round: the free area, less a margin and the window around them. */
+export const TURN_TRACK_WIDTH = STAGE_WIDTH - 2 * (HUD_FREE_LEFT + HUD_MARGIN + WINDOW_INSET)
+const TURN_SLOT = 64
+const TURN_SLOT_MIN = 36
+
+/** Side of a place in the round, so that a long round still fits on one line if it can. */
+export function turnSlotSize(count: number): number {
+  const fit = Math.floor((TURN_TRACK_WIDTH + TURN_GAP) / Math.max(count, 1)) - TURN_GAP
+  return Math.min(TURN_SLOT, Math.max(TURN_SLOT_MIN, fit))
+}
+
+/** Whether the players see the turns: what else sits at the top centre makes room for them. */
+export const hasTurnTracker = (battle: Pick<BattleState, 'phase' | 'initiative'>): boolean =>
+  battle.phase === 'active' && battle.initiative !== null
+
+/** Top of the action's banner: under the tracker, when there is one. */
+export const bannerTop = (tracked: boolean) => (tracked ? 136 : 32)
+/** Top of the study window, under that banner. */
+export const studyTop = (tracked: boolean) => (tracked ? 222 : 150)
 
 export const PARTY_GAP = 12
 export const ENEMY_GAP = 10

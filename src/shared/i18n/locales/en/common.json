@@ -345,7 +345,14 @@
     "revive": "Revived",
     "hp": "HP",
     "mp": "MP",
-    "masterOffline": "Game Master dashboard not connected"
+    "masterOffline": "Game Master dashboard not connected",
+    "turns": {
+      "title": "Turn order",
+      "letter": { "ally": "P", "enemy": "E" },
+      "now": { "ally": "The party's turn", "enemy": "The enemies' turn" },
+      "taken": "{{name}} has acted",
+      "takenByNobody": "Turn taken"
+    }
   },
   "language": {
     "label": "Language",
