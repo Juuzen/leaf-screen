@@ -375,6 +375,7 @@
     },
     "sections": {
       "stats": "Statistiche",
+      "profile": "Profilo",
       "look": "Aspetto",
       "abilities": "Abilità",
       "notes": "Note"
@@ -399,7 +400,14 @@
       "element": "Elemento",
       "multiple": "Colpisce più volte",
       "multipleHint": "Un bersaglio per ogni colpo, anche lo stesso.",
-      "iterations": "Colpi"
+      "iterations": "Colpi",
+      "check": "Prova",
+      "noCheck": "Nessuna",
+      "secondAttribute": "Seconda caratteristica",
+      "target": "Bersaglio",
+      "duration": "Durata",
+      "text": "Testo",
+      "textHint": "Tra due asterischi il **grassetto**."
     },
     "save": {
       "saving": "Salvataggio…",
@@ -411,7 +419,9 @@
       "maxHp": "PV max deve essere almeno 1.",
       "number": "Numero intero, 0 o più.",
       "hpOverMax": "Non può superare il massimo.",
-      "abilityName": "Ogni abilità ha bisogno di un nome."
+      "abilityName": "Ogni abilità ha bisogno di un nome.",
+      "level": "Livello da 1 a 99.",
+      "ruleName": "Ogni regola ha bisogno di un nome."
     },
     "delete": {
       "action": "Elimina scheda",
@@ -426,7 +436,48 @@
     },
     "onField": "In campo: PV e PM attuali si cambiano dalla plancia.",
     "deleteOnField": "In campo: toglila dalla battaglia prima di eliminarla.",
-    "syncHint": "Le modifiche valgono subito anche per chi è in campo."
+    "syncHint": "Le modifiche valgono subito anche per chi è in campo.",
+    "profile": {
+      "toggle": "Profilo del PNG",
+      "toggleHint": "Livello, rango e caratteristiche: PV, PM e difese si calcolano da soli.",
+      "level": "Livello",
+      "rank": "Rango",
+      "species": "Specie",
+      "traits": "Tratti",
+      "traitsPlaceholder": "Es. feroce, paziente, alato",
+      "attributes": "Caratteristiche",
+      "hpBonus": "Bonus PV",
+      "mpBonus": "Bonus PM",
+      "bonusHint": "I bonus si sommano prima di moltiplicare per il rango.",
+      "base": "Base",
+      "die": "Dado di {{attribute}}",
+      "fixed": "Fissa",
+      "bonus": "Bonus",
+      "value": "Valore",
+      "affinities": "Affinità",
+      "neutral": "Normale",
+      "statusImmunities": "Immune agli status",
+      "rules": "Regole speciali",
+      "rulesHint": "Solo per te: ai giocatori non compaiono mai, nemmeno nello Studio.",
+      "ruleName": "Nome della regola",
+      "ruleText": "Testo della regola",
+      "newRule": "Nuova regola",
+      "addRule": "Aggiungi regola",
+      "removeRule": "Rimuovi regola: {{name}}"
+    },
+    "import": {
+      "action": "Importa da JSON",
+      "title": "Importazione",
+      "created_one": "Creata {{count}} scheda: {{names}}.",
+      "created_other": "Create {{count}} schede: {{names}}.",
+      "close": "Chiudi",
+      "refused": {
+        "notCreature": "{{file}}: non è la scheda di un nemico.",
+        "unsupportedRank": "{{file}}: compagni e veicoli non sono nemici, e hanno regole proprie.",
+        "invalid": "{{file}}: livello o caratteristiche mancano o non sono validi.",
+        "unknown": "{{file}}: non si riesce a leggerlo o a salvarlo."
+      }
+    }
   },
   "areas": {
     "defaultName": "Battaglie"
@@ -1528,5 +1579,53 @@
     "energy-bolts": "Dardi di energia",
     "heal": "Cura",
     "healing-bloom": "Fioritura curativa"
+  },
+  "profile": {
+    "attributes": {
+      "dexterity": "Destrezza",
+      "insight": "Intuizione",
+      "might": "Vigore",
+      "willpower": "Volontà"
+    },
+    "attributesShort": {
+      "dexterity": "DES",
+      "insight": "INT",
+      "might": "VIG",
+      "willpower": "VOL"
+    },
+    "ranks": {
+      "soldier": "Soldato",
+      "elite": "Elite",
+      "champion1": "Campione (1)",
+      "champion2": "Campione (2)",
+      "champion3": "Campione (3)",
+      "champion4": "Campione (4)",
+      "champion5": "Campione (5)",
+      "champion6": "Campione (6)"
+    },
+    "species": {
+      "beast": "Bestia",
+      "construct": "Costrutto",
+      "demon": "Demone",
+      "elemental": "Elementale",
+      "humanoid": "Umanoide",
+      "monster": "Mostro",
+      "plant": "Pianta",
+      "undead": "Non Morto"
+    },
+    "affinities": {
+      "vulnerable": "Vulnerabile",
+      "resistant": "Resistente",
+      "immune": "Immune",
+      "absorbs": "Assorbe"
+    },
+    "affinitiesShort": {
+      "vulnerable": "VU",
+      "resistant": "RS",
+      "immune": "IM",
+      "absorbs": "AS"
+    },
+    "defense": "Difesa",
+    "magicDefense": "Difesa magica"
   }
 }

@@ -1,10 +1,33 @@
-import { UnitSchema, type Ability, type Unit } from '@/domain'
+import {
+  derivedStats,
+  MAX_LEVEL,
+  MIN_LEVEL,
+  UnitSchema,
+  type Ability,
+  type Defense,
+  type Profile,
+  type Unit,
+} from '@/domain'
 import { parseWholeNumber } from '@/shared/lib/numbers'
 
 /** An ability as edited: hints are typed text, empty = no reminder. */
-export type AbilityDraft = Omit<Ability, 'mpCostHint' | 'amountHint'> & {
+export type AbilityDraft = Omit<Ability, 'mpCostHint' | 'amountHint' | 'check'> & {
   mpCostHint: string
   amountHint: string
+  check: { attributes: NonNullable<Ability['check']>['attributes']; bonus: string } | null
+}
+
+export type DefenseDraft = { base: Defense['base']; value: string }
+
+/** The numbers of a profile that are typed. */
+export type ProfileNumber = 'level' | 'hpBonus' | 'mpBonus' | 'defense' | 'magicDefense'
+
+export type ProfileDraft = Omit<Profile, ProfileNumber> & {
+  level: string
+  hpBonus: string
+  mpBonus: string
+  defense: DefenseDraft
+  magicDefense: DefenseDraft
 }
 
 /** A sheet as edited: numbers stay typed text until they parse. */
@@ -19,6 +42,8 @@ export type UnitDraft = {
   spriteAssetId: string | null
   portraitAssetId: string | null
   abilities: AbilityDraft[]
+  /** Enemies only; with it, PV max and PM max are worked out and the two texts are ignored. */
+  profile: ProfileDraft | null
 }
 
 export type DraftField = 'name' | 'maxHp' | 'maxMp' | 'hp' | 'mp'
@@ -26,9 +51,23 @@ export type DraftErrors = {
   fields: Partial<Record<DraftField, 'name' | 'maxHp' | 'number' | 'hpOverMax'>>
   /** Ids of abilities with a problem (missing name or invalid hint). */
   abilities: string[]
+  /** Numbers of the profile that do not parse, and ids of the rules without a name. */
+  profile: string[]
 }
 
 const hintText = (n: number | null) => (n === null ? '' : String(n))
+
+export function toProfileDraft(profile: Profile): ProfileDraft {
+  const defense = ({ base, value }: Defense): DefenseDraft => ({ base, value: String(value) })
+  return {
+    ...profile,
+    level: String(profile.level),
+    hpBonus: String(profile.hpBonus),
+    mpBonus: String(profile.mpBonus),
+    defense: defense(profile.defense),
+    magicDefense: defense(profile.magicDefense),
+  }
+}
 
 export function toDraft(unit: Unit): UnitDraft {
   return {
@@ -45,7 +84,9 @@ export function toDraft(unit: Unit): UnitDraft {
       ...a,
       mpCostHint: hintText(a.mpCostHint),
       amountHint: hintText(a.amountHint),
+      check: a.check && { ...a.check, bonus: String(a.check.bonus) },
     })),
+    profile: unit.profile && toProfileDraft(unit.profile),
   }
 }
 
@@ -53,6 +94,47 @@ export function toDraft(unit: Unit): UnitDraft {
 function parseHint(text: string): number | null | undefined {
   if (text.trim() === '') return null
   return parseWholeNumber(text) ?? undefined
+}
+
+/** The bonus of a check: the only number of a sheet that can go below zero. */
+function parseBonus(text: string): number | null {
+  return /^-?\d+$/.test(text.trim()) ? Number(text) : null
+}
+
+/** The profile as typed; null, with what is wrong, while a number or a name is missing. */
+export function parseProfile(draft: ProfileDraft): { profile: Profile | null; errors: string[] } {
+  const level = parseWholeNumber(draft.level)
+  const hpBonus = parseWholeNumber(draft.hpBonus)
+  const mpBonus = parseWholeNumber(draft.mpBonus)
+  const defense = parseWholeNumber(draft.defense.value)
+  const magicDefense = parseWholeNumber(draft.magicDefense.value)
+  const errors = draft.rules.filter((r) => r.name.trim() === '').map((r) => r.id)
+  if (level === null || level < MIN_LEVEL || level > MAX_LEVEL) errors.push('level')
+  if (hpBonus === null) errors.push('hpBonus')
+  if (mpBonus === null) errors.push('mpBonus')
+  if (defense === null) errors.push('defense')
+  if (magicDefense === null) errors.push('magicDefense')
+  if (
+    errors.length > 0 ||
+    level === null ||
+    hpBonus === null ||
+    mpBonus === null ||
+    defense === null ||
+    magicDefense === null
+  ) {
+    return { profile: null, errors }
+  }
+  return {
+    profile: {
+      ...draft,
+      level,
+      hpBonus,
+      mpBonus,
+      defense: { base: draft.defense.base, value: defense },
+      magicDefense: { base: draft.magicDefense.base, value: magicDefense },
+    },
+    errors,
+  }
 }
 
 /**
@@ -63,9 +145,13 @@ export function fromDraft(
   draft: UnitDraft,
   base: Unit,
 ): { unit: Unit | null; errors: DraftErrors } {
-  const errors: DraftErrors = { fields: {}, abilities: [] }
-  const maxHp = parseWholeNumber(draft.maxHp)
-  const maxMp = parseWholeNumber(draft.maxMp)
+  const errors: DraftErrors = { fields: {}, abilities: [], profile: [] }
+  const typed = draft.profile && parseProfile(draft.profile)
+  if (typed) errors.profile = typed.errors
+  const profile = typed?.profile ?? null
+  const stats = profile && derivedStats(profile)
+  const maxHp = stats?.maxHp ?? parseWholeNumber(draft.maxHp)
+  const maxMp = stats?.maxMp ?? parseWholeNumber(draft.maxMp)
   const party = base.kind === 'party'
   const hp = party ? parseWholeNumber(draft.hp) : maxHp
   const mp = party ? parseWholeNumber(draft.mp) : maxMp
@@ -84,14 +170,25 @@ export function fromDraft(
   for (const a of draft.abilities) {
     const mpCostHint = parseHint(a.mpCostHint)
     const amountHint = parseHint(a.amountHint)
-    if (a.name.trim() === '' || mpCostHint === undefined || amountHint === undefined) {
+    const bonus = a.check && parseBonus(a.check.bonus)
+    if (
+      a.name.trim() === '' ||
+      mpCostHint === undefined ||
+      amountHint === undefined ||
+      (a.check && bonus === null)
+    ) {
       errors.abilities.push(a.id)
       continue
     }
-    abilities.push({ ...a, name: a.name.trim(), mpCostHint, amountHint })
+    const check = a.check && bonus !== null ? { ...a.check, bonus } : null
+    abilities.push({ ...a, name: a.name.trim(), mpCostHint, amountHint, check })
   }
 
-  if (Object.keys(errors.fields).length > 0 || errors.abilities.length > 0) {
+  if (
+    Object.keys(errors.fields).length > 0 ||
+    errors.abilities.length > 0 ||
+    errors.profile.length > 0
+  ) {
     return { unit: null, errors }
   }
   const parsed = UnitSchema.safeParse({
@@ -108,6 +205,7 @@ export function fromDraft(
     spriteAssetId: draft.spriteAssetId,
     portraitAssetId: draft.portraitAssetId,
     abilities,
+    profile,
   })
   return { unit: parsed.success ? parsed.data : null, errors }
 }

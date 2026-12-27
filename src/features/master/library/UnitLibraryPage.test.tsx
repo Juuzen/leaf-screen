@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { library } from '@/app/library/library'
+import { EMBER_WYRM } from '@/app/library/transfer/creatureFile.fixture'
+import { parseCreature } from '@/app/library/transfer/creatureFile'
 import { battleStore } from '@/app/store'
 import { combatantFromUnit, createCombatant, createEmptyBattle, createUnit } from '@/domain'
 
@@ -11,6 +13,11 @@ import { renderMaster } from '../renderMaster.test-utils'
 const lyra = createUnit({ id: 'lyra', kind: 'party', name: 'Lyra', maxHp: 40, maxMp: 30 })
 const goblin = createUnit({ id: 'gob', kind: 'enemy', name: 'Goblin', maxHp: 20, tag: 'Bestia' })
 const drake = createUnit({ id: 'drake', kind: 'enemy', name: 'Drago', maxHp: 120, tag: 'Boss' })
+
+const wyrm = parseCreature(JSON.stringify(EMBER_WYRM), {
+  newId: () => crypto.randomUUID(),
+  untitled: '?',
+})
 
 const stored = async (id: string) => (await library.getUnits([id])).get(id)
 
@@ -170,6 +177,120 @@ describe('unit libraries', () => {
     expect(within(editor).getByText('9 / 40')).toBeInTheDocument()
     expect(within(editor).getByText('4 / 30')).toBeInTheDocument()
     expect(within(editor).queryByLabelText('PV attuali')).not.toBeInTheDocument()
+  })
+
+  it('imports creatures from JSON files, each on its own, and says why one is refused', async () => {
+    const user = userEvent.setup()
+    renderMaster('/master/enemies')
+    await screen.findByText(/Il bestiario è vuoto/)
+
+    const json = (name: string, content: unknown) =>
+      new File([JSON.stringify(content)], name, { type: 'application/json' })
+    await user.upload(screen.getByLabelText('Importa da JSON'), [
+      json('hero.json', { ...EMBER_WYRM, dataType: 'pc' }),
+      json('wyrm.json', EMBER_WYRM),
+    ])
+
+    const report = await screen.findByRole('status', { name: 'Importazione' })
+    expect(report).toHaveTextContent('Ember Wyrm')
+    expect(report).toHaveTextContent('hero.json: non è la scheda di un nemico.')
+    expect(await library.listUnits('enemy')).toMatchObject([{ name: 'Ember Wyrm', maxHp: 360 }])
+    expect(await screen.findByRole('article', { name: 'Ember Wyrm' })).toBeInTheDocument()
+  })
+
+  it('with a profile PV and PM follow the level, on the sheet and on the field', async () => {
+    await library.saveUnit(wyrm)
+    battleStore.setState({
+      battle: {
+        ...createEmptyBattle(),
+        phase: 'active',
+        combatants: [createCombatant(combatantFromUnit(wyrm, 'w1'))],
+      },
+      lastError: null,
+    })
+    const user = userEvent.setup()
+    renderMaster('/master/enemies')
+    const editor = await screen.findByRole('article', { name: 'Ember Wyrm' })
+    expect(within(editor).queryByLabelText('PV max')).not.toBeInTheDocument()
+    expect(within(editor).getByText('360')).toBeInTheDocument()
+
+    const level = within(editor).getByLabelText('Livello')
+    await user.clear(level)
+    expect(within(editor).getByRole('status')).toHaveTextContent('Non salvato')
+    await user.type(level, '50')
+
+    await waitFor(async () => expect(await stored(wyrm.id)).toMatchObject({ maxHp: 390, hp: 390 }))
+    await waitFor(() =>
+      expect(battleStore.getState().battle.combatants[0]).toMatchObject({ maxHp: 390 }),
+    )
+  })
+
+  it('edits affinities, defenses, rules and the text of abilities', async () => {
+    await library.saveUnit(wyrm)
+    const user = userEvent.setup()
+    renderMaster('/master/enemies')
+    const editor = await screen.findByRole('article', { name: 'Ember Wyrm' })
+
+    await user.selectOptions(within(editor).getByLabelText('Terra'), 'Resistente')
+    await user.selectOptions(within(editor).getByLabelText('Ghiaccio'), 'Normale')
+    await user.click(within(editor).getByRole('button', { name: 'Rimuovi regola: Tactics' }))
+    const defense = within(editor).getByRole('group', { name: 'Difesa' })
+    await user.clear(within(defense).getByLabelText('Bonus'))
+    await user.type(within(defense).getByLabelText('Bonus'), '2')
+    expect(defense).toHaveTextContent('= 10')
+    const fang = within(editor).getByRole('listitem', { name: 'Ash Fang' })
+    await user.clear(within(fang).getByLabelText('Testo'))
+    await user.type(within(fang).getByLabelText('Testo'), 'Bites.')
+    await user.selectOptions(within(fang).getByLabelText('Prova'), 'Destrezza')
+
+    await waitFor(async () => {
+      const saved = await stored(wyrm.id)
+      expect(saved?.profile?.affinities).toEqual({
+        fire: 'absorbs',
+        air: 'resistant',
+        dark: 'immune',
+        earth: 'resistant',
+      })
+      expect(saved?.profile?.defense).toEqual({ base: 'die', value: 2 })
+      expect(saved?.profile?.rules.map((r) => r.name)).toEqual(['Smoulder'])
+      expect(saved?.abilities[0]).toMatchObject({
+        text: 'Bites.',
+        check: { attributes: ['dexterity', 'insight'], bonus: 4 },
+      })
+    })
+  })
+
+  it('the profile can be added and taken away: the last PV stay, and can be typed again', async () => {
+    await library.saveUnit(goblin)
+    const user = userEvent.setup()
+    renderMaster('/master/enemies')
+    const editor = await screen.findByRole('article', { name: 'Goblin' })
+    const toggle = within(editor).getByRole('switch', { name: /Profilo del PNG/ })
+    expect(toggle).not.toBeChecked()
+
+    await user.click(toggle)
+    // Level 5, soldier, all d8: 2 × 5 + 5 × 8.
+    await waitFor(async () => expect((await stored('gob'))?.maxHp).toBe(50))
+    await user.selectOptions(within(editor).getByLabelText('Rango'), 'Elite')
+    await waitFor(async () => expect((await stored('gob'))?.maxHp).toBe(100))
+
+    await user.click(toggle)
+    expect(within(editor).getByLabelText('PV max')).toHaveValue(100)
+    await waitFor(async () => expect((await stored('gob'))?.profile).toBeNull())
+
+    // Taken away by mistake: it comes back as it was.
+    await user.click(toggle)
+    expect(within(editor).getByLabelText('Rango')).toHaveDisplayValue('Elite')
+  })
+
+  it('a character has no profile and no rules text', async () => {
+    await library.saveUnit(lyra)
+    const user = userEvent.setup()
+    renderMaster('/master/party')
+    const editor = await screen.findByRole('article', { name: 'Lyra' })
+    await user.click(within(editor).getByRole('button', { name: 'Aggiungi abilità' }))
+    expect(within(editor).queryByRole('switch', { name: /Profilo del PNG/ })).toBeNull()
+    expect(within(editor).queryByLabelText('Testo')).toBeNull()
   })
 
   it('deletes a sheet after confirmation', async () => {

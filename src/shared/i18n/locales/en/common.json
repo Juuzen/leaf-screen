@@ -375,6 +375,7 @@
     },
     "sections": {
       "stats": "Stats",
+      "profile": "Profile",
       "look": "Look",
       "abilities": "Abilities",
       "notes": "Notes"
@@ -399,7 +400,14 @@
       "element": "Element",
       "multiple": "Strikes several times",
       "multipleHint": "One target for each blow, even the same.",
-      "iterations": "Blows"
+      "iterations": "Blows",
+      "check": "Check",
+      "noCheck": "None",
+      "secondAttribute": "Second attribute",
+      "target": "Target",
+      "duration": "Duration",
+      "text": "Text",
+      "textHint": "Two asterisks around a word make it **bold**."
     },
     "save": {
       "saving": "Saving…",
@@ -411,7 +419,9 @@
       "maxHp": "Max HP must be at least 1.",
       "number": "Whole number, 0 or more.",
       "hpOverMax": "Cannot exceed the maximum.",
-      "abilityName": "Every ability needs a name."
+      "abilityName": "Every ability needs a name.",
+      "level": "Level from 1 to 99.",
+      "ruleName": "Every rule needs a name."
     },
     "delete": {
       "action": "Delete sheet",
@@ -426,7 +436,48 @@
     },
     "onField": "On the field: current HP and MP are changed from the cockpit.",
     "deleteOnField": "On the field: remove it from the battle before deleting it.",
-    "syncHint": "Changes also apply right away to anyone on the field."
+    "syncHint": "Changes also apply right away to anyone on the field.",
+    "profile": {
+      "toggle": "NPC profile",
+      "toggleHint": "Level, rank and attributes: HP, MP and defenses are worked out for you.",
+      "level": "Level",
+      "rank": "Rank",
+      "species": "Species",
+      "traits": "Traits",
+      "traitsPlaceholder": "E.g. fierce, patient, winged",
+      "attributes": "Attributes",
+      "hpBonus": "HP bonus",
+      "mpBonus": "MP bonus",
+      "bonusHint": "Bonuses are added before the rank multiplies.",
+      "base": "Base",
+      "die": "{{attribute}} die",
+      "fixed": "Fixed",
+      "bonus": "Bonus",
+      "value": "Value",
+      "affinities": "Affinities",
+      "neutral": "Normal",
+      "statusImmunities": "Immune to statuses",
+      "rules": "Special rules",
+      "rulesHint": "Only for you: the players never see them, not even in the study window.",
+      "ruleName": "Rule name",
+      "ruleText": "Rule text",
+      "newRule": "New rule",
+      "addRule": "Add rule",
+      "removeRule": "Remove rule: {{name}}"
+    },
+    "import": {
+      "action": "Import from JSON",
+      "title": "Import",
+      "created_one": "{{count}} sheet created: {{names}}.",
+      "created_other": "{{count}} sheets created: {{names}}.",
+      "close": "Close",
+      "refused": {
+        "notCreature": "{{file}}: not an enemy sheet.",
+        "unsupportedRank": "{{file}}: companions and vehicles are not enemies, and have rules of their own.",
+        "invalid": "{{file}}: level or attributes are missing or not valid.",
+        "unknown": "{{file}}: could not be read or saved."
+      }
+    }
   },
   "areas": {
     "defaultName": "Battles"
@@ -1528,5 +1579,53 @@
     "energy-bolts": "Energy bolts",
     "heal": "Heal",
     "healing-bloom": "Healing bloom"
+  },
+  "profile": {
+    "attributes": {
+      "dexterity": "Dexterity",
+      "insight": "Insight",
+      "might": "Might",
+      "willpower": "Willpower"
+    },
+    "attributesShort": {
+      "dexterity": "DEX",
+      "insight": "INS",
+      "might": "MIG",
+      "willpower": "WLP"
+    },
+    "ranks": {
+      "soldier": "Soldier",
+      "elite": "Elite",
+      "champion1": "Champion (1)",
+      "champion2": "Champion (2)",
+      "champion3": "Champion (3)",
+      "champion4": "Champion (4)",
+      "champion5": "Champion (5)",
+      "champion6": "Champion (6)"
+    },
+    "species": {
+      "beast": "Beast",
+      "construct": "Construct",
+      "demon": "Demon",
+      "elemental": "Elemental",
+      "humanoid": "Humanoid",
+      "monster": "Monster",
+      "plant": "Plant",
+      "undead": "Undead"
+    },
+    "affinities": {
+      "vulnerable": "Vulnerable",
+      "resistant": "Resistant",
+      "immune": "Immune",
+      "absorbs": "Absorbs"
+    },
+    "affinitiesShort": {
+      "vulnerable": "VU",
+      "resistant": "RS",
+      "immune": "IM",
+      "absorbs": "AB"
+    },
+    "defense": "Defense",
+    "magicDefense": "Magic defense"
   }
 }

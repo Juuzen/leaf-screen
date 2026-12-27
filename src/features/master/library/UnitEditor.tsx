@@ -5,15 +5,23 @@ import { useShallow } from 'zustand/shallow'
 
 import { library } from '@/app/library/library'
 import { battleStore, useBattleStore } from '@/app/store'
-import type { Combatant, Unit } from '@/domain'
+import { createProfile, type Combatant, type Unit } from '@/domain'
 import { GameTerm } from '@/features/display'
 import { parseWholeNumber } from '@/shared/lib/numbers'
 import { Button } from '@/shared/ui/Button'
-import { NumberField, TextField } from '@/shared/ui/fields'
+import { NumberField, TextAreaField, TextField, Toggle } from '@/shared/ui/fields'
 
 import { AssetPicker } from '../assets/AssetPicker'
 import { AbilityEditor } from './AbilityEditor'
-import { fromDraft, newAbilityDraft, toDraft, type DraftField, type UnitDraft } from './unitDraft'
+import { ProfileEditor } from './ProfileEditor'
+import {
+  fromDraft,
+  newAbilityDraft,
+  toDraft,
+  toProfileDraft,
+  type DraftField,
+  type UnitDraft,
+} from './unitDraft'
 import { SaveIndicator } from './SaveIndicator'
 import { useAutosave } from './useAutosave'
 
@@ -65,16 +73,27 @@ function DeleteSheet({ unit, onDeleted }: { unit: Unit; onDeleted: () => void })
   )
 }
 
-/** A party member's live PV/PM while on the field: changed from the cockpit, not here. */
-function LiveValue({ id, value, max }: { id: 'hp' | 'mp'; value: number; max: number }) {
+/**
+ * A number not edited here: a party member's live PV/PM while on the field (changed from the
+ * cockpit), or an enemy's maximums that follow its profile.
+ */
+function ReadOnlyValue({
+  field,
+  value,
+}: {
+  field: 'hp' | 'mp' | 'maxHp' | 'maxMp'
+  value: string
+}) {
   const { t } = useTranslation()
   return (
     <div className="flex flex-col gap-1">
       <span className={LABEL}>
-        <GameTerm id={id}>{t(`library.fields.${id}`)}</GameTerm>
+        <GameTerm id={field === 'hp' || field === 'maxHp' ? 'hp' : 'mp'}>
+          {t(`library.fields.${field}`)}
+        </GameTerm>
       </span>
       <span className="flex h-10 items-center rounded-md bg-panel px-3 text-ink-soft tabular-nums ring-1 ring-edge">
-        {value} / {max}
+        {value}
       </span>
     </div>
   )
@@ -158,6 +177,18 @@ export function UnitEditor({ unit, autoFocusName, onDeleted }: Props) {
   const status = useAutosave(valid, saveAndSync)
   const set = (changes: Partial<UnitDraft>) => setDraft((d) => ({ ...d, ...changes }))
 
+  // A profile taken away by mistake comes back as it was, until the editor closes.
+  const [removedProfile, setRemovedProfile] = useState(draft.profile)
+  const toggleProfile = (on: boolean) => {
+    if (on) {
+      set({ profile: removedProfile ?? toProfileDraft(createProfile()) })
+      return
+    }
+    setRemovedProfile(draft.profile)
+    const { maxHp, maxMp } = valid ?? unit
+    set({ profile: null, maxHp: String(maxHp), maxMp: String(maxMp) })
+  }
+
   const fieldError = (field: DraftField) => {
     const code = errors.fields[field]
     return code ? t(`library.errors.${code}`) : undefined
@@ -217,12 +248,21 @@ export function UnitEditor({ unit, autoFocusName, onDeleted }: Props) {
 
         <Section title={t('library.sections.stats')}>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {numberField('maxHp')}
-            {numberField('maxMp')}
+            {draft.profile ? (
+              <>
+                <ReadOnlyValue field="maxHp" value={valid ? String(valid.maxHp) : '—'} />
+                <ReadOnlyValue field="maxMp" value={valid ? String(valid.maxMp) : '—'} />
+              </>
+            ) : (
+              <>
+                {numberField('maxHp')}
+                {numberField('maxMp')}
+              </>
+            )}
             {party && !live && numberField('hp')}
             {party && !live && numberField('mp')}
-            {live && <LiveValue id="hp" value={live.hp} max={live.maxHp} />}
-            {live && <LiveValue id="mp" value={live.mp} max={live.maxMp} />}
+            {live && <ReadOnlyValue field="hp" value={`${live.hp} / ${live.maxHp}`} />}
+            {live && <ReadOnlyValue field="mp" value={`${live.mp} / ${live.maxMp}`} />}
           </div>
           {party && (
             <p className="text-sm text-muted">
@@ -230,6 +270,24 @@ export function UnitEditor({ unit, autoFocusName, onDeleted }: Props) {
             </p>
           )}
         </Section>
+
+        {!party && (
+          <Section title={t('library.sections.profile')}>
+            <Toggle
+              label={t('library.profile.toggle')}
+              description={t('library.profile.toggleHint')}
+              checked={draft.profile !== null}
+              onChange={toggleProfile}
+            />
+            {draft.profile && (
+              <ProfileEditor
+                profile={draft.profile}
+                errors={errors.profile}
+                onChange={(profile) => set({ profile })}
+              />
+            )}
+          </Section>
+        )}
 
         <Section title={t('library.sections.abilities')}>
           <p className="max-w-prose text-sm text-muted">
@@ -245,6 +303,7 @@ export function UnitEditor({ unit, autoFocusName, onDeleted }: Props) {
                   ability={ability}
                   index={index}
                   invalid={errors.abilities.includes(ability.id)}
+                  withRules={!party}
                   onChange={(next) =>
                     set({ abilities: draft.abilities.map((a) => (a.id === next.id ? next : a)) })
                   }
@@ -289,7 +348,14 @@ export function UnitEditor({ unit, autoFocusName, onDeleted }: Props) {
         </Section>
 
         <Section title={t('library.sections.notes')}>
-          <NotesField value={draft.notes} onChange={(notes) => set({ notes })} />
+          <TextAreaField
+            label={t('library.fields.notes')}
+            hint={t('library.fields.notesHint')}
+            rows={5}
+            maxLength={2000}
+            value={draft.notes}
+            onValueChange={(notes) => set({ notes })}
+          />
         </Section>
       </div>
 
@@ -298,29 +364,5 @@ export function UnitEditor({ unit, autoFocusName, onDeleted }: Props) {
         <DeleteSheet unit={unit} onDeleted={onDeleted} />
       </footer>
     </article>
-  )
-}
-
-function NotesField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const { t } = useTranslation()
-  const id = useId()
-  return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className={LABEL}>
-        {t('library.fields.notes')}
-      </label>
-      <textarea
-        id={id}
-        rows={5}
-        maxLength={2000}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        aria-describedby={`${id}-hint`}
-        className="field w-full max-w-prose resize-y px-3 py-2"
-      />
-      <p id={`${id}-hint`} className="text-sm text-muted">
-        {t('library.fields.notesHint')}
-      </p>
-    </div>
   )
 }
