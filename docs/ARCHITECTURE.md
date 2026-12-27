@@ -55,7 +55,7 @@ Dalla fase 18 i confini di `domain`, `shared`, `infra` e `display` sono controll
 
 - `dispatch(command)` applica il comando e pubblica un `BattleChange` sul bus `battleStore.changes`, a cui si collega la sincronizzazione. I comandi senza effetto non pubblicano nulla.
 - Non c'è annullamento: le operazioni distruttive chiedono conferma (rimuovere un combattente, terminare la battaglia, sostituire il campo con una scena) e ogni valore si corregge con un'azione del GM.
-- Lo stato della battaglia viene salvato in `localStorage` (`leaf-screen.battle`) ed è versionato: ora è alla v12, e `migrations.ts` aggiorna i salvataggi delle versioni precedenti (v2: PM e ritratti; v3: fase della battaglia; v4: sfondo della schermata di attesa; v5: scheda di provenienza dei combattenti; v6: musica, volumi e muto; v7: posizione e profondità dal layout della scena; v8: esito della battaglia; v10: dissolvenza dell'incontro; v11: audio dell'incontro; v12: azioni libere ricordate; la v9 non esiste). Al ricaricamento viene validato con Zod; se è corrotto viene scartato.
+- Lo stato della battaglia viene salvato in `localStorage` (`leaf-screen.battle`) ed è versionato: ora è alla v13, e `migrations.ts` aggiorna i salvataggi delle versioni precedenti (v2: PM e ritratti; v3: fase della battaglia; v4: sfondo della schermata di attesa; v5: scheda di provenienza dei combattenti; v6: musica, volumi e muto; v7: posizione e profondità dal layout della scena; v8: esito della battaglia; v10: dissolvenza dell'incontro; v11: audio dell'incontro; v12: azioni libere ricordate; v13: livelli di studio dei nemici; la v9 non esiste). Al ricaricamento viene validato con Zod; se è corrotto viene scartato.
 - Gli hook per React sono `useBattleStore`, `useBattleActions`, `useCombatants(side)` e `useCombatant(id)`.
 
 ## Display statico (fase 2)
@@ -516,6 +516,16 @@ Il progetto si chiama **Leaf Screen**: "Fable" era troppo vicino a "Fabula", che
 - **Superfici condivise** (`index.css`): `panel`, `card`, `floating`, `field` e `control` decidono come si disegna una superficie della plancia, `jrpg-window` la finestra di gioco. Le pagine aggiungono solo misure e spazi.
 - **Due colori sullo stesso elemento**: tra due classi dello stesso tipo vince quella che viene dopo nel CSS, non nel codice. Chi cambia il colore di un `Button` da fuori usa `!`.
 
+## Schede dei nemici e Studio (fase 35)
+
+- **Profilo** (`domain/profile.ts`): un nemico può avere livello, rango, specie, tratti, caratteristiche, difese, affinità, immunità agli status e regole speciali. `derivedStats` ne ricava PV, PM e difese; l'editor scrive PV e PM sulla scheda a ogni modifica, così il resto dell'app continua a leggere `maxHp` e `maxMp`. Senza profilo (`null`) la scheda resta com'era, con i numeri scritti a mano. Le abilità hanno testo, prova, bersaglio e durata, solo da leggere: le azioni non li usano.
+- **Importazione da JSON** (`app/library/transfer/creatureFile.ts`): legge le creature esportate dagli strumenti della community. Lo schema Zod è indulgente: ciò che manca o ha un tipo strano vale "non detto". Servono solo livello e caratteristiche. Danno e bonus alla prova si calcolano una volta, all'importazione, e poi si cambiano a mano. Ogni file crea una scheda nuova; compagni e veicoli sono rifiutati.
+- **Studio** (`domain/study.ts`): la finestra sta in `ShowState.study`, non nella battaglia, quindi non aspetta il sequencer. Contiene una copia con solo ciò che il livello rivela: 1 rango, specie, PV e PM massimi; 2 tratti, caratteristiche, difese e affinità; 3 attacchi e incantesimi. Regole speciali, altre azioni e immunità agli status non partono mai dal Master. Il livello raggiunto resta in `BattleState.studied`, per scheda, fino a fine incontro, e non arriva ai giocatori.
+- **Scorrimento alla cieca**: `studyEntries` elenca le voci, `SET_STUDY_ENTRY` porta la scelta in cima. `splitText` divide i testi lunghi in parti che entrano nella finestra, così anche la fine si raggiunge. Il Display non deve rispondere nulla al Master.
+- **Sequencer**: gli aggiornamenti senza eventi in coda si fondono in uno. Prima, scorrere o muovere un volume durante un'azione poteva far saltare la sequenza di quella dopo.
+- **Chiusura**: la finestra si chiude con una scena in onda, all'uscita dalla battaglia e all'esito. È una copia: se la scheda cambia mentre è aperta, si aggiorna premendo di nuovo il livello.
+- **Versioni**: battaglia v13, show v4, protocollo v6. Dexie e `.leaf` non cambiano: bastano i valori predefiniti dello schema.
+
 ## Roadmap
 
 | Fase | Contenuto                                                                                                                                                                        | Stato |
@@ -554,3 +564,4 @@ Il progetto si chiama **Leaf Screen**: "Fable" era troppo vicino a "Fabula", che
 | 32   | Temi: sei tavolozze, plancia chiara o scura, blocco "Aspetto" nelle Impostazioni                                                                                                 | ✅    |
 | 33   | Cinque stili (Classico, High, Techno e Natural Fantasy, Steampunk): angoli, cornici, motivi e font dei nomi                                                                      | ✅    |
 | 34   | Finitura pixel per ogni stile: angoli a gradini, ombre nette, barre squadrate, Jersey 10, icone 12×12 e 10×10                                                                    | ✅    |
+| 35   | Schede dei nemici con profilo e importazione da JSON, finestra di Studio a livelli, comandi per nemico in battaglia                                                              | ✅    |

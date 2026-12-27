@@ -41,6 +41,7 @@ export class CreatureFileError extends Error {
 // The file comes from tools we do not control: whatever is missing or oddly typed falls back to
 // "nothing said". Only level and attributes are needed, since every number depends on them.
 const num = z.coerce.number().transform(Math.trunc).catch(0)
+const die = z.coerce.number().pipe(DieSizeSchema)
 const flag = z.boolean().catch(false)
 const str = z.union([z.string(), z.number().transform(String)]).catch('')
 const lines = z
@@ -99,10 +100,10 @@ const CreatureSchema = z.object({
   name: str,
   lvl: z.coerce.number().int().min(MIN_LEVEL).max(MAX_LEVEL),
   attributes: z.object({
-    dexterity: DieSizeSchema,
-    insight: DieSizeSchema,
-    might: DieSizeSchema,
-    will: DieSizeSchema,
+    dexterity: die,
+    insight: die,
+    might: die,
+    will: die,
   }),
   species: str,
   traits: str,

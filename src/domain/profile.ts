@@ -102,7 +102,7 @@ export function createProfile(): Profile {
 }
 
 /** How many soldiers a champion replaces; null for the other ranks. */
-export function championSize(rank: Rank): number | null {
+function championSize(rank: Rank): number | null {
   return rank.startsWith('champion') ? Number(rank.slice('champion'.length)) : null
 }
 

@@ -121,6 +121,7 @@ describe('odd creatures', () => {
   it('takes numbers and texts written in another way', () => {
     const unit = read({
       ...bare,
+      attributes: { dexterity: '10', insight: '8', might: '8', will: '6' },
       extra: { hp: '20', mp: '10', precision: true },
       attacks: [
         {

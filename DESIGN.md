@@ -676,6 +676,12 @@ Testo in Cinzel 900 con contorno scuro di 6px, due corsie per combattente (numer
 
 Sopra tutto il campo, che resta com'è. **Vittoria:** finestra JRPG che si apre a molla, testo in Outcome Banner e un solo riflesso di luce che lo attraversa. **Sconfitta:** la scena perde colore e si scurisce in 1,6s, il testo scende lento senza finestra. **Fuga e personalizzato:** solo testo su una fascia scura sfumata.
 
+### Finestra di Studio (Display)
+
+Finestra JRPG da 1120px, alta al massimo 880px, a 150px dall'alto: sotto il banner d'azione e tra le due colonne, che restano visibili. Nome in Cinzel 48px sopra un filetto, poi le voci; testo a 28px, mai sotto i 26px, valori a 34px in grassetto. Le affinità sono nove caselle con simbolo, nome e sigla (VU, RS, IM, AS), "—" se normale: la sigla è bianca, mai verde o rossa. Non ha barre: scorre solo quando lo dice il Master, in modo graduale (subito con "riduci movimento"), e sfuma in basso finché c'è altro. Entra ed esce in dissolvenza in 220ms.
+
+Sul Master, finché è in onda, il **pannello di Studio** sta sotto la barra della pagina Battaglia con il ring rosa di 3px: livelli A, A+B, A+B+C, frecce e un chip per ogni voce; quello in cima ha tinta e ring indaco.
+
 ### Effetti in pixel art (Display)
 
 Effetti d'ambiente, transizioni ed effetti delle azioni sono pixel art disegnata a 320×180 e ingrandita sei volte, con i pixel netti: la grana è sempre la stessa. I disegni vettoriali e i video del GM stanno accanto, senza imitarla. Gli effetti d'ambiente non scuriscono l'immagine e stanno sotto i pannelli della battaglia; l'unico che scurisce è la vignetta. Sullo schermo giocatori girano a 30 fps, nelle anteprime del Master a 10.
