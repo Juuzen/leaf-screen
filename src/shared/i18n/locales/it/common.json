@@ -48,7 +48,9 @@
       "maxMp": "PM max",
       "submit": "Aggiungi",
       "placeholderAlly": "Es. Lyra",
-      "placeholderEnemy": "Es. Goblin"
+      "placeholderEnemy": "Es. Goblin",
+      "turns": "Turni",
+      "turnsHint": "Turni per round: 1 se vuoto."
     },
     "combatant": {
       "remove": "Rimuovi dalla battaglia…",
@@ -78,22 +80,16 @@
     },
     "battle": {
       "end": "Termina battaglia",
-      "endCancel": "Annulla",
-      "endHint": "Scegli l'esito: il banner compare ai giocatori e lo schermo resta com'è finché non termini la scena.",
-      "start": "Inizia battaglia",
+      "endHint": "Scegli l'esito: il banner compare ai giocatori, poi lo schermo torna da solo alla scena di prima.",
       "endTitle": "Fine della battaglia",
       "endKind": "Esito",
       "endText": "Testo del banner",
       "endTextDefault": "Vuoto: «{{text}}».",
       "endTextRequired": "Obbligatorio per un esito personalizzato.",
       "endShow": "Mostra il banner",
-      "abortScene": "Oppure termina la scena senza banner",
       "ended": "Battaglia terminata: {{kind}}",
       "resume": "Riprendi battaglia",
       "resumeHint": "Toglie il banner e si torna a combattere.",
-      "endScene": "Termina scena",
-      "endSceneConfirm": "Conferma: termina la scena",
-      "endSceneHint": "Tutti escono dal campo; PV e PM del party tornano sulle schede. I giocatori tornano alla scena che era in onda.",
       "suggest": {
         "victory": "Vittoria",
         "defeat": "Sconfitta"
@@ -104,7 +100,13 @@
       },
       "intro": "Intro in corso",
       "introHint": "I combattenti entrano quando finisce.",
-      "introLocked": "Suona l'intro: i giocatori vedono solo lo sfondo. Quando finisce entrano i combattenti e puoi agire."
+      "introLocked": "Suona l'intro: i giocatori vedono solo lo sfondo. Quando finisce entrano i combattenti e puoi agire.",
+      "endWithoutBanner": "Oppure termina senza banner",
+      "giveUp": "Interrompi incontro",
+      "closeNow": "Chiudi subito",
+      "closeHint": "Tutti escono dal campo; PV e PM del party tornano sulle schede. I giocatori tornano alla scena che era in onda.",
+      "toScene": "si torna alla scena tra {{seconds}} s",
+      "toBlack": "schermo nero tra {{seconds}} s"
     },
     "errors": {
       "dismiss": "Chiudi",
@@ -115,16 +117,17 @@
       "INVALID_BATTLE": "Battaglia non valida.",
       "INVALID_PRESENTATION": "Impostazione non valida.",
       "INVALID_ACTION": "Azione non valida: controlla bersagli e valori.",
+      "INVALID_ABILITY": "Non è stato possibile ricordare l'azione: controlla il nome.",
       "NOT_ENOUGH_MP": "PM insufficienti per questa azione.",
       "UNIT_ALREADY_DEPLOYED": "Questo personaggio è già in campo.",
       "BATTLE_NOT_ACTIVE": "Si può terminare solo una battaglia in corso.",
       "BATTLE_NOT_ENDED": "La battaglia non è terminata.",
       "INVALID_OUTCOME": "Scrivi il testo del banner (al massimo 40 caratteri).",
-      "INTRO_PLAYING": "Aspetta la fine dell'intro."
+      "INTRO_PLAYING": "Aspetta la fine dell'intro.",
+      "BATTLE_IN_PROGRESS": "Termina prima la battaglia in corso."
     },
     "connected": "Schermo giocatori collegato",
     "notConnected": "Schermo giocatori non collegato",
-    "enemiesHidden": "Nascosti ai giocatori",
     "action": {
       "name": "Nome azione",
       "namePlaceholder": "Es. Palla di fuoco",
@@ -157,7 +160,6 @@
       "back": "Abilità",
       "backHint": "Torna alle abilità (Esc)",
       "actingHint": "{{name}} agisce",
-      "preparing": "Battaglia non iniziata: i valori cambiano, ma i giocatori non vedono la sequenza.",
       "emptyTarget": "Ogni bersaglio ha bisogno di un valore o di uno status.",
       "badNumber": "Usa numeri interi, 0 o più."
     },
@@ -207,7 +209,6 @@
         "fullscreen": "Schermo intero, nella finestra del Display",
         "texts": "Mostra o nasconde i testi della scena in onda",
         "text": "Mostra o nasconde un testo della scena in onda",
-        "encounter": "Richiama un incontro",
         "quickAdd": "Aggiungi al volo musica, suoni o effetti",
         "heading": "Mostra o nascondi titolo e sottotitolo"
       }
@@ -215,7 +216,10 @@
     "ability": {
       "title": "Abilità",
       "none": "Nessuna abilità salvata sulla scheda.",
-      "freeHint": "Nome, effetto e bersagli a tua scelta.",
+      "freeHint": "Nome, effetto e bersagli a tua scelta. Se le dai un nome, resta qui fino a fine battaglia.",
+      "battle": "Solo in questa battaglia",
+      "forget": "Dimentica {{name}}",
+      "forgetHint": "Toglila dall'elenco: la scheda non cambia.",
       "mpHint": "~{{n}} PM",
       "amountHint": "~{{n}}"
     },
@@ -241,7 +245,14 @@
       "deselectHint": "Torna all'azione del GM (Esc)",
       "notes": "Note del GM",
       "flip": "Specchia sprite",
-      "flipHint": "Vale per questa battaglia; il verso salvato nella scena non cambia."
+      "flipHint": "Vale per questa battaglia; il verso salvato nella scena non cambia.",
+      "sheet": "Scheda",
+      "sheetLevel": "Livello {{level}}",
+      "immuneTo": "Immune a",
+      "phases_one": "{{count}} fase",
+      "phases_other": "{{count}} fasi",
+      "attacks": "Attacchi e incantesimi",
+      "otherActions": "Altre azioni"
     },
     "settings": {
       "title": "Impostazioni schermo"
@@ -295,6 +306,68 @@
       "sameAmount": "Stessa quantità per tutti",
       "hint": "Lo stesso bersaglio può prendere più colpi. Status e KO arrivano dopo l'ultimo.",
       "pick": "Scegli il bersaglio di ogni colpo."
+    },
+    "study": {
+      "open": "Finestra di Studio",
+      "hint": "Mostra ai giocatori la scheda di questo nemico",
+      "closeHint": "In onda: premi per chiudere",
+      "blocked": {
+        "notFighting": "Si apre a battaglia iniziata.",
+        "offScreen": "I giocatori vedono la scena, non la battaglia."
+      },
+      "onAir": "In onda: Studio di {{name}}",
+      "level": "Che cosa sanno i giocatori",
+      "levels": {
+        "1": "A · Chi è",
+        "2": "A+B · Difese",
+        "3": "A+B+C · Attacchi e incantesimi"
+      },
+      "noLevel": "La scheda non ha niente da mostrare a questo livello.",
+      "gone": "Il nemico non è più in campo.",
+      "previous": "Voce precedente",
+      "next": "Voce successiva",
+      "entries": "Voci: quella premuta va in cima",
+      "entry": {
+        "identity": "Chi è",
+        "traits": "Tratti e difese",
+        "affinities": "Affinità"
+      },
+      "close": "Chiudi lo studio"
+    },
+    "turns": {
+      "title": "Iniziativa",
+      "who": "Chi ha l'iniziativa?",
+      "round": "Round {{n}}",
+      "free": "Libera ultimo turno",
+      "freeHint": "Svuota l'ultimo posto occupato. PV, PM e status non cambiano.",
+      "more": "Altre azioni sull'iniziativa",
+      "restart": {
+        "ally": "Ricomincia: prima il party",
+        "enemy": "Ricomincia: prima i nemici"
+      },
+      "remove": "Togli l'iniziativa",
+      "advance": "Fa avanzare l'iniziativa",
+      "stays": "L'azione si può fare, ma l'iniziativa resta ferma.",
+      "blocked": {
+        "finished": "{{name}} ha già agito in questo round.",
+        "down": "{{name}} è KO."
+      },
+      "skip": "Salta turno",
+      "skipHint": "Occupa il posto senza fare nulla."
+    },
+    "common": {
+      "title": "Azioni comuni",
+      "guard": "Guardia",
+      "objective": "Obiettivo",
+      "study": "Studio",
+      "equipment": "Equipaggiamento",
+      "hinder": "Intralcio",
+      "hinderHint": "Scegli bersaglio e status."
+    },
+    "noBattle": {
+      "title": "Nessuna battaglia in corso",
+      "hint": "Manda in onda un incontro da qui o dalla Regia.",
+      "goToEncounters": "Vai agli incontri"
     }
   },
   "display": {
@@ -307,7 +380,20 @@
     "revive": "Rianimato",
     "hp": "PV",
     "mp": "PM",
-    "masterOffline": "Plancia del Master non collegata"
+    "masterOffline": "Plancia del Master non collegata",
+    "turns": {
+      "title": "Ordine dei turni",
+      "letter": {
+        "ally": "P",
+        "enemy": "N"
+      },
+      "now": {
+        "ally": "Tocca al party",
+        "enemy": "Tocca ai nemici"
+      },
+      "taken": "{{name}} ha agito",
+      "takenByNobody": "Turno svolto"
+    }
   },
   "language": {
     "label": "Lingua",
@@ -367,10 +453,12 @@
       "hp": "PV attuali",
       "mp": "PM attuali",
       "notes": "Note del GM",
-      "notesHint": "Visibili solo a te: debolezze, tattiche, promemoria di regole."
+      "notesHint": "Visibili solo a te: debolezze, tattiche, promemoria di regole.",
+      "turns": "Turni per round"
     },
     "sections": {
       "stats": "Statistiche",
+      "profile": "Profilo",
       "look": "Aspetto",
       "abilities": "Abilità",
       "notes": "Note"
@@ -395,7 +483,14 @@
       "element": "Elemento",
       "multiple": "Colpisce più volte",
       "multipleHint": "Un bersaglio per ogni colpo, anche lo stesso.",
-      "iterations": "Colpi"
+      "iterations": "Colpi",
+      "check": "Prova",
+      "noCheck": "Nessuna",
+      "secondAttribute": "Seconda caratteristica",
+      "target": "Bersaglio",
+      "duration": "Durata",
+      "text": "Testo",
+      "textHint": "Tra due asterischi il **grassetto**."
     },
     "save": {
       "saving": "Salvataggio…",
@@ -407,7 +502,10 @@
       "maxHp": "PV max deve essere almeno 1.",
       "number": "Numero intero, 0 o più.",
       "hpOverMax": "Non può superare il massimo.",
-      "abilityName": "Ogni abilità ha bisogno di un nome."
+      "abilityName": "Ogni abilità ha bisogno di un nome.",
+      "level": "Livello da 1 a 99.",
+      "ruleName": "Ogni voce ha bisogno di un nome.",
+      "turns": "Da 1 a {{max}} turni."
     },
     "delete": {
       "action": "Elimina scheda",
@@ -422,7 +520,59 @@
     },
     "onField": "In campo: PV e PM attuali si cambiano dalla plancia.",
     "deleteOnField": "In campo: toglila dalla battaglia prima di eliminarla.",
-    "syncHint": "Le modifiche valgono subito anche per chi è in campo."
+    "syncHint": "Le modifiche valgono subito anche per chi è in campo.",
+    "profile": {
+      "toggle": "Profilo del PNG",
+      "toggleHint": "Livello, rango e caratteristiche: PV, PM e difese si calcolano da soli.",
+      "level": "Livello",
+      "rank": "Rango",
+      "species": "Specie",
+      "traits": "Tratti",
+      "traitsPlaceholder": "Es. feroce, paziente, alato",
+      "attributes": "Caratteristiche",
+      "hpBonus": "Bonus PV",
+      "mpBonus": "Bonus PM",
+      "bonusHint": "I bonus si sommano prima di moltiplicare per il rango.",
+      "base": "Base",
+      "die": "Dado di {{attribute}}",
+      "fixed": "Fissa",
+      "bonus": "Bonus",
+      "value": "Valore",
+      "affinities": "Affinità",
+      "neutral": "Normale",
+      "statusImmunities": "Immune agli status",
+      "gmOnly": "Solo per te",
+      "villain": "Cattivo",
+      "noVillain": "Nessuno",
+      "phases": "Fasi",
+      "multipart": "Parti",
+      "multipartPlaceholder": "Es. testa e coda, ognuna con la sua scheda",
+      "initiativeHint": "Metà di Destrezza e Intuizione, più il rango e il bonus.",
+      "rulesHint": "Da qui in giù niente arriva ai giocatori, nemmeno nello Studio.",
+      "ruleName": "Nome della voce",
+      "ruleText": "Testo della voce",
+      "newRule": "Nuova voce",
+      "ruleSection": "Sezione",
+      "addRule": {
+        "special": "Aggiungi regola",
+        "gear": "Aggiungi equipaggiamento",
+        "notes": "Aggiungi nota"
+      },
+      "removeRule": "Rimuovi voce: {{name}}"
+    },
+    "import": {
+      "action": "Importa da JSON",
+      "title": "Importazione",
+      "created_one": "Creata {{count}} scheda: {{names}}.",
+      "created_other": "Create {{count}} schede: {{names}}.",
+      "close": "Chiudi",
+      "refused": {
+        "notCreature": "{{file}}: non è la scheda di un nemico.",
+        "unsupportedRank": "{{file}}: compagni e veicoli non sono nemici, e hanno regole proprie.",
+        "invalid": "{{file}}: livello o caratteristiche mancano o non sono validi.",
+        "unknown": "{{file}}: non si riesce a leggerlo o a salvarlo."
+      }
+    }
   },
   "areas": {
     "defaultName": "Battaglie"
@@ -533,12 +683,8 @@
       }
     },
     "summary": "{{party}} PG · {{enemies}} nemici",
-    "load": "Carica in Battaglia",
-    "loadHint": "Sostituisce chi è in campo; la battaglia resta in preparazione finché non premi Inizia.",
-    "confirmReplace": "Conferma: sostituisci il campo",
-    "loaded": "Scena caricata: {{name}}",
-    "missingUnits_one": "{{count}} scheda di questa scena non esiste più ed è stata saltata.",
-    "missingUnits_other": "{{count}} schede di questa scena non esistono più e sono state saltate.",
+    "missingUnits_one": "{{count}} scheda di questo incontro non esiste più ed è stata saltata.",
+    "missingUnits_other": "{{count}} schede di questo incontro non esistono più e sono state saltate.",
     "errors": {
       "name": "Serve un nome."
     },
@@ -550,14 +696,9 @@
   "deploy": {
     "title": "Schiera",
     "tabs": {
-      "scene": "Scena",
       "party": "Party",
       "enemies": "Nemici",
       "quick": "Al volo"
-    },
-    "scene": {
-      "none": "Nessuna scena preparata.",
-      "load": "Carica"
     },
     "party": {
       "none": "Nessuna scheda nel Party.",
@@ -574,15 +715,11 @@
       "side": "Lato"
     },
     "goTo": {
-      "scenes": "Vai alla Regia",
       "party": "Vai a Party",
       "enemies": "Vai a Nemici"
     },
-    "sceneLoaded": "Scena caricata: {{name}}. Premi Inizia battaglia in Regia quando sei pronto.",
     "dismiss": "Chiudi avviso",
-    "hint": "Aggiungi combattenti al campo",
-    "closeSetup": "Fatto",
-    "emptyHint": "Il campo è vuoto: carica una scena o schiera party e nemici."
+    "hint": "Aggiungi combattenti al campo"
   },
   "assets": {
     "upload": "Carica",
@@ -692,10 +829,7 @@
       "cut": "Cambio netto",
       "transition": "Dissolvenza di {{seconds}} s",
       "goLive": "Manda in onda",
-      "alreadyOnAir": "In onda ora",
-      "prepare": "Prepara la battaglia",
-      "prepareHint": "Mette in campo party e nemici; i giocatori vedono la scena in onda finché non inizi.",
-      "preparedHint": "Il campo è pronto: all'inizio lo schermo passa alla battaglia."
+      "alreadyOnAir": "In onda ora"
     },
     "onAir": {
       "title": "In onda",
@@ -739,6 +873,12 @@
       "emptyMusic": "Nessuna musica in libreria: carica la prima.",
       "emptyAmbient": "Nessun suono ambientale in libreria: carica il primo.",
       "full": "Ci sono già {{max}} suoni insieme, il massimo: spegnine uno per aggiungerne altri."
+    },
+    "interrupt": {
+      "title": "Interrompere la battaglia?",
+      "text": "«{{battle}}» si chiude senza esito e va in onda «{{scene}}». PV e PM del party tornano sulle schede.",
+      "keep": "Continua la battaglia",
+      "confirm": "Interrompi e manda in onda"
     }
   },
   "sceneEditor": {
@@ -775,7 +915,10 @@
     "default": "Predefinita ({{value}})",
     "videoSound": "Suono del video",
     "videoSoundHint": "Il video suona insieme alla musica, con gli stessi volumi e le stesse dissolvenze.",
-    "noFade": "Nessuna"
+    "noFade": "Nessuna",
+    "ending": "Fine della battaglia",
+    "endingHint": "Passato questo tempo il banner dell'esito se ne va e lo schermo torna alla scena di prima, o al nero.",
+    "outcomeSeconds": "Durata del banner dell'esito"
   },
   "appearance": {
     "title": "Aspetto",
@@ -968,18 +1111,13 @@
     }
   },
   "encounters": {
-    "intro": "Le battaglie pronte. Un incontro può appartenere a un'area, e allora lo trovi anche nella Regia tra le sue scene, oppure stare da solo: lo richiami dalla Regia con il tasto I.",
+    "intro": "Le battaglie pronte. Un incontro può appartenere a un'area, e allora lo trovi anche nella Regia tra le sue scene, oppure stare da solo: lo mandi in onda da qui.",
     "empty": "Nessun incontro. Creane uno: scegli chi combatte, lo sfondo e la musica.",
-    "none": "Nessun incontro pronto.",
-    "goCreate": "Creane uno",
-    "search": "Cerca un incontro",
-    "noMatch": "Nessun incontro con questo nome.",
-    "recall": "Richiama incontro",
-    "recallHint": "Richiama un incontro (tasto I)",
     "back": "Torna agli incontri",
     "delete": "Elimina incontro",
     "duplicate": "Duplica incontro",
-    "edit": "Modifica incontro"
+    "edit": "Modifica incontro",
+    "busy": "C'è già una battaglia in corso: terminala prima di mandare in onda un altro incontro."
   },
   "heading": {
     "title": "Titolo e sottotitolo",
@@ -1524,5 +1662,78 @@
     "energy-bolts": "Dardi di energia",
     "heal": "Cura",
     "healing-bloom": "Fioritura curativa"
+  },
+  "profile": {
+    "attributes": {
+      "dexterity": "Destrezza",
+      "insight": "Intuizione",
+      "might": "Vigore",
+      "willpower": "Volontà"
+    },
+    "attributesShort": {
+      "dexterity": "DES",
+      "insight": "INT",
+      "might": "VIG",
+      "willpower": "VOL"
+    },
+    "ranks": {
+      "soldier": "Soldato",
+      "elite": "Elite",
+      "champion1": "Campione (1)",
+      "champion2": "Campione (2)",
+      "champion3": "Campione (3)",
+      "champion4": "Campione (4)",
+      "champion5": "Campione (5)",
+      "champion6": "Campione (6)"
+    },
+    "species": {
+      "beast": "Bestia",
+      "construct": "Costrutto",
+      "demon": "Demone",
+      "elemental": "Elementale",
+      "humanoid": "Umanoide",
+      "monster": "Mostro",
+      "plant": "Pianta",
+      "undead": "Non Morto"
+    },
+    "affinities": {
+      "vulnerable": "Vulnerabile",
+      "resistant": "Resistente",
+      "immune": "Immune",
+      "absorbs": "Assorbe"
+    },
+    "affinitiesShort": {
+      "vulnerable": "VU",
+      "resistant": "RS",
+      "immune": "IM",
+      "absorbs": "AS"
+    },
+    "defense": "Difesa",
+    "magicDefense": "Difesa magica",
+    "defenseShort": "DIF",
+    "magicDefenseShort": "D.MAG",
+    "initiative": "Iniziativa",
+    "villains": {
+      "minor": "Cattivo minore",
+      "major": "Cattivo maggiore",
+      "supreme": "Cattivo supremo"
+    },
+    "ruleSections": {
+      "special": "Regole speciali",
+      "gear": "Equipaggiamento",
+      "notes": "Note"
+    }
+  },
+  "study": {
+    "title": "Studio: {{name}}",
+    "rank": "Rango",
+    "species": "Specie",
+    "maxHp": "PV massimi",
+    "maxMp": "PM massimi",
+    "traits": "Tratti",
+    "affinities": "Affinità",
+    "highRoll": "TM",
+    "cost": "{{count}} PM",
+    "part": "{{name}} ({{part}}/{{parts}})"
   }
 }

@@ -9,10 +9,10 @@ import { createEncounter } from '@/domain'
 import { Button } from '@/shared/ui/Button'
 
 import { AssetThumb } from '../assets/AssetThumb'
-import { LoadSceneButton } from '../scenes/LoadSceneButton'
-import { scenePath, sectionPath } from '../shell/sections'
+import { BattleInProgressNote, SendEncounterButton } from '../scenes/SendEncounterButton'
+import { scenePath } from '../shell/sections'
 
-/** Every encounter, whatever its area: where the GM prepares them. */
+/** Every encounter, whatever its area: where the GM prepares them, and can send them on air. */
 export function EncountersPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -48,6 +48,7 @@ export function EncountersPage() {
           {t('stage.scenes.newBattle')}
         </Button>
       </header>
+      <BattleInProgressNote />
       {encounters.length === 0 ? (
         <p className="max-w-prose rounded-lg border border-dashed border-edge px-5 py-8 text-sm text-soft">
           {t('encounters.empty')}
@@ -79,16 +80,7 @@ export function EncountersPage() {
                   {(e.areaId && areaName.get(e.areaId)) ?? t('stage.areas.none')}
                 </span>
               </div>
-              <LoadSceneButton
-                scene={e}
-                variant="secondary"
-                label={t('stage.preview.prepare')}
-                onLoaded={(missing) =>
-                  void navigate(sectionPath('battle'), {
-                    state: { loadedScene: e.name, missing },
-                  })
-                }
-              />
+              <SendEncounterButton scene={e} variant="secondary" />
             </li>
           ))}
         </ul>

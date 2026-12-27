@@ -50,6 +50,8 @@ type ActionDraftState = {
   hits: HitDraft[]
   /** One amount, the first, for every blow. */
   sameAmount: boolean
+  /** Whether the next action takes the actor's turn: on again for each selection and action. */
+  advanceTurn: boolean
 
   /** Selects a combatant (again on the same one = back to the GM). */
   select: (id: CombatantId | '') => void
@@ -69,6 +71,7 @@ type ActionDraftState = {
   setSameAmount: (sameAmount: boolean) => void
   setHitKind: (kind: ActionKind) => void
   toggleHitStatus: (status: StatusId) => void
+  setAdvanceTurn: (advanceTurn: boolean) => void
   /** After acting: the same actor's ability list, or a fresh GM action. */
   done: () => void
 }
@@ -96,12 +99,18 @@ const toggle = <T>(list: readonly T[], item: T): T[] =>
 export const useActionDraft = create<ActionDraftState>()((set) => ({
   selectedId: '',
   view: 'compose',
+  advanceTurn: true,
   ...EMPTY_COMPOSER,
 
   select: (id) =>
     set((s) => {
       const next = s.selectedId === id ? '' : id
-      return { ...EMPTY_COMPOSER, selectedId: next, view: next ? 'abilities' : 'compose' }
+      return {
+        ...EMPTY_COMPOSER,
+        advanceTurn: true,
+        selectedId: next,
+        view: next ? 'abilities' : 'compose',
+      }
     }),
 
   openAbility: (ability) =>
@@ -179,5 +188,12 @@ export const useActionDraft = create<ActionDraftState>()((set) => ({
   toggleHitStatus: (status) =>
     set((s) => ({ defaults: { ...s.defaults, add: toggle(s.defaults.add, status) } })),
 
-  done: () => set((s) => ({ ...EMPTY_COMPOSER, view: s.selectedId ? 'abilities' : 'compose' })),
+  setAdvanceTurn: (advanceTurn) => set({ advanceTurn }),
+
+  done: () =>
+    set((s) => ({
+      ...EMPTY_COMPOSER,
+      advanceTurn: true,
+      view: s.selectedId ? 'abilities' : 'compose',
+    })),
 }))

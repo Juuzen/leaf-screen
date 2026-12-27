@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createEmptyBattle, type BattleState } from './battle'
 import { createCombatant } from './combatant'
 import { applyCommand, type BattleCommand } from './commands'
+import { startEncounterCommand } from './encounter.test-utils'
 import { projectEventsForPlayers, projectForPlayers } from './projection'
 
 function battle(phase: BattleState['phase']): BattleState {
@@ -23,11 +24,13 @@ function step(state: BattleState, command: BattleCommand) {
 }
 
 describe('projectForPlayers', () => {
-  it('sends no combatant at all during preparation (players see the waiting screen)', () => {
-    const projected = projectForPlayers(battle('preparation'))
-    expect(projected.combatants).toEqual([])
-    expect(projected.phase).toBe('preparation')
-    expect(projected.presentation).toEqual(battle('preparation').presentation)
+  it('sends no combatant at all until the fighters come in', () => {
+    for (const phase of ['idle', 'intro'] as const) {
+      const projected = projectForPlayers(battle(phase))
+      expect(projected.combatants).toEqual([])
+      expect(projected.phase).toBe(phase)
+      expect(projected.presentation).toEqual(battle(phase).presentation)
+    }
   })
 
   it('shows everything once the battle is active', () => {
@@ -37,20 +40,20 @@ describe('projectForPlayers', () => {
 })
 
 describe('projectEventsForPlayers', () => {
-  it('drops every combatant event during preparation, party included', () => {
-    expect(step(battle('preparation'), { type: 'DAMAGE', id: 'orc', amount: 5 })).toEqual([])
-    expect(step(battle('preparation'), { type: 'DAMAGE', id: 'hero', amount: 5 })).toEqual([])
+  it('drops every combatant event with no battle on, party included', () => {
+    expect(step(battle('idle'), { type: 'DAMAGE', id: 'orc', amount: 5 })).toEqual([])
+    expect(step(battle('idle'), { type: 'DAMAGE', id: 'hero', amount: 5 })).toEqual([])
     expect(
-      step(battle('preparation'), {
+      step(battle('idle'), {
         type: 'ADD_COMBATANT',
         combatant: { id: 'gob', name: 'Goblin', side: 'enemy', maxHp: 10 },
       }),
     ).toEqual([])
   })
 
-  it('keeps battle-level events during preparation', () => {
+  it('keeps battle-level events with no battle on', () => {
     expect(
-      step(battle('preparation'), { type: 'SET_BACKGROUND', assetId: 'forest' }).map((e) => e.type),
+      step(battle('idle'), { type: 'SET_BACKGROUND', assetId: 'forest' }).map((e) => e.type),
     ).toEqual(['BACKGROUND_CHANGED'])
   })
 
@@ -60,11 +63,9 @@ describe('projectEventsForPlayers', () => {
   })
 
   it('announces the start and the end of the battle', () => {
-    expect(step(battle('preparation'), { type: 'START_BATTLE' })).toEqual([
-      { type: 'BATTLE_STARTED' },
-    ])
+    expect(step(battle('idle'), startEncounterCommand())).toEqual([{ type: 'BATTLE_STARTED' }])
     const victory = { kind: 'victory', text: '' } as const
-    expect(step(battle('active'), { type: 'END_BATTLE', outcome: victory })).toEqual([
+    expect(step(battle('active'), { type: 'END_BATTLE', outcome: victory, now: 0 })).toEqual([
       { type: 'BATTLE_ENDED', outcome: victory },
     ])
     expect(step(battle('active'), { type: 'END_ENCOUNTER' })).toEqual([
@@ -77,6 +78,7 @@ describe('projectEventsForPlayers', () => {
       ...battle('active'),
       phase: 'ended' as const,
       outcome: { kind: 'flee' as const, text: '' },
+      closesAt: 10_000,
     }
     expect(projectForPlayers(ended).combatants).toHaveLength(2)
     expect(step(ended, { type: 'DAMAGE', id: 'orc', amount: 5 })).toHaveLength(1)

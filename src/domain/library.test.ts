@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { SILENT_PLAN } from './audio'
 import { applyCommand, type BattleCommand } from './commands'
 import { createEmptyBattle, type BattleState } from './battle'
 import { createCombatant } from './combatant'
+import { startEncounterCommand } from './encounter.test-utils'
 import { partyLeavingField, sceneCombatants } from './scene'
 import { combatantFromUnit, createUnit, numberedNames, UnitSchema, type Unit } from './unit'
 
@@ -107,7 +107,7 @@ describe('battle scenes', () => {
   })
 })
 
-describe('DEPLOY and LOAD_ENCOUNTER', () => {
+describe('DEPLOY and START_ENCOUNTER', () => {
   it('deploys several combatants as one step', () => {
     const { state, events } = run(createEmptyBattle(), {
       type: 'DEPLOY',
@@ -136,10 +136,12 @@ describe('DEPLOY and LOAD_ENCOUNTER', () => {
     expect(twiceInOne).toMatchObject({ ok: false, error: { code: 'UNIT_ALREADY_DEPLOYED' } })
   })
 
-  it('loads a scene in place of the field, back in preparation with enemies hidden', () => {
-    const active: BattleState = {
+  it('an encounter takes the place of an ended battle, with enemies hidden again', () => {
+    const over: BattleState = {
       ...createEmptyBattle('Vecchia'),
-      phase: 'active',
+      phase: 'ended',
+      outcome: { kind: 'flee', text: '' },
+      closesAt: 10_000,
       combatants: [createCombatant({ id: 'old', name: 'Orco', side: 'enemy', maxHp: 50 })],
       presentation: {
         ...createEmptyBattle().presentation,
@@ -151,21 +153,24 @@ describe('DEPLOY and LOAD_ENCOUNTER', () => {
       units,
       counter(),
     )
-    const { state, events } = run(active, {
-      type: 'LOAD_ENCOUNTER',
-      fadeSeconds: null,
-      name: ' Agguato al porto ',
-      backgroundAssetId: 'bg-porto',
-      audio: SILENT_PLAN,
-      combatants,
-    })
+    const { state, events } = run(
+      over,
+      startEncounterCommand({
+        name: ' Agguato al porto ',
+        backgroundAssetId: 'bg-porto',
+        combatants,
+      }),
+    )
     expect(state).toMatchObject({
       name: 'Agguato al porto',
-      phase: 'preparation',
+      encounterId: 'agguato',
+      phase: 'active',
+      outcome: null,
+      closesAt: null,
       backgroundAssetId: 'bg-porto',
     })
     expect(state.combatants.map((c) => c.name)).toEqual(['Lyra', 'Goblin 1', 'Goblin 2'])
     expect(state.presentation.revealAllEnemyStats).toBe(false)
-    expect(events).toEqual([{ type: 'BATTLE_LOADED', state }])
+    expect(events).toEqual([{ type: 'BATTLE_STARTED' }])
   })
 })

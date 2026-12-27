@@ -112,14 +112,7 @@ export function SceneEditorPage() {
       ) : scene.kind === 'narrative' ? (
         <NarrativeSceneEditor key={scene.id} scene={scene} autoFocusName={isNew} />
       ) : (
-        <EncounterEditor
-          key={scene.id}
-          scene={scene}
-          autoFocusName={isNew}
-          onLoaded={(missing) =>
-            void navigate(sectionPath('battle'), { state: { loadedScene: scene.name, missing } })
-          }
-        />
+        <EncounterEditor key={scene.id} scene={scene} autoFocusName={isNew} />
       )}
     </section>
   )

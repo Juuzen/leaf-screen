@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { areStatsRevealed, type Combatant, type Presentation } from '@/domain'
 
 import { useCondition } from '../choreography/choreoStore'
+import { ENEMY_GAP, enemyGrid, HUD_MARGIN, HUD_SLOT_WIDTH } from './hudLayout'
 import { ResourceGauge } from './ResourceGauge'
 import { StateTag } from './StateTag'
 import { StatusIcons } from './StatusIcons'
@@ -16,7 +17,7 @@ function EnemyInfo({ enemy: e, revealed }: { enemy: Combatant; revealed: boolean
     <article
       key={e.id}
       data-testid={`enemy-info-${e.id}`}
-      className={`flex w-[290px] flex-col gap-1 rounded-lg bg-scrim/45 px-3 py-1.5 ring-1 ${
+      className={`flex flex-col gap-1 rounded-lg bg-scrim/45 px-3 py-1.5 ring-1 ${
         ko ? 'ring-ko-glint/50' : 'ring-white/20'
       }`}
     >
@@ -58,25 +59,34 @@ function EnemyInfo({ enemy: e, revealed }: { enemy: Combatant; revealed: boolean
 }
 
 /**
- * Pop-up enemy info, as a centred band at the top of the screen (mirroring the party panel).
- * Every card has the same three fixed rows, so the band stays compact and tidy:
+ * Pop-up enemy info, as a vertically centred column on the left (mirroring the party column).
+ * Cards stack top to bottom; a large group grows extra columns towards the centre.
+ * Every card has the same three fixed rows, so the column stays compact and tidy:
  *   1. name (ellipsis)   2. status icons + Crisis/KO   3. HP / MP (only if revealed)
  */
 export function EnemyInfoWindow({ enemies, presentation, visible }: Props) {
   const { t } = useTranslation()
+  const { columns, rows } = enemyGrid(enemies.length)
 
   return (
     <div
-      className={`absolute inset-x-0 top-5 flex justify-center transition-all duration-300 ease-out ${
-        visible ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-8 opacity-0'
+      className={`absolute top-1/2 transition-[translate,opacity] duration-300 ease-out motion-reduce:transition-none ${
+        visible
+          ? '-translate-y-1/2 opacity-100'
+          : 'pointer-events-none -translate-x-8 -translate-y-1/2 opacity-0'
       }`}
-      style={{ zIndex: 1500 }}
+      style={{ left: HUD_MARGIN, zIndex: 1500 }}
     >
       <section
         aria-label={t('display.enemies')}
         aria-hidden={!visible}
         data-visible={visible}
-        className="jrpg-window flex h-auto! max-w-[1840px] flex-wrap justify-center gap-2.5 px-3! py-3!"
+        className="jrpg-window grid h-auto! grid-flow-col px-3! py-3!"
+        style={{
+          gap: ENEMY_GAP,
+          gridTemplateRows: `repeat(${rows}, auto)`,
+          gridTemplateColumns: `repeat(${columns}, ${HUD_SLOT_WIDTH}px)`,
+        }}
       >
         {enemies.map((e) => (
           <EnemyInfo key={e.id} enemy={e} revealed={areStatsRevealed(presentation, e)} />

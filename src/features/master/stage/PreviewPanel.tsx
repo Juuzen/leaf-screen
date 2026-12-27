@@ -1,11 +1,10 @@
-import { Music, Radio, Swords } from 'lucide-react'
-import { useEffect, useMemo, useRef } from 'react'
+import { Music, Radio } from 'lucide-react'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useAssetMeta } from '@/app/library/assetHooks'
 import { useShowDefaults, useUnits } from '@/app/library/hooks'
-import { goLive } from '@/app/show/liveScene'
-import { useBattleActions, useBattleStore, useShowStore } from '@/app/store'
+import { useShowStore } from '@/app/store'
 import {
   DEFAULT_SHOW_DEFAULTS,
   resolveLiveScene,
@@ -27,13 +26,23 @@ import {
 import { Button } from '@/shared/ui/Button'
 
 import { previewBattle } from '../scenes/layout/previewBattle'
-import { LoadSceneButton } from '../scenes/LoadSceneButton'
-import { useRegia } from './regiaStore'
+import { BattleInProgressNote, SendEncounterButton } from '../scenes/SendEncounterButton'
+import { sendScene } from './sendScene'
 
 const PREVIEW_TIMING = { seconds: 0.3, delay: 0 }
 
 const KBD =
   'rounded bg-command-deep/60 px-1.5 py-0.5 font-sans text-xs font-semibold text-command-deep-ink shadow-[inset_0_-1px_0_rgba(255,255,255,0.15)]'
+
+/** The key that does the same as the primary command. */
+function EnterKey() {
+  const { t } = useTranslation()
+  return (
+    <kbd className={`ml-1 ${KBD}`} aria-hidden="true">
+      {t('stage.keys.enter')}
+    </kbd>
+  )
+}
 
 /** The selected narrative scene as the players would see it, timings resolved. */
 function NarrativePreview({ scene }: { scene: NarrativeSceneData }) {
@@ -74,21 +83,17 @@ function NarrativePreview({ scene }: { scene: NarrativeSceneData }) {
         variant="primary"
         className="h-12 w-full text-base"
         disabled={onAir}
-        onClick={() => void goLive(scene.id)}
+        onClick={() => sendScene(scene)}
       >
         <Radio className="h-5 w-5" aria-hidden="true" />
         {onAir ? t('stage.preview.alreadyOnAir') : t('stage.preview.goLive')}
-        {!onAir && (
-          <kbd className={`ml-1 ${KBD}`} aria-hidden="true">
-            {t('stage.keys.enter')}
-          </kbd>
-        )}
+        {!onAir && <EnterKey />}
       </Button>
     </>
   )
 }
 
-/** An encounter: its field as it will look once it starts, and the way to prepare it. */
+/** An encounter: its field as it will look once the fighters are in. */
 function BattlePreview({ scene }: { scene: Encounter }) {
   const { t } = useTranslation()
   const party = useUnits('party')
@@ -98,25 +103,7 @@ function BattlePreview({ scene }: { scene: Encounter }) {
     [party, bestiary],
   )
   const battle = useMemo(() => previewBattle(scene, units), [scene, units])
-  const { dispatch } = useBattleActions()
-  // The field holds this scene, waiting for the start: the next step is starting it.
-  const prepared = useBattleStore(
-    (s) =>
-      s.battle.phase === 'preparation' &&
-      s.battle.name === scene.name &&
-      s.battle.combatants.some((c) => c.side === 'enemy'),
-  )
   const enemies = scene.enemies.reduce((sum, e) => sum + e.count, 0)
-
-  // Enter or double click on the card presses this preview's primary command, once.
-  const primary = useRef<HTMLDivElement>(null)
-  const pressed = useRegia((s) => s.pressed === scene.id)
-  const clearPress = useRegia((s) => s.clearPress)
-  useEffect(() => {
-    if (!pressed) return
-    clearPress()
-    primary.current?.querySelector('button')?.click()
-  }, [pressed, clearPress])
 
   return (
     <>
@@ -131,25 +118,10 @@ function BattlePreview({ scene }: { scene: Encounter }) {
       <SceneFacts scene={scene}>
         {t('scenes.summary', { party: scene.partyUnitIds.length, enemies })}
       </SceneFacts>
-      <div ref={primary} className="contents">
-        {prepared ? (
-          <Button
-            variant="primary"
-            className="h-12 w-full text-base"
-            onClick={() => dispatch({ type: 'START_BATTLE' })}
-          >
-            <Swords className="h-5 w-5" aria-hidden="true" />
-            {t('master.battle.start')}
-          </Button>
-        ) : (
-          <div className="flex flex-col gap-1.5 [&_button]:h-12 [&_button]:w-full [&_button]:text-base [&>*]:w-full">
-            <LoadSceneButton scene={scene} label={t('stage.preview.prepare')} />
-          </div>
-        )}
-      </div>
-      <p className="text-xs text-muted">
-        {prepared ? t('stage.preview.preparedHint') : t('stage.preview.prepareHint')}
-      </p>
+      <SendEncounterButton scene={scene} className="h-12 w-full text-base" iconClassName="h-5 w-5">
+        <EnterKey />
+      </SendEncounterButton>
+      <BattleInProgressNote besides={scene.id} />
     </>
   )
 }
@@ -184,8 +156,8 @@ function SceneFacts({ scene, children }: { scene: Scene; children: string }) {
 }
 
 /**
- * The selected scene before it goes on air. "Manda in onda" is the page's one primary command;
- * for a battle it prepares the field, then starts it.
+ * The selected scene or encounter before it goes on air. "Manda in onda" is the page's one
+ * primary command.
  */
 export function PreviewPanel({ scene }: { scene: Scene | null }) {
   const { t } = useTranslation()

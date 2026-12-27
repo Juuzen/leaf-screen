@@ -17,6 +17,10 @@ export type OutcomeMusicKind = (typeof OUTCOME_MUSIC_KINDS)[number]
 
 export const MAX_OUTCOME_TEXT = 40
 
+/** How long the banner stays before the players go back to the scene. */
+export const DEFAULT_OUTCOME_SECONDS = 10
+export const OutcomeSecondsSchema = z.number().min(1).max(300)
+
 export const OutcomeSchema = z
   .object({
     kind: OutcomeKindSchema,

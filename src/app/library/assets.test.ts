@@ -88,6 +88,10 @@ describe('library files', () => {
           type: null,
           element: 'fire',
           iterations: null,
+          text: '',
+          check: null,
+          target: '',
+          duration: '',
           kind: 'damage',
           statuses: [],
           mpCostHint: null,
@@ -99,6 +103,7 @@ describe('library files', () => {
       id: 'porto',
       kind: 'battle',
       fadeSeconds: null,
+      outcomeSeconds: null,
       areaId: 'area',
       order: 0,
       name: 'Porto',
@@ -173,6 +178,10 @@ describe('library files', () => {
       type: null,
       element: null,
       iterations: null,
+      text: '',
+      check: null,
+      target: '',
+      duration: '',
     })
   })
 })

@@ -168,10 +168,13 @@ describe('applyShowCommand', () => {
     state = applyShowCommand(state, { type: 'ENTER_BATTLE' })
     expect(state).toMatchObject({ mode: 'battle', cue: 2 })
     expect(state.live?.sceneId).toBe('molo')
-    expect(applyShowCommand(state, { type: 'ENTER_BATTLE' })).toBe(state)
+
+    // Another encounter right after an ended one: a new entrance, over the same scene.
+    state = applyShowCommand(state, { type: 'ENTER_BATTLE' })
+    expect(state).toMatchObject({ mode: 'battle', cue: 3, live: { sceneId: 'molo' } })
 
     state = applyShowCommand(state, { type: 'EXIT_BATTLE' })
-    expect(state).toMatchObject({ mode: 'scene', cue: 3 })
+    expect(state).toMatchObject({ mode: 'scene', cue: 4 })
     // Coming back is entering the scene again.
     expect(state.textVisibility).toEqual({ title: true, date: false })
     expect(applyShowCommand(state, { type: 'EXIT_BATTLE' })).toBe(state)

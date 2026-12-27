@@ -10,8 +10,10 @@ export type DomainErrorCode =
   | 'UNIT_ALREADY_DEPLOYED'
   | 'BATTLE_NOT_ACTIVE'
   | 'BATTLE_NOT_ENDED'
+  | 'BATTLE_IN_PROGRESS'
   | 'INVALID_OUTCOME'
   | 'INTRO_PLAYING'
+  | 'INVALID_ABILITY'
 
 export type DomainError = { code: DomainErrorCode; message: string }
 

@@ -25,6 +25,7 @@ import {
 } from './audio'
 import { createDefaultAudio, createEmptyBattle } from './battle'
 import { applyCommand } from './commands'
+import { startEncounterCommand } from './encounter.test-utils'
 import { applyShowCommand, createEmptyShow, type LiveScene } from './show'
 
 const env = { random: () => 0.5, now: () => 1000 }
@@ -284,15 +285,7 @@ describe('the mixer', () => {
     const levels = { masterVolume: 100, ambientVolume: 0, musicVolume: 30, muted: true }
     expect(set.ok && set.state.presentation.audio).toEqual({ ...createDefaultAudio(), ...levels })
     const loaded =
-      set.ok &&
-      applyCommand(set.state, {
-        type: 'LOAD_ENCOUNTER',
-        name: 'Porto',
-        backgroundAssetId: null,
-        audio: withDefault(music('war')),
-        fadeSeconds: null,
-        combatants: [],
-      })
+      set.ok && applyCommand(set.state, startEncounterCommand({ audio: withDefault(music('war')) }))
     expect(loaded && loaded.ok && loaded.state).toMatchObject({
       audio: { defaultMusicId: 'war' },
       presentation: { audio: levels },

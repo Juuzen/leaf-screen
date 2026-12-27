@@ -15,8 +15,8 @@ type Props = {
   value: number | null
   onChange: (seconds: number | null) => void
   choices: readonly number[]
-  /** What 0 means here: a cut, no fade, one track after the other. */
-  zeroLabel: string
+  /** What 0 means here, where it is a choice: a cut, no fade, one track after the other. */
+  zeroLabel?: string
   /** Given, the first choice is "Default (N s)", for scenes that follow the settings. */
   defaultSeconds?: number
   className?: string
@@ -37,7 +37,8 @@ export function SecondsSelect({
   const id = useId()
   const options =
     value === null || choices.includes(value) ? choices : [...choices, value].sort((a, b) => a - b)
-  const name = (s: number) => (s === 0 ? zeroLabel : t('sceneEditor.seconds', { seconds: s }))
+  const name = (s: number) =>
+    s === 0 && zeroLabel ? zeroLabel : t('sceneEditor.seconds', { seconds: s })
 
   return (
     <div className={`flex min-w-0 flex-col gap-1 ${className}`}>

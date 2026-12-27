@@ -33,6 +33,7 @@ import { PictureFadeSchema } from './fades'
 import { HEADING_ID, LiveHeadingSchema, resolveHeading } from './heading'
 import { SceneMediaSchema, type NarrativeScene } from './scene'
 import { DEFAULT_SHOW_DEFAULTS, type ShowDefaults } from './showDefaults'
+import { LiveStudySchema, studyEntries, type LiveStudy } from './study'
 import { MAX_TEXT_LENGTH, TextOverlaySchema, TextStyleSchema } from './text'
 
 /**
@@ -82,6 +83,8 @@ export const ShowStateSchema = z.object({
   textVisibility: z.record(z.string(), z.boolean()),
   quickText: QuickTextSchema.nullable(),
   blackout: BlackoutSchema,
+  /** What the players are reading about an enemy, over the battle; null = no window. */
+  study: LiveStudySchema.nullable().default(null),
   /** What the battle came in with instead of a crossfade; null otherwise. */
   transition: TransitionSchema.nullable().default(null),
   /** The effects over the picture now, and how long the last change to them takes. */
@@ -101,6 +104,7 @@ export function createEmptyShow(): ShowState {
     textVisibility: {},
     quickText: null,
     blackout: { on: false, withAudio: false },
+    study: null,
     transition: null,
     effects: [],
     effectsFadeSeconds: MANUAL_EFFECT_FADE_SECONDS,
@@ -135,6 +139,10 @@ export type ShowCommand =
   | { type: 'SET_TEXT_VISIBLE'; textId: string; visible: boolean }
   | { type: 'SET_QUICK_TEXT'; quickText: QuickText | null }
   | { type: 'SET_BLACKOUT'; on: boolean; withAudio?: boolean }
+  /** Opens the study window (or changes what it shows), or closes it. Only over a battle. */
+  | { type: 'SET_STUDY'; study: LiveStudy | null }
+  /** Scrolls the study window: this entry goes to the top. */
+  | { type: 'SET_STUDY_ENTRY'; entryId: string }
   /** The battle takes the screen; the narrative scene waits behind it. */
   | {
       type: 'ENTER_BATTLE'
@@ -190,6 +198,7 @@ export function applyShowCommand(
         // An improvised line belongs to the moment: it does not follow into the next scene.
         quickText: state.quickText && { ...state.quickText, visible: false },
         audio: enterPlan(state.audio, command.scene.audio, `${state.cue + 1}`, env),
+        study: null,
         transition: null,
         effects: command.scene.effects,
         effectsFadeSeconds: command.scene.fadeSeconds,
@@ -247,8 +256,26 @@ export function applyShowCommand(
       return { ...state, blackout: { on: command.on, withAudio } }
     }
 
+    case 'SET_STUDY': {
+      const { study } = command
+      if (study === null) return state.study ? { ...state, study: null } : state
+      if (state.mode !== 'battle') return state
+      // Another level of the same enemy: the entry on top stays there, if it is still shown.
+      const top = state.study?.combatantId === study.combatantId ? state.study.entryId : null
+      const entryId = studyEntries(study).find((e) => e.id === top)?.id ?? study.entryId
+      return { ...state, study: { ...study, entryId } }
+    }
+
+    case 'SET_STUDY_ENTRY': {
+      const { study } = state
+      const { entryId } = command
+      if (!study || study.entryId === entryId) return state
+      if (!studyEntries(study).some((e) => e.id === entryId)) return state
+      return { ...state, study: { ...study, entryId } }
+    }
+
+    // From a battle too: an ended one gives way to the next.
     case 'ENTER_BATTLE': {
-      if (state.mode === 'battle') return state
       const fadeSeconds = command.fadeSeconds ?? DEFAULT_SHOW_DEFAULTS.fadeSeconds
       return {
         ...state,
@@ -272,6 +299,7 @@ export function applyShowCommand(
         cue: state.cue + 1,
         // Leaving with no scene behind: to black, with the fade the battle came in with.
         fadeSeconds: state.live?.fadeSeconds ?? state.fadeSeconds,
+        study: null,
         transition: null,
         effects: state.live?.effects ?? [],
         effectsFadeSeconds: state.live?.fadeSeconds ?? state.fadeSeconds,

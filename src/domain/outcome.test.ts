@@ -26,7 +26,7 @@ describe('suggestedOutcome', () => {
 
   it('needs someone on the side, and a battle in progress', () => {
     expect(suggestedOutcome(fighters(30, []))).toBeNull()
-    expect(suggestedOutcome({ ...fighters(30, [0]), phase: 'preparation' })).toBeNull()
+    expect(suggestedOutcome({ ...fighters(30, [0]), phase: 'idle' })).toBeNull()
   })
 })
 

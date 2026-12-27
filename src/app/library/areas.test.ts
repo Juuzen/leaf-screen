@@ -11,6 +11,7 @@ import {
   DEFAULT_FONT_ID,
   DEFAULT_SHOW_DEFAULTS,
   fontAssetRef,
+  type Encounter,
   type NarrativeScene,
   type Scene,
 } from '@/domain'
@@ -158,6 +159,15 @@ describe('scenes in areas', () => {
   })
 })
 
+describe('encounters saved before their banner had a time', () => {
+  it('follow the settings', async () => {
+    await lib.addScene(createEncounter('agguato', 'Agguato'), null)
+    const { outcomeSeconds: _none, ...old } = (await lib.db.scenes.get('agguato')) as Encounter
+    await lib.db.scenes.put(old as Encounter)
+    expect(await lib.getScene('agguato')).toMatchObject({ name: 'Agguato', outcomeSeconds: null })
+  })
+})
+
 describe('files used by areas and scenes', () => {
   const png = () => new Blob([new Uint8Array([1])], { type: 'image/png' })
   const ogg = () => new Blob([new Uint8Array([2])], { type: 'audio/ogg' })
@@ -227,6 +237,7 @@ describe('show defaults', () => {
   it('fill what a stored value lacks, and ignore a corrupt one', async () => {
     await lib.db.settings.put({ key: 'show', value: { musicFadeSeconds: 7 } })
     expect(await lib.getShowDefaults()).toEqual({ ...DEFAULT_SHOW_DEFAULTS, musicFadeSeconds: 7 })
+    expect((await lib.getShowDefaults()).outcomeSeconds).toBe(10)
     await lib.db.settings.put({ key: 'show', value: { musicFadeSeconds: 'slow' } })
     expect(await lib.getShowDefaults()).toEqual(DEFAULT_SHOW_DEFAULTS)
   })

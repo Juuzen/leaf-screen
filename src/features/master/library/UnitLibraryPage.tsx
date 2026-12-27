@@ -9,6 +9,7 @@ import { useBattleStore } from '@/app/store'
 import { createUnit, type UnitKind } from '@/domain'
 import { Button } from '@/shared/ui/Button'
 
+import { CreatureImport, ImportOutcome, type ImportReport } from './ImportCreatures'
 import { UnitEditor } from './UnitEditor'
 import { UnitList } from './UnitList'
 
@@ -45,10 +46,11 @@ export function UnitLibraryPage({ kind }: { kind: UnitKind }) {
   const { t } = useTranslation()
   const units = useUnits(kind)
   // Riposo would refill sheets the field is about to overwrite: not during a fight.
-  // (also after the battle ends: the party is still on the field until the scene ends)
-  const fighting = useBattleStore((s) => s.battle.phase !== 'preparation')
+  // (also after the battle ends: the party is still on the field until the encounter closes)
+  const fighting = useBattleStore((s) => s.battle.phase !== 'idle')
   const [params, setParams] = useSearchParams()
   const [createdId, setCreatedId] = useState<string | null>(null)
+  const [report, setReport] = useState<ImportReport | null>(null)
   const title = t(kind === 'party' ? 'master.nav.party' : 'master.nav.enemies')
 
   const requested = params.get('id')
@@ -75,12 +77,22 @@ export function UnitLibraryPage({ kind }: { kind: UnitKind }) {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {kind === 'party' && <RestButton disabled={fighting || !units?.length} />}
+          {kind === 'enemy' && (
+            <CreatureImport
+              onDone={(done) => {
+                setReport(done)
+                const last = done.created.at(-1)
+                if (last) select(last.id)
+              }}
+            />
+          )}
           <Button variant="primary" onClick={() => void create()}>
             <Plus className="h-4 w-4" aria-hidden="true" />
             {t(`library.create.${kind}`)}
           </Button>
         </div>
       </header>
+      {report && <ImportOutcome report={report} onClose={() => setReport(null)} />}
 
       {units === undefined ? null : units.length === 0 ? (
         <p className="max-w-prose text-base text-soft">{t(`library.empty.${kind}`)}</p>

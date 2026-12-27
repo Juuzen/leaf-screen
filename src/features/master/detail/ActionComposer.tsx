@@ -4,7 +4,7 @@ import { type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useBattleActions, useBattleStore } from '@/app/store'
-import type { Combatant } from '@/domain'
+import { abilityFromAction, type Combatant } from '@/domain'
 import { GameTerm } from '@/features/display'
 import { Button } from '@/shared/ui/Button'
 import { NumberField, TextField } from '@/shared/ui/fields'
@@ -38,7 +38,6 @@ export function ActionComposer({ actor }: { actor: Combatant | undefined }) {
   const { t } = useTranslation()
   const { dispatch } = useBattleActions()
   const all = useBattleStore((s) => s.battle.combatants)
-  const preparing = useBattleStore((s) => s.battle.phase === 'preparation')
   const draft = useActionDraft()
   const built = buildAction(draft, all)
   const targetCount =
@@ -48,8 +47,14 @@ export function ActionComposer({ actor }: { actor: Combatant | undefined }) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (!built.action) return
-    if (dispatch({ type: 'PERFORM_ACTION', action: built.action }).ok) draft.done()
+    const action = built.action
+    if (!action) return
+    const takesTurn = draft.advanceTurn
+    if (!dispatch({ type: 'PERFORM_ACTION', action, takesTurn }).ok) return
+    // A named free action stays in the actor's list until the end of the battle.
+    const ability = actor && !draft.abilityId && abilityFromAction(action, crypto.randomUUID())
+    if (ability) dispatch({ type: 'REMEMBER_ABILITY', id: actor.id, ability })
+    draft.done()
   }
 
   const title = actor
@@ -149,7 +154,6 @@ export function ActionComposer({ actor }: { actor: Combatant | undefined }) {
           >
             {footerText(t, built.problem, targetCount, actor)}
           </p>
-          {preparing && <p className="text-xs text-warning-ink">{t('master.action.preparing')}</p>}
         </div>
         <Button type="submit" variant="primary" disabled={!ok}>
           <Sparkles className="h-4 w-4" aria-hidden="true" />

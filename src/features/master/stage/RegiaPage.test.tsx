@@ -18,6 +18,7 @@ import {
 
 import { renderMaster } from '../renderMaster.test-utils'
 import { useRegia } from './regiaStore'
+import { useInterruptBattle } from './sendScene'
 import { WINDOW_ON } from './windowButton'
 
 // jsdom cannot decode media; a test may hold a file back while it is being read.
@@ -51,10 +52,19 @@ const card = async (name: string) => within(await sceneList()).getByRole('button
 
 describe('Regia', () => {
   beforeEach(async () => {
+    // jsdom has no modal dialogs.
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true
+    }
+    HTMLDialogElement.prototype.close = function () {
+      this.open = false
+      this.dispatchEvent(new Event('close'))
+    }
     localStorage.clear()
     battleStore.setState({ battle: createEmptyBattle(), lastError: null })
     showStore.setState({ show: createEmptyShow() })
     useRegia.setState({ areaId: null, sceneId: null })
+    useInterruptBattle.getState().close()
     await Promise.all([
       library.db.areas.clear(),
       library.db.scenes.clear(),
@@ -212,24 +222,6 @@ describe('Regia', () => {
     expect(await card('Radura')).toBeInTheDocument()
   })
 
-  it('recalls an encounter that is in no area: I, a few letters, Enter, and it is prepared', async () => {
-    await library.moveScene('agguato', null, 0)
-    const user = userEvent.setup()
-    renderMaster('/master/stage')
-    await card('Molo')
-    expect(within(await sceneList()).queryByRole('button', { name: 'Agguato' })).toBeNull()
-
-    await user.keyboard('i')
-    const picker = await screen.findByRole('dialog', { name: 'Richiama incontro' })
-    await user.type(within(picker).getByLabelText('Cerca un incontro'), 'agg{Enter}')
-    await waitFor(() => expect(battleStore.getState().battle.combatants).toHaveLength(2))
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-
-    const preview = screen.getByRole('region', { name: 'Anteprima' })
-    await user.click(await within(preview).findByRole('button', { name: 'Inizia battaglia' }))
-    expect(live().mode).toBe('battle')
-  })
-
   it('a new scene opens in its editor', async () => {
     const user = userEvent.setup()
     const router = renderMaster('/master/stage')
@@ -297,45 +289,100 @@ describe('Regia', () => {
     })
   })
 
-  it('prepares a battle while the scene stays on air, then starts it', async () => {
-    const user = userEvent.setup()
-    renderMaster('/master/stage')
-    await user.dblClick(await card('Molo'))
-    await waitFor(() => expect(live().live?.sceneId).toBe('molo'))
+  describe('an encounter', () => {
+    const battle = () => battleStore.getState().battle
+    const send = () => screen.getByRole('button', { name: /^Manda in onda/ })
 
-    await user.click(await card('Agguato'))
-    const preview = screen.getByRole('region', { name: 'Anteprima' })
-    await user.click(await within(preview).findByRole('button', { name: 'Prepara la battaglia' }))
-    await waitFor(() =>
-      expect(battleStore.getState().battle.combatants.map((c) => c.name)).toEqual([
-        'Goblin 1',
-        'Goblin 2',
-      ]),
-    )
-    expect(live().mode).toBe('scene')
+    /** Molo on air, then Agguato from its preview; the GM is back in the Regia. */
+    async function fight(user: ReturnType<typeof userEvent.setup>) {
+      const router = renderMaster('/master/stage')
+      await user.dblClick(await card('Molo'))
+      await waitFor(() => expect(live().live?.sceneId).toBe('molo'))
+      await user.click(await card('Agguato'))
+      await user.click(send())
+      await waitFor(() => expect(router.state.location.pathname).toBe('/master/battle'))
+      await act(() => router.navigate('/master/stage'))
+      return router
+    }
 
-    await user.click(await within(preview).findByRole('button', { name: 'Inizia battaglia' }))
-    expect(battleStore.getState().battle.phase).toBe('active')
-    expect(live().mode).toBe('battle')
+    it('goes on air like a scene, and the GM to its page', async () => {
+      const user = userEvent.setup()
+      await fight(user)
+      expect(battle().combatants.map((c) => c.name)).toEqual(['Goblin 1', 'Goblin 2'])
+      expect(battle().phase).toBe('active')
+      expect(live().mode).toBe('battle')
+      expect(await card('Agguato')).toHaveAccessibleDescription(/^IN ONDA/)
+      expect(await card('Molo')).not.toHaveAccessibleDescription(/IN ONDA/)
 
-    // Back to the scene and again to the battle, from the on-air window.
-    const show = screen.getByRole('group', { name: 'Cosa mostrare' })
-    await user.click(within(show).getByRole('button', { name: 'Molo' }))
-    expect(live().mode).toBe('scene')
-    await user.click(within(show).getByRole('button', { name: 'Battaglia' }))
-    expect(live().mode).toBe('battle')
-  })
+      // Back to the scene and again to the battle, from the on-air window: the fight goes on.
+      const show = screen.getByRole('group', { name: 'Cosa mostrare' })
+      const { cue } = live()
+      await user.click(within(show).getByRole('button', { name: 'Battaglia' }))
+      expect(live().cue).toBe(cue) // already there
+      await user.click(within(show).getByRole('button', { name: 'Molo' }))
+      expect(live().mode).toBe('scene')
+      await user.click(within(show).getByRole('button', { name: 'Battaglia' }))
+      expect(live().mode).toBe('battle')
+      expect(battle().phase).toBe('active')
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    })
 
-  it('Enter and double click on a battle prepare it, then start it', async () => {
-    const user = userEvent.setup()
-    renderMaster('/master/stage')
-    await user.dblClick(await card('Agguato'))
-    await waitFor(() => expect(battleStore.getState().battle.combatants).toHaveLength(2))
-    expect(battleStore.getState().battle.phase).toBe('preparation')
+    it('goes on air with a double click, or Enter on its card', async () => {
+      const user = userEvent.setup()
+      const router = renderMaster('/master/stage')
+      await user.dblClick(await card('Agguato'))
+      await screen.findByRole('region', { name: 'Campo' })
+      expect(battle().phase).toBe('active')
 
-    ;(await card('Agguato')).focus()
-    await user.keyboard('{Enter}')
-    await waitFor(() => expect(battleStore.getState().battle.phase).toBe('active'))
+      act(() => {
+        battleStore.getState().dispatch({ type: 'END_ENCOUNTER' })
+      })
+      await waitFor(() => expect(router.state.location.pathname).toBe('/master/stage'))
+      ;(await card('Agguato')).focus()
+      await user.keyboard('{Enter}')
+      await waitFor(() => expect(battle().phase).toBe('active'))
+    })
+
+    it('a scene interrupts it only if the GM says so', async () => {
+      const user = userEvent.setup()
+      await fight(user)
+      const ask = async () =>
+        screen.findByRole('alertdialog', { name: 'Interrompere la battaglia?' })
+
+      // From the preview; giving up changes nothing.
+      await user.click(await card('Taverna'))
+      await user.click(send())
+      expect(await ask()).toHaveAccessibleDescription(/«Agguato».*«Taverna»/)
+      const keep = within(await ask()).getByRole('button', { name: 'Continua la battaglia' })
+      await user.click(keep)
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+      expect(battle().phase).toBe('active')
+      expect(live().mode).toBe('battle')
+
+      // With Enter on the card: the same question.
+      ;(await card('Taverna')).focus()
+      await user.keyboard('{Enter}')
+      const dialog = await ask()
+      expect(live().live?.sceneId).toBe('molo')
+      await user.click(within(dialog).getByRole('button', { name: 'Interrompi e manda in onda' }))
+      await waitFor(() => expect(live().live?.sceneId).toBe('taverna'))
+      expect(live().mode).toBe('scene')
+      expect(battle()).toMatchObject({ phase: 'idle', outcome: null })
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    })
+
+    it('a scene replaces an ended one with no question', async () => {
+      const user = userEvent.setup()
+      await fight(user)
+      act(() => {
+        const outcome = { kind: 'victory', text: '' } as const
+        battleStore.getState().dispatch({ type: 'END_BATTLE', outcome, now: Date.now() })
+      })
+      await user.dblClick(await card('Taverna'))
+      await waitFor(() => expect(live().live?.sceneId).toBe('taverna'))
+      expect(battle().phase).toBe('idle')
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    })
   })
 
   it('shows and hides the effects of the scene, and only those', async () => {

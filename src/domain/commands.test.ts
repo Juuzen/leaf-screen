@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { SILENT_PLAN } from './audio'
-import { createEmptyBattle, type BattleState } from './battle'
+import type { Action } from './action'
+import { battleAbilitiesOf, createEmptyBattle, type BattleState } from './battle'
 import { createCombatant } from './combatant'
-import { projectForPlayers } from './projection'
 import { applyCommand, type BattleCommand, type CommandResult } from './commands'
+import { startEncounterCommand } from './encounter.test-utils'
+import { projectForPlayers } from './projection'
+import { abilityFromAction } from './unit'
 
 function battleWith(): BattleState {
   return {
@@ -23,6 +25,9 @@ function run(state: BattleState, command: BattleCommand) {
   if (!result.ok) throw new Error(`Unexpected failure: ${result.error.message}`)
   return result
 }
+
+/** The same fighters, in a battle that has begun. */
+const fighting = (): BattleState => ({ ...battleWith(), encounterId: 'agguato', phase: 'active' })
 
 const hpOf = (s: BattleState, id: string) => s.combatants.find((c) => c.id === id)?.hp
 
@@ -277,38 +282,56 @@ describe('applyCommand', () => {
   })
 
   describe('battle phase', () => {
-    it('starts in preparation; START_BATTLE makes it active (idempotent)', () => {
-      expect(createEmptyBattle().phase).toBe('preparation')
-      const started = run(battleWith(), { type: 'START_BATTLE' })
-      expect(started.state.phase).toBe('active')
+    it('is idle until an encounter goes on air, which starts the fight at once', () => {
+      expect(createEmptyBattle()).toMatchObject({ phase: 'idle', encounterId: null })
+      const orc = { id: 'orc', name: 'Orc', side: 'enemy', maxHp: 30 } as const
+      const started = run(createEmptyBattle(), startEncounterCommand({ combatants: [orc] }))
+      expect(started.state).toMatchObject({
+        phase: 'active',
+        encounterId: 'agguato',
+        combatants: [orc],
+      })
       expect(started.events).toEqual([{ type: 'BATTLE_STARTED' }])
-      expect(run(started.state, { type: 'START_BATTLE' }).events).toEqual([])
     })
 
-    it('END_BATTLE puts the outcome up and keeps the field; END_ENCOUNTER goes back to preparation', () => {
-      const started = run(battleWith(), { type: 'START_BATTLE' }).state
+    it('an encounter waits for the battle in progress to end', () => {
+      expect(applyCommand(fighting(), startEncounterCommand())).toMatchObject({
+        ok: false,
+        error: { code: 'BATTLE_IN_PROGRESS' },
+      })
+    })
+
+    it('END_BATTLE puts the outcome up for its time and keeps the field; END_ENCOUNTER clears it', () => {
+      const started = { ...fighting(), outcomeSeconds: 15 }
       const ended = run(started, {
         type: 'END_BATTLE',
         outcome: { kind: 'flee', text: '  Ritirata!  ' },
+        now: 1000,
       })
-      expect(ended.state.phase).toBe('ended')
+      expect(ended.state).toMatchObject({ phase: 'ended', closesAt: 16_000 })
       expect(ended.state.outcome).toEqual({ kind: 'flee', text: 'Ritirata!' })
       expect(ended.state.combatants).toEqual(started.combatants)
       expect(ended.events).toEqual([
         { type: 'BATTLE_ENDED', outcome: { kind: 'flee', text: 'Ritirata!' } },
       ])
-      // Not a second start: an ended battle goes on with RESUME_BATTLE.
-      expect(run(ended.state, { type: 'START_BATTLE' }).state.phase).toBe('ended')
 
-      const scene = run(ended.state, { type: 'END_ENCOUNTER' }).state
-      expect(scene.phase).toBe('preparation')
-      expect(scene.outcome).toBeNull()
-      expect(scene.combatants).toEqual([])
+      const over = run(ended.state, { type: 'END_ENCOUNTER' }).state
+      expect(over).toMatchObject({
+        phase: 'idle',
+        encounterId: null,
+        outcome: null,
+        closesAt: null,
+        combatants: [],
+      })
     })
 
     it('RESUME_BATTLE takes the banner down and goes on fighting', () => {
-      const started = run(battleWith(), { type: 'START_BATTLE' }).state
-      const ended = run(started, { type: 'END_BATTLE', outcome: { kind: 'victory', text: '' } })
+      const started = fighting()
+      const ended = run(started, {
+        type: 'END_BATTLE',
+        outcome: { kind: 'victory', text: '' },
+        now: 0,
+      })
       const resumed = run(ended.state, { type: 'RESUME_BATTLE' })
       expect(resumed.state).toEqual(started)
       expect(resumed.events).toEqual([{ type: 'BATTLE_RESUMED' }])
@@ -320,12 +343,12 @@ describe('applyCommand', () => {
 
     it('ends only a battle in progress, and a custom ending needs its words', () => {
       const end = (text: string) =>
-        ({ type: 'END_BATTLE', outcome: { kind: 'custom', text } }) as const
+        ({ type: 'END_BATTLE', outcome: { kind: 'custom', text }, now: 0 }) as const
       expect(applyCommand(battleWith(), end('Tregua'))).toMatchObject({
         ok: false,
         error: { code: 'BATTLE_NOT_ACTIVE' },
       })
-      const started = run(battleWith(), { type: 'START_BATTLE' }).state
+      const started = fighting()
       expect(applyCommand(started, end('   '))).toMatchObject({
         ok: false,
         error: { code: 'INVALID_OUTCOME' },
@@ -355,6 +378,7 @@ describe('applyCommand', () => {
       name: 'Orco',
       maxHp: 8,
       maxMp: 5,
+      turns: 1,
       spriteAssetId: 'spr',
       portraitAssetId: null,
     }
@@ -392,6 +416,7 @@ describe('applyCommand', () => {
           name: 'Goblin',
           maxHp: 20,
           maxMp: 0,
+          turns: 1,
           spriteAssetId: null,
           portraitAssetId: null,
         },
@@ -436,16 +461,7 @@ describe('an encounter with an intro', () => {
   const intro = { assetId: 'horn', volume: 100, fadeSeconds: 2, durationSeconds: 8 }
   const after = (state: BattleState, command: BattleCommand) => run(state, command).state
   const goblin = createCombatant({ id: 'g', name: 'Goblin', side: 'enemy', maxHp: 10 })
-  const loaded = after(createEmptyBattle(), {
-    type: 'LOAD_ENCOUNTER',
-    name: 'Agguato',
-    backgroundAssetId: null,
-    audio: SILENT_PLAN,
-    intro,
-    fadeSeconds: null,
-    combatants: [goblin],
-  })
-  const playing = after(loaded, { type: 'START_BATTLE' })
+  const playing = after(createEmptyBattle(), startEncounterCommand({ intro, combatants: [goblin] }))
 
   it('keeps the field empty and refuses to act until it ends', () => {
     expect(playing.phase).toBe('intro')
@@ -463,14 +479,137 @@ describe('an encounter with an intro', () => {
     expect(ended.ok && projectForPlayers(ended.state).combatants).toHaveLength(1)
   })
 
+  it('is not cut short by another encounter', () => {
+    expect(applyCommand(playing, startEncounterCommand())).toMatchObject({
+      ok: false,
+      error: { code: 'INTRO_PLAYING' },
+    })
+  })
+
   it('can be given up, and the sound turned down', () => {
     expect(
       after(playing, { type: 'SET_PRESENTATION', changes: { audio: { muted: true } } }).phase,
     ).toBe('intro')
     expect(after(playing, { type: 'END_ENCOUNTER' })).toMatchObject({
-      phase: 'preparation',
+      phase: 'idle',
       intro: null,
       combatants: [],
     })
+  })
+})
+
+describe('battle abilities (remembered free actions)', () => {
+  const action: Action = {
+    actorId: 'gob1',
+    name: 'Morso',
+    effect: 'slash',
+    soundAssetId: null,
+    mpCost: 0,
+    targets: [
+      {
+        id: 'hero',
+        change: { kind: 'damage', amount: 7 },
+        addStatuses: ['slow'],
+        removeStatuses: [],
+      },
+      { id: 'mage', change: null, addStatuses: ['weak'], removeStatuses: ['dazed'] },
+    ],
+  }
+  const bite = abilityFromAction(action, 'a1')!
+
+  /** Two goblins from the same sheet, plus one added on the fly. */
+  function goblins(): BattleState {
+    const state = battleWith()
+    return {
+      ...state,
+      combatants: state.combatants.map((c) =>
+        c.side === 'enemy' ? { ...c, unitId: 'u-goblin' } : c,
+      ),
+    }
+  }
+
+  it('turns a free action into an ability: defaults from the targets, numbers as reminders', () => {
+    expect(bite).toEqual({
+      id: 'a1',
+      name: 'Morso',
+      effect: 'slash',
+      soundAssetId: null,
+      type: null,
+      kind: 'damage',
+      statuses: ['slow', 'weak'],
+      mpCostHint: null,
+      amountHint: 7,
+      element: null,
+      iterations: null,
+      text: '',
+      check: null,
+      target: '',
+      duration: '',
+    })
+    expect(abilityFromAction({ ...action, name: '  ' }, 'a2')).toBeNull()
+    const spell = abilityFromAction({ ...action, mpCost: 5, targets: [action.targets[1]!] }, 'a3')
+    expect(spell).toMatchObject({ kind: null, statuses: ['weak'], mpCostHint: 5, amountHint: null })
+  })
+
+  it('is shared by copies of the same sheet and kept apart from others', () => {
+    const { state, events } = run(goblins(), {
+      type: 'REMEMBER_ABILITY',
+      id: 'gob1',
+      ability: bite,
+    })
+    expect(events).toEqual([])
+    const [gob1, gob2] = state.combatants.filter((c) => c.side === 'enemy')
+    expect(battleAbilitiesOf(state, gob1!)).toEqual([bite])
+    expect(battleAbilitiesOf(state, gob2!)).toEqual([bite])
+    expect(battleAbilitiesOf(state, state.combatants[0]!)).toEqual([])
+    // A combatant with no sheet keeps its own.
+    const solo = run(battleWith(), { type: 'REMEMBER_ABILITY', id: 'hero', ability: bite }).state
+    expect(Object.keys(solo.battleAbilities)).toEqual(['combatant:hero'])
+  })
+
+  it('the same name (case aside) updates the ability in place instead of adding one', () => {
+    let state = run(goblins(), { type: 'REMEMBER_ABILITY', id: 'gob1', ability: bite }).state
+    const other = { ...bite, id: 'b', name: 'Artiglio' }
+    state = run(state, { type: 'REMEMBER_ABILITY', id: 'gob1', ability: other }).state
+    const stronger = { ...bite, id: 'c', name: 'MORSO', amountHint: 12 }
+    state = run(state, { type: 'REMEMBER_ABILITY', id: 'gob2', ability: stronger }).state
+    expect(state.battleAbilities['unit:u-goblin']).toEqual([{ ...stronger, id: 'a1' }, other])
+  })
+
+  it('forgets an ability; the list goes away with its last one', () => {
+    const remembered = run(goblins(), { type: 'REMEMBER_ABILITY', id: 'gob1', ability: bite }).state
+    const forgotten = run(remembered, { type: 'FORGET_ABILITY', id: 'gob2', abilityId: 'a1' }).state
+    expect(forgotten.battleAbilities).toEqual({})
+    const unknown = run(forgotten, { type: 'FORGET_ABILITY', id: 'gob2', abilityId: 'zz' })
+    expect(unknown.state).toBe(forgotten)
+  })
+
+  it('rejects unknown combatants and invalid abilities', () => {
+    expect(
+      applyCommand(battleWith(), { type: 'REMEMBER_ABILITY', id: 'nope', ability: bite }).ok,
+    ).toBe(false)
+    const bad = applyCommand(battleWith(), {
+      type: 'REMEMBER_ABILITY',
+      id: 'hero',
+      ability: { ...bite, name: '' },
+    })
+    expect(bad).toMatchObject({ ok: false, error: { code: 'INVALID_ABILITY' } })
+  })
+
+  it('lasts for the current battle only: a new encounter or its end clears them', () => {
+    const remembered = run(goblins(), { type: 'REMEMBER_ABILITY', id: 'gob1', ability: bite }).state
+    expect(run(remembered, { type: 'END_ENCOUNTER' }).state.battleAbilities).toEqual({})
+    const loaded = run(
+      remembered,
+      startEncounterCommand({
+        combatants: [{ id: 'g', name: 'Goblin', side: 'enemy', maxHp: 10, unitId: 'u-goblin' }],
+      }),
+    ).state
+    expect(loaded.battleAbilities).toEqual({})
+  })
+
+  it('stays out of what the players receive', () => {
+    const remembered = run(goblins(), { type: 'REMEMBER_ABILITY', id: 'gob1', ability: bite }).state
+    expect(projectForPlayers({ ...remembered, phase: 'active' }).battleAbilities).toEqual({})
   })
 })

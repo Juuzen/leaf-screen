@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { TransitionSchema } from './ambience'
 import { FadeSecondsSchema, PictureFadeSchema } from './fades'
 import { DEFAULT_HEADING_LOOK, HeadingLookSchema } from './heading'
+import { DEFAULT_OUTCOME_SECONDS, OutcomeSecondsSchema } from './outcome'
 
 /**
  * The fades used by whatever sets none of its own. Everything has one fade: when it takes the
@@ -16,6 +17,8 @@ export const ShowDefaultsSchema = z.object({
   musicFadeSeconds: FadeSecondsSchema,
   /** How encounters take the screen; null = with their crossfade. */
   transition: TransitionSchema.nullable().default(null),
+  /** How long the banner of an ended battle stays. Older settings do not say. */
+  outcomeSeconds: OutcomeSecondsSchema.default(DEFAULT_OUTCOME_SECONDS),
   /** Titles and subtitles of the scenes. Older settings have none. */
   heading: HeadingLookSchema.default(DEFAULT_HEADING_LOOK),
 })
@@ -25,5 +28,6 @@ export const DEFAULT_SHOW_DEFAULTS: ShowDefaults = {
   fadeSeconds: 1,
   musicFadeSeconds: 2,
   transition: null,
+  outcomeSeconds: DEFAULT_OUTCOME_SECONDS,
   heading: DEFAULT_HEADING_LOOK,
 }

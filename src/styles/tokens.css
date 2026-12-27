@@ -106,6 +106,12 @@
   --color-scrim-soft: var(--color-slate-300);
   --color-surround: #05060d;
 
+  /* The two sides, where they are told apart: the party and the enemies. */
+  --color-side-ally: #2b4c8f;
+  --color-side-ally-ink: #cfe0ff;
+  --color-side-enemy: #7a2433;
+  --color-side-enemy-ink: #ffd0c8;
+
   /* PV healthy, in Crisis, at zero; PM. The glint is the far end of the bar. */
   --color-hp: var(--color-emerald-500);
   --color-hp-glint: var(--color-lime-300);

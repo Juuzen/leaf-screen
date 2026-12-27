@@ -63,7 +63,7 @@ export function useShowDefaults(): ShowDefaults | undefined {
 }
 
 /**
- * When party members leave the field (removed, scene replaced, battle ended) their sheets
+ * When party members leave the field (removed, encounter replaced or over) their sheets
  * get the PV/PM they left with. Runs in the Master shell, whatever section is open.
  */
 export function usePartyWriteBack() {

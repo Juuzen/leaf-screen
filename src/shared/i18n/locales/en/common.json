@@ -48,7 +48,9 @@
       "maxMp": "Max MP",
       "submit": "Add",
       "placeholderAlly": "E.g. Lyra",
-      "placeholderEnemy": "E.g. Goblin"
+      "placeholderEnemy": "E.g. Goblin",
+      "turns": "Turns",
+      "turnsHint": "Turns per round: 1 if empty."
     },
     "combatant": {
       "remove": "Remove from battle…",
@@ -78,22 +80,16 @@
     },
     "battle": {
       "end": "End battle",
-      "endCancel": "Cancel",
-      "endHint": "Choose the outcome: the banner appears to the players and the screen stays as it is until you end the scene.",
-      "start": "Start battle",
+      "endHint": "Pick the outcome: its banner shows to the players, then the screen goes back to the previous scene by itself.",
       "endTitle": "End of battle",
       "endKind": "Outcome",
       "endText": "Banner text",
       "endTextDefault": "Empty: “{{text}}”.",
       "endTextRequired": "Required for a custom outcome.",
       "endShow": "Show the banner",
-      "abortScene": "Or end the scene without a banner",
       "ended": "Battle over: {{kind}}",
       "resume": "Resume battle",
       "resumeHint": "Takes the banner down and goes back to fighting.",
-      "endScene": "End scene",
-      "endSceneConfirm": "Confirm: end the scene",
-      "endSceneHint": "Everyone leaves the field; party HP and MP go back to their sheets. The players go back to the scene that was on air.",
       "suggest": {
         "victory": "Victory",
         "defeat": "Defeat"
@@ -104,7 +100,13 @@
       },
       "intro": "Intro playing",
       "introHint": "The fighters come in when it ends.",
-      "introLocked": "The intro is playing: the players only see the background. When it ends the fighters come in and you can act."
+      "introLocked": "The intro is playing: the players only see the background. When it ends the fighters come in and you can act.",
+      "endWithoutBanner": "Or end it without a banner",
+      "giveUp": "Stop the encounter",
+      "closeNow": "Close now",
+      "closeHint": "Everyone leaves the field; the party's HP and MP go back to their sheets. The players go back to the scene that was on air.",
+      "toScene": "back to the scene in {{seconds}} s",
+      "toBlack": "black screen in {{seconds}} s"
     },
     "errors": {
       "dismiss": "Dismiss",
@@ -115,16 +117,17 @@
       "INVALID_BATTLE": "Invalid battle.",
       "INVALID_PRESENTATION": "Invalid setting.",
       "INVALID_ACTION": "Invalid action: check targets and values.",
+      "INVALID_ABILITY": "The action could not be remembered: check its name.",
       "NOT_ENOUGH_MP": "Not enough MP for this action.",
       "UNIT_ALREADY_DEPLOYED": "This character is already on the field.",
       "BATTLE_NOT_ACTIVE": "Only a battle in progress can end.",
       "BATTLE_NOT_ENDED": "The battle has not ended.",
       "INVALID_OUTCOME": "Write the banner text (40 characters at most).",
-      "INTRO_PLAYING": "Wait for the intro to end."
+      "INTRO_PLAYING": "Wait for the intro to end.",
+      "BATTLE_IN_PROGRESS": "End the battle in progress first."
     },
     "connected": "Player screen connected",
     "notConnected": "Player screen not connected",
-    "enemiesHidden": "Hidden from players",
     "action": {
       "name": "Action name",
       "namePlaceholder": "E.g. Fireball",
@@ -157,7 +160,6 @@
       "back": "Abilities",
       "backHint": "Back to the abilities (Esc)",
       "actingHint": "{{name}} acts",
-      "preparing": "Battle not started: values change, but the players see no sequence.",
       "emptyTarget": "Every target needs an amount or a status.",
       "badNumber": "Use whole numbers, 0 or more."
     },
@@ -207,7 +209,6 @@
         "fullscreen": "Fullscreen, in the Display window",
         "texts": "Show or hide the texts of the scene on air",
         "text": "Show or hide one text of the scene on air",
-        "encounter": "Recall an encounter",
         "quickAdd": "Add music, sounds or effects on the fly",
         "heading": "Show or hide title and subtitle"
       }
@@ -215,7 +216,10 @@
     "ability": {
       "title": "Abilities",
       "none": "No abilities saved on the sheet.",
-      "freeHint": "Name, effect and targets of your choice.",
+      "freeHint": "Name, effect and targets of your choice. Give it a name and it stays here until the battle ends.",
+      "battle": "This battle only",
+      "forget": "Forget {{name}}",
+      "forgetHint": "Remove it from the list: the sheet does not change.",
       "mpHint": "~{{n}} MP",
       "amountHint": "~{{n}}"
     },
@@ -241,7 +245,14 @@
       "deselectHint": "Back to the GM action (Esc)",
       "notes": "GM notes",
       "flip": "Mirror sprite",
-      "flipHint": "For this battle only; the facing saved in the scene does not change."
+      "flipHint": "For this battle only; the facing saved in the scene does not change.",
+      "sheet": "Sheet",
+      "sheetLevel": "Level {{level}}",
+      "immuneTo": "Immune to",
+      "phases_one": "{{count}} phase",
+      "phases_other": "{{count}} phases",
+      "attacks": "Attacks and spells",
+      "otherActions": "Other actions"
     },
     "settings": {
       "title": "Screen settings"
@@ -295,6 +306,68 @@
       "sameAmount": "Same amount for all",
       "hint": "The same target can take more than one blow. Statuses and KO come after the last.",
       "pick": "Choose the target of each blow."
+    },
+    "study": {
+      "open": "Study window",
+      "hint": "Show the players the sheet of this enemy",
+      "closeHint": "On air: press to close",
+      "blocked": {
+        "notFighting": "It opens once the battle has started.",
+        "offScreen": "The players see the scene, not the battle."
+      },
+      "onAir": "On air: study of {{name}}",
+      "level": "What the players know",
+      "levels": {
+        "1": "A · Who it is",
+        "2": "A+B · Defenses",
+        "3": "A+B+C · Attacks and spells"
+      },
+      "noLevel": "The sheet has nothing to show at this level.",
+      "gone": "The enemy is no longer on the field.",
+      "previous": "Previous entry",
+      "next": "Next entry",
+      "entries": "Entries: the one you press goes to the top",
+      "entry": {
+        "identity": "Who it is",
+        "traits": "Traits and defenses",
+        "affinities": "Affinities"
+      },
+      "close": "Close the study"
+    },
+    "turns": {
+      "title": "Initiative",
+      "who": "Who has the initiative?",
+      "round": "Round {{n}}",
+      "free": "Free last turn",
+      "freeHint": "Empties the last place taken. HP, MP and statuses stay as they are.",
+      "more": "More initiative actions",
+      "restart": {
+        "ally": "Start over: party first",
+        "enemy": "Start over: enemies first"
+      },
+      "remove": "Remove the initiative",
+      "advance": "Moves the initiative on",
+      "stays": "The action can be done, but the initiative stays where it is.",
+      "blocked": {
+        "finished": "{{name}} has already acted this round.",
+        "down": "{{name}} is KO."
+      },
+      "skip": "Skip turn",
+      "skipHint": "Takes the place without doing anything."
+    },
+    "common": {
+      "title": "Common actions",
+      "guard": "Guard",
+      "objective": "Objective",
+      "study": "Study",
+      "equipment": "Equipment",
+      "hinder": "Hinder",
+      "hinderHint": "Choose a target and a status."
+    },
+    "noBattle": {
+      "title": "No battle in progress",
+      "hint": "Send an encounter on air from here or from the Regia.",
+      "goToEncounters": "Go to encounters"
     }
   },
   "display": {
@@ -307,7 +380,20 @@
     "revive": "Revived",
     "hp": "HP",
     "mp": "MP",
-    "masterOffline": "Game Master dashboard not connected"
+    "masterOffline": "Game Master dashboard not connected",
+    "turns": {
+      "title": "Turn order",
+      "letter": {
+        "ally": "P",
+        "enemy": "E"
+      },
+      "now": {
+        "ally": "The party's turn",
+        "enemy": "The enemies' turn"
+      },
+      "taken": "{{name}} has acted",
+      "takenByNobody": "Turn taken"
+    }
   },
   "language": {
     "label": "Language",
@@ -367,10 +453,12 @@
       "hp": "Current HP",
       "mp": "Current MP",
       "notes": "GM notes",
-      "notesHint": "Only you see these: weaknesses, tactics, rule reminders."
+      "notesHint": "Only you see these: weaknesses, tactics, rule reminders.",
+      "turns": "Turns per round"
     },
     "sections": {
       "stats": "Stats",
+      "profile": "Profile",
       "look": "Look",
       "abilities": "Abilities",
       "notes": "Notes"
@@ -395,7 +483,14 @@
       "element": "Element",
       "multiple": "Strikes several times",
       "multipleHint": "One target for each blow, even the same.",
-      "iterations": "Blows"
+      "iterations": "Blows",
+      "check": "Check",
+      "noCheck": "None",
+      "secondAttribute": "Second attribute",
+      "target": "Target",
+      "duration": "Duration",
+      "text": "Text",
+      "textHint": "Two asterisks around a word make it **bold**."
     },
     "save": {
       "saving": "Saving…",
@@ -407,7 +502,10 @@
       "maxHp": "Max HP must be at least 1.",
       "number": "Whole number, 0 or more.",
       "hpOverMax": "Cannot exceed the maximum.",
-      "abilityName": "Every ability needs a name."
+      "abilityName": "Every ability needs a name.",
+      "level": "Level from 1 to 99.",
+      "ruleName": "Every entry needs a name.",
+      "turns": "From 1 to {{max}} turns."
     },
     "delete": {
       "action": "Delete sheet",
@@ -422,7 +520,59 @@
     },
     "onField": "On the field: current HP and MP are changed from the cockpit.",
     "deleteOnField": "On the field: remove it from the battle before deleting it.",
-    "syncHint": "Changes also apply right away to anyone on the field."
+    "syncHint": "Changes also apply right away to anyone on the field.",
+    "profile": {
+      "toggle": "NPC profile",
+      "toggleHint": "Level, rank and attributes: HP, MP and defenses are worked out for you.",
+      "level": "Level",
+      "rank": "Rank",
+      "species": "Species",
+      "traits": "Traits",
+      "traitsPlaceholder": "E.g. fierce, patient, winged",
+      "attributes": "Attributes",
+      "hpBonus": "HP bonus",
+      "mpBonus": "MP bonus",
+      "bonusHint": "Bonuses are added before the rank multiplies.",
+      "base": "Base",
+      "die": "{{attribute}} die",
+      "fixed": "Fixed",
+      "bonus": "Bonus",
+      "value": "Value",
+      "affinities": "Affinities",
+      "neutral": "Normal",
+      "statusImmunities": "Immune to statuses",
+      "gmOnly": "Only for you",
+      "villain": "Villain",
+      "noVillain": "None",
+      "phases": "Phases",
+      "multipart": "Parts",
+      "multipartPlaceholder": "E.g. head and tail, each with its own sheet",
+      "initiativeHint": "Half of Dexterity and Insight, plus the rank and the bonus.",
+      "rulesHint": "From here on nothing reaches the players, not even in the study window.",
+      "ruleName": "Entry name",
+      "ruleText": "Entry text",
+      "newRule": "New entry",
+      "ruleSection": "Section",
+      "addRule": {
+        "special": "Add rule",
+        "gear": "Add gear",
+        "notes": "Add note"
+      },
+      "removeRule": "Remove entry: {{name}}"
+    },
+    "import": {
+      "action": "Import from JSON",
+      "title": "Import",
+      "created_one": "{{count}} sheet created: {{names}}.",
+      "created_other": "{{count}} sheets created: {{names}}.",
+      "close": "Close",
+      "refused": {
+        "notCreature": "{{file}}: not an enemy sheet.",
+        "unsupportedRank": "{{file}}: companions and vehicles are not enemies, and have rules of their own.",
+        "invalid": "{{file}}: level or attributes are missing or not valid.",
+        "unknown": "{{file}}: could not be read or saved."
+      }
+    }
   },
   "areas": {
     "defaultName": "Battles"
@@ -533,12 +683,8 @@
       }
     },
     "summary": "{{party}} PCs · {{enemies}} enemies",
-    "load": "Load into Battle",
-    "loadHint": "Replaces who is on the field; the battle stays in preparation until you press Start.",
-    "confirmReplace": "Confirm: replace the field",
-    "loaded": "Scene loaded: {{name}}",
-    "missingUnits_one": "{{count}} sheet of this scene no longer exists and was skipped.",
-    "missingUnits_other": "{{count}} sheets of this scene no longer exist and were skipped.",
+    "missingUnits_one": "{{count}} sheet of this encounter no longer exists and was skipped.",
+    "missingUnits_other": "{{count}} sheets of this encounter no longer exist and were skipped.",
     "errors": {
       "name": "A name is required."
     },
@@ -550,14 +696,9 @@
   "deploy": {
     "title": "Deploy",
     "tabs": {
-      "scene": "Scene",
       "party": "Party",
       "enemies": "Enemies",
       "quick": "On the fly"
-    },
-    "scene": {
-      "none": "No prepared scenes.",
-      "load": "Load"
     },
     "party": {
       "none": "No Party sheets.",
@@ -574,15 +715,11 @@
       "side": "Side"
     },
     "goTo": {
-      "scenes": "Go to the Stage",
       "party": "Go to Party",
       "enemies": "Go to Enemies"
     },
-    "sceneLoaded": "Scene loaded: {{name}}. Press Start battle in the Stage page when you are ready.",
     "dismiss": "Dismiss notice",
-    "hint": "Add combatants to the field",
-    "closeSetup": "Done",
-    "emptyHint": "The field is empty: load a scene or deploy party and enemies."
+    "hint": "Add combatants to the field"
   },
   "assets": {
     "upload": "Upload",
@@ -692,10 +829,7 @@
       "cut": "Hard cut",
       "transition": "{{seconds}} s crossfade",
       "goLive": "Go on air",
-      "alreadyOnAir": "On air now",
-      "prepare": "Prepare the battle",
-      "prepareHint": "Puts party and enemies on the field; the players keep seeing the scene on air until you start.",
-      "preparedHint": "The field is ready: when it starts, the screen switches to the battle."
+      "alreadyOnAir": "On air now"
     },
     "onAir": {
       "title": "On air",
@@ -739,6 +873,12 @@
       "emptyMusic": "No music in the library: upload the first track.",
       "emptyAmbient": "No ambient sounds in the library: upload the first one.",
       "full": "{{max}} sounds are already playing, the most there can be: turn one off to add others."
+    },
+    "interrupt": {
+      "title": "Stop the battle?",
+      "text": "“{{battle}}” closes with no outcome and “{{scene}}” goes on air. The party's HP and MP go back to their sheets.",
+      "keep": "Keep fighting",
+      "confirm": "Stop it and go on air"
     }
   },
   "sceneEditor": {
@@ -775,7 +915,10 @@
     "default": "Default ({{value}})",
     "videoSound": "Video sound",
     "videoSoundHint": "The video plays its sound along with the music, at the same volumes and with the same fades.",
-    "noFade": "None"
+    "noFade": "None",
+    "ending": "End of the battle",
+    "endingHint": "After this time the outcome banner goes away and the screen returns to the previous scene, or to black.",
+    "outcomeSeconds": "Outcome banner duration"
   },
   "appearance": {
     "title": "Appearance",
@@ -968,18 +1111,13 @@
     }
   },
   "encounters": {
-    "intro": "Battles ready to run. An encounter can belong to an area, and then it also shows in the Regia among its scenes, or stand alone: recall it from the Regia with the I key.",
+    "intro": "Battles ready to run. An encounter can belong to an area, and then it also shows in the Regia among its scenes, or stand alone: send it on air from here.",
     "empty": "No encounters yet. Create one: choose who fights, the background and the music.",
-    "none": "No encounter ready.",
-    "goCreate": "Create one",
-    "search": "Find an encounter",
-    "noMatch": "No encounter with this name.",
-    "recall": "Recall encounter",
-    "recallHint": "Recall an encounter (I key)",
     "back": "Back to encounters",
     "delete": "Delete encounter",
     "duplicate": "Duplicate encounter",
-    "edit": "Edit encounter"
+    "edit": "Edit encounter",
+    "busy": "A battle is already in progress: end it before sending another encounter on air."
   },
   "heading": {
     "title": "Title and subtitle",
@@ -1524,5 +1662,78 @@
     "energy-bolts": "Energy bolts",
     "heal": "Heal",
     "healing-bloom": "Healing bloom"
+  },
+  "profile": {
+    "attributes": {
+      "dexterity": "Dexterity",
+      "insight": "Insight",
+      "might": "Might",
+      "willpower": "Willpower"
+    },
+    "attributesShort": {
+      "dexterity": "DEX",
+      "insight": "INS",
+      "might": "MIG",
+      "willpower": "WLP"
+    },
+    "ranks": {
+      "soldier": "Soldier",
+      "elite": "Elite",
+      "champion1": "Champion (1)",
+      "champion2": "Champion (2)",
+      "champion3": "Champion (3)",
+      "champion4": "Champion (4)",
+      "champion5": "Champion (5)",
+      "champion6": "Champion (6)"
+    },
+    "species": {
+      "beast": "Beast",
+      "construct": "Construct",
+      "demon": "Demon",
+      "elemental": "Elemental",
+      "humanoid": "Humanoid",
+      "monster": "Monster",
+      "plant": "Plant",
+      "undead": "Undead"
+    },
+    "affinities": {
+      "vulnerable": "Vulnerable",
+      "resistant": "Resistant",
+      "immune": "Immune",
+      "absorbs": "Absorbs"
+    },
+    "affinitiesShort": {
+      "vulnerable": "VU",
+      "resistant": "RS",
+      "immune": "IM",
+      "absorbs": "AB"
+    },
+    "defense": "Defense",
+    "magicDefense": "Magic defense",
+    "defenseShort": "DEF",
+    "magicDefenseShort": "M.DEF",
+    "initiative": "Initiative",
+    "villains": {
+      "minor": "Minor villain",
+      "major": "Major villain",
+      "supreme": "Supreme villain"
+    },
+    "ruleSections": {
+      "special": "Special rules",
+      "gear": "Equipment",
+      "notes": "Notes"
+    }
+  },
+  "study": {
+    "title": "Study: {{name}}",
+    "rank": "Rank",
+    "species": "Species",
+    "maxHp": "Max HP",
+    "maxMp": "Max MP",
+    "traits": "Traits",
+    "affinities": "Affinities",
+    "highRoll": "HR",
+    "cost": "{{count}} MP",
+    "part": "{{name}} ({{part}}/{{parts}})"
   }
 }

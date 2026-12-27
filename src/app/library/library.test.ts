@@ -1,7 +1,7 @@
 import { Dexie } from 'dexie'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { NO_AUDIO, createUnit, type Encounter } from '@/domain'
+import { NO_AUDIO, createProfile, createUnit, type Encounter } from '@/domain'
 import { LibraryDb } from '@/infra/library/libraryDb'
 
 import { createLibrary, type Library } from './library'
@@ -17,6 +17,7 @@ const scene: Encounter = {
   id: 'porto',
   kind: 'battle',
   fadeSeconds: null,
+  outcomeSeconds: null,
   areaId: 'area',
   order: 0,
   name: 'Agguato al porto',
@@ -55,6 +56,48 @@ describe('library', () => {
     await lib.db.units.put({ ...goblin, id: 'broken', name: '' })
     await lib.saveUnit(goblin)
     expect((await lib.listUnits('enemy')).map((u) => u.id)).toEqual(['gob'])
+  })
+
+  it('reads sheets saved before the profile and the text of abilities existed', async () => {
+    const { profile: _profile, ...oldGoblin } = goblin
+    const oldAbility = {
+      id: 'claw',
+      name: 'Artiglio',
+      effect: 'slash',
+      kind: 'damage',
+      statuses: [],
+      mpCostHint: null,
+      amountHint: 10,
+    }
+    await lib.db.units.put({ ...oldGoblin, abilities: [oldAbility] } as never)
+    const [read] = await lib.listUnits('enemy')
+    expect(read).toMatchObject({
+      profile: null,
+      abilities: [{ name: 'Artiglio', text: '', check: null, target: '', duration: '' }],
+    })
+  })
+
+  it('reads sheets saved before the turns of a round existed', async () => {
+    const { turns: _turns, ...oldGoblin } = goblin
+    await lib.db.units.put(oldGoblin as never)
+    expect(await lib.listUnits('enemy')).toMatchObject([{ id: 'gob', turns: 1 }])
+  })
+
+  it('reads profiles saved before initiative, villain and gear existed', async () => {
+    const {
+      initiativeBonus: _i,
+      villain: _v,
+      phases: _p,
+      multipart: _m,
+      ...oldProfile
+    } = createProfile()
+    const rules = [{ id: 'r', name: 'Smoulder', text: 'It burns.' }]
+    await lib.db.units.put({ ...goblin, profile: { ...oldProfile, rules } } as never)
+    const [read] = await lib.listUnits('enemy')
+    expect(read?.profile).toEqual({
+      ...createProfile(),
+      rules: [{ ...rules[0], section: 'special' }],
+    })
   })
 
   it('saving a scene drops the layout of sprites no longer in it', async () => {

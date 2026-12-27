@@ -68,6 +68,47 @@ export function NumberField({
   )
 }
 
+type TextAreaFieldProps = {
+  label: string
+  value: string
+  onValueChange: (value: string) => void
+  hint?: string
+  rows?: number
+  maxLength?: number
+}
+
+export function TextAreaField({
+  label,
+  value,
+  onValueChange,
+  hint,
+  rows = 3,
+  maxLength,
+}: TextAreaFieldProps) {
+  const id = useId()
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="text-xs font-medium tracking-wide text-muted uppercase">
+        {label}
+      </label>
+      <textarea
+        id={id}
+        rows={rows}
+        maxLength={maxLength}
+        value={value}
+        onChange={(e) => onValueChange(e.target.value)}
+        aria-describedby={hint ? `${id}-hint` : undefined}
+        className="field w-full max-w-prose resize-y px-3 py-2"
+      />
+      {hint && (
+        <p id={`${id}-hint`} className="text-sm text-muted">
+          {hint}
+        </p>
+      )}
+    </div>
+  )
+}
+
 type ToggleProps = {
   label: string
   checked: boolean

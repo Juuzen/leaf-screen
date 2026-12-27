@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next'
 import { useAssetMeta } from '@/app/library/assetHooks'
 import { useShowDefaults } from '@/app/library/hooks'
 import { library } from '@/app/library/library'
-import { goLive } from '@/app/show/liveScene'
 import { useShowStore } from '@/app/store'
 import {
   DEFAULT_FRAMING,
@@ -22,6 +21,7 @@ import { AssetPicker } from '../assets/AssetPicker'
 import { AudioSection } from '../audio/AudioSection'
 import { EffectsPickList } from '../effects/EffectsPickList'
 import { useAutosave } from '../library/useAutosave'
+import { sendScene } from '../stage/sendScene'
 import { EditorHeader } from './EditorHeader'
 import { EditorSection } from './EditorSection'
 import { EditorTabs } from './EditorTabs'
@@ -178,7 +178,7 @@ export function NarrativeSceneEditor({ scene, autoFocusName }: Props) {
         <Button
           variant="primary"
           disabled={onAir || !parsed.success}
-          onClick={() => void goLive(scene.id)}
+          onClick={() => sendScene({ id: scene.id, name: draft.name })}
         >
           <Radio className="h-4 w-4" aria-hidden="true" />
           {onAir ? t('stage.preview.alreadyOnAir') : t('stage.preview.goLive')}

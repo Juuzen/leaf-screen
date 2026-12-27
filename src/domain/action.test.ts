@@ -134,8 +134,8 @@ describe('PERFORM_ACTION', () => {
     })
   })
 
-  it('works during preparation, but the players get no sequence', () => {
-    const { state, events } = perform(battle('preparation'), action())
+  it('works with no battle on, but the players get no sequence', () => {
+    const { state, events } = perform(battle('idle'), action())
     expect(of(state, 'gob').hp).toBe(8)
     expect(projectEventsForPlayers(events, state)).toEqual([])
   })
@@ -157,7 +157,7 @@ describe('PERFORM_ACTION', () => {
   })
 
   it.each([
-    ['no targets', { targets: [] }],
+    ['no targets and nobody acting', { actorId: null, targets: [] }],
     ['duplicate targets', { targets: [hit('gob', 1), hit('gob', 2)] }],
     ['negative amount', { targets: [hit('gob', -1)] }],
     ['unknown effect', { effect: 'meteor' as Action['effect'] }],

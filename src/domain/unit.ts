@@ -1,9 +1,10 @@
 import { z } from 'zod'
 
-import { ActionKindSchema } from './action'
+import { ActionKindSchema, type Action } from './action'
 import { EffectRefSchema } from './effect'
 import { ElementSchema } from './element'
-import type { NewCombatant } from './combatant'
+import { TurnsSchema, type NewCombatant } from './combatant'
+import { AttributeSchema, ProfileSchema, rankTurns } from './profile'
 import { StatusIdSchema } from './status'
 
 /** Which library a sheet belongs to. Party sheets keep their current PV/PM between battles. */
@@ -29,6 +30,7 @@ export type AbilityType = z.infer<typeof AbilityTypeSchema>
 /**
  * A saved ability. Name, effect, kind and statuses prefill the action panel. MP cost and
  * amount are only reminders: the GM always types the real numbers (they depend on the roll).
+ * Text, check, target and duration are there to be read, by the GM and in the study window.
  */
 export const AbilitySchema = z.object({
   id: z.string().min(1),
@@ -48,8 +50,46 @@ export const AbilitySchema = z.object({
   element: ElementSchema.nullable().default(null),
   /** How many times it strikes, choosing a target each time; null = once, on every target. */
   iterations: z.int().min(MIN_ITERATIONS).max(MAX_ITERATIONS).nullable().default(null),
+  /** The rules of the ability, with **bold**. Older sheets have none of these four. */
+  text: z.string().max(5000).default(''),
+  /** The two attributes rolled and the bonus; null = no check. */
+  check: z
+    .object({ attributes: z.tuple([AttributeSchema, AttributeSchema]), bonus: z.int() })
+    .nullable()
+    .default(null),
+  target: z.string().max(100).default(''),
+  duration: z.string().max(100).default(''),
 })
 export type Ability = z.infer<typeof AbilitySchema>
+
+/**
+ * A performed free action, turned into an ability to repeat it: name, effect and sound as used,
+ * kind and statuses added as defaults, MP cost and amount as reminders. Statuses removed have
+ * no place in an ability and are left out. null when the action has no name to recognise it by.
+ */
+export function abilityFromAction(action: Action, id: string): Ability | null {
+  const name = action.name.trim()
+  if (!name) return null
+  const change = action.targets.find((t) => t.change !== null)?.change ?? null
+  return {
+    id,
+    name,
+    effect: action.effect,
+    soundAssetId: action.soundAssetId,
+    // A free action has no rules type, element or text, and strikes every target once.
+    type: null,
+    element: null,
+    iterations: null,
+    text: '',
+    check: null,
+    target: '',
+    duration: '',
+    kind: change?.kind ?? null,
+    statuses: [...new Set(action.targets.flatMap((t) => t.addStatuses))],
+    mpCostHint: action.mpCost > 0 ? action.mpCost : null,
+    amountHint: change && change.amount > 0 ? change.amount : null,
+  }
+}
 
 const AssetRefSchema = z.string().min(1).nullable()
 
@@ -64,6 +104,8 @@ export const UnitSchema = z
     /** Party: current PV/PM, written back when the character leaves the field. Enemies: = max. */
     hp: z.int().min(0),
     mp: z.int().min(0),
+    /** Enemies without a profile: how many times they act in a round. Older sheets have none. */
+    turns: TurnsSchema,
     spriteAssetId: AssetRefSchema,
     portraitAssetId: AssetRefSchema,
     /** Free category, e.g. "Bestia", "Elite", "Boss". Empty = none. */
@@ -71,6 +113,8 @@ export const UnitSchema = z
     /** GM-only notes: weaknesses, tactics, rule reminders. */
     notes: z.string().max(2000),
     abilities: z.array(AbilitySchema),
+    /** What the rules know of an enemy; null = PV and PM typed by hand. Older sheets have none. */
+    profile: ProfileSchema.nullable().default(null),
     updatedAt: z.number(),
   })
   .refine((u) => u.hp <= u.maxHp, { message: 'hp cannot exceed maxHp', path: ['hp'] })
@@ -91,15 +135,21 @@ export function createUnit(input: NewUnit): Unit {
     hp: input.maxHp,
     maxMp,
     mp: maxMp,
+    turns: 1,
     spriteAssetId: null,
     portraitAssetId: null,
     tag: '',
     notes: '',
     abilities: [],
+    profile: null,
     updatedAt: 0,
     ...input,
   }
 }
+
+/** How many times it acts in a round: its rank says it, or the GM for a sheet without a profile. */
+export const turnsOf = (unit: Pick<Unit, 'profile' | 'turns'>): number =>
+  unit.profile ? rankTurns(unit.profile.rank) : unit.turns
 
 /**
  * The combatant a sheet puts on the field. Party members bring their current PV/PM;
@@ -116,6 +166,7 @@ export function combatantFromUnit(unit: Unit, id: string, name = unit.name): New
     hp: party ? Math.min(unit.hp, unit.maxHp) : unit.maxHp,
     maxMp: unit.maxMp,
     mp: party ? Math.min(unit.mp, unit.maxMp) : unit.maxMp,
+    turns: turnsOf(unit),
     spriteAssetId: unit.spriteAssetId,
     portraitAssetId: unit.portraitAssetId,
   }

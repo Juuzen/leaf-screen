@@ -316,14 +316,17 @@ type StatusPickerProps = {
   value: readonly StatusId[]
   onToggle: (status: StatusId) => void
   disabled?: boolean
+  /** What the statuses are for; by default those an action applies. */
+  label?: string
 }
 
 /** Statuses applied on impact, drawn with the badges the players see. */
-export function StatusPicker({ value, onToggle, disabled }: StatusPickerProps) {
+export function StatusPicker({ value, onToggle, disabled, label }: StatusPickerProps) {
   const { t } = useTranslation()
+  const title = label ?? t('master.action.statuses')
   return (
-    <div role="group" aria-label={t('master.action.statuses')} className="flex flex-col gap-1">
-      <span className={LABEL}>{t('master.action.statuses')}</span>
+    <div role="group" aria-label={title} className="flex flex-col gap-1">
+      <span className={LABEL}>{title}</span>
       <div className="flex flex-wrap gap-1.5">
         {STATUS_IDS.map((status) => {
           const on = value.includes(status)

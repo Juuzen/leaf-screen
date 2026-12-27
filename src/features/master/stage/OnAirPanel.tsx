@@ -38,13 +38,14 @@ function ProgramSwitch() {
   const mode = useShowStore((s) => s.show.mode)
   const dispatch = useShowStore((s) => s.dispatch)
   // An intro always plays to its end: no going back to the scene before that.
-  if (phase === 'preparation' || phase === 'intro' || !live) return null
+  if (phase === 'idle' || phase === 'intro' || !live) return null
 
   const option = (on: boolean, label: string, onClick: () => void) => (
     <button
       type="button"
       aria-pressed={on}
-      onClick={onClick}
+      // Already on the screen: showing it again would start its fade and its music over.
+      onClick={() => !on && onClick()}
       className={`${WINDOW_BUTTON} min-w-0 flex-1 ${on ? WINDOW_ON : WINDOW_OFF}`}
     >
       <span className="truncate">{label}</span>

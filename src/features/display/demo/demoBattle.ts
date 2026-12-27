@@ -5,14 +5,30 @@ import { createCombatant, createDefaultPresentation, SILENT_PLAN, type BattleSta
  * healthy, Crisis, KO, statuses, MP, revealed/hidden enemy stats, flipped sprite, long names.
  */
 export const demoBattle: BattleState = {
+  encounterId: 'demo',
   name: 'Demo',
   phase: 'active',
   outcome: null,
+  outcomeSeconds: 10,
+  closesAt: null,
+  // Halfway through a round.
+  initiative: {
+    first: 'ally',
+    round: 2,
+    taken: [
+      { side: 'ally', id: 'a1' },
+      { side: 'enemy', id: 'e5' },
+      { side: 'ally', id: 'a4' },
+    ],
+    lastRound: null,
+  },
   fadeSeconds: null,
   audio: SILENT_PLAN,
   intro: null,
   effects: [],
   transition: null,
+  battleAbilities: {},
+  studied: {},
   backgroundAssetId: null,
   presentation: {
     ...createDefaultPresentation(),
@@ -76,6 +92,7 @@ export const demoBattle: BattleState = {
       side: 'enemy',
       maxHp: 120,
       hp: 101,
+      turns: 3,
       flipSprite: true,
     }),
   ],

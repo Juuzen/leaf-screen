@@ -68,6 +68,14 @@ describe('Settings', () => {
     await waitFor(async () => expect((await library.getShowDefaults()).musicFadeSeconds).toBe(5))
   })
 
+  it('saves how long the banner of the outcome stays', async () => {
+    renderMaster('/master/settings')
+    const time = await screen.findByLabelText("Durata del banner dell'esito")
+    expect(time).toHaveValue('10')
+    await userEvent.selectOptions(time, '20 s')
+    await waitFor(async () => expect((await library.getShowDefaults()).outcomeSeconds).toBe(20))
+  })
+
   it('has no monitor choice in the browser', async () => {
     renderMaster('/master/settings')
     await screen.findByLabelText('Dissolvenza tra le scene')

@@ -14,10 +14,8 @@ import {
 import { createEventBus, type EventBus } from '@/shared/lib/eventBus'
 import { STORAGE_KEYS } from '@/shared/lib/storageKeys'
 
-import { migratePersistedBattle } from './migrations'
-
 export const BATTLE_STORAGE_KEY = STORAGE_KEYS.battle
-export const BATTLE_STORAGE_VERSION = 11
+export const BATTLE_STORAGE_VERSION = 15
 
 /** Published after every state change; the sync layer forwards it to the Display. */
 export type BattleChange = { state: BattleState; events: BattleEvent[] }
@@ -68,8 +66,9 @@ export function createBattleStore(options: BattleStoreOptions = {}): BattleStore
         set({ lastError: result.error })
         return result
       }
-      // No-op commands (e.g. setting an already active status) change nothing.
-      if (result.state === battle) return result
+      // No-op commands (e.g. setting an already active status) change nothing. An action on
+      // nobody may leave the state as it was, but the players have it to see.
+      if (result.state === battle && result.events.length === 0) return result
 
       set({ battle: result.state, lastError: null })
       changes.emit({ state: result.state, events: result.events })
@@ -91,9 +90,9 @@ export function createBattleStore(options: BattleStoreOptions = {}): BattleStore
             storage: createJSONStorage<PersistedBattle>(() => storage),
             partialize: (s): PersistedBattle => ({ battle: s.battle }),
             merge: mergePersisted,
-            // Bump BATTLE_STORAGE_VERSION and extend migrations.ts when the shape changes.
-            migrate: (persisted, version) =>
-              migratePersistedBattle(persisted, version) as PersistedBattle,
+            // Bump BATTLE_STORAGE_VERSION and convert here when the shape changes. Saves made
+            // before v15 are dropped: the encounter is in the library, ready to go on air again.
+            migrate: () => ({ battle: createEmptyBattle() }),
           }),
         )
 

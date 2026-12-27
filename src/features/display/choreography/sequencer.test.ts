@@ -123,6 +123,19 @@ describe('sequencer', () => {
     expect(stages).toEqual([])
   })
 
+  it('an action on nobody is played too, and brings the new state at its end', async () => {
+    const { sequencer, applied, stages, landed } = setup()
+    const guard = opening({ effect: null, targetIds: [], split: { cost: 0, hits: [] } })
+    sequencer.enqueue(battle('guard'), [guard])
+    await advance(0)
+    expect(stages.at(-1)).toMatchObject({ actorId: 'hero', name: 'Fendente' })
+    expect(applied).toEqual([])
+    await advance(WHOLE.none)
+    expect(applied).toEqual([{ name: 'guard', events: [], orc: 30 }])
+    expect(landed).toEqual([['ACTION_PERFORMED']])
+    expect(stages.at(-1)).toBeNull()
+  })
+
   it('lands the blows of a sequence one by one, and the KO at the end', async () => {
     const { sequencer, applied, stages, landed } = setup()
     const blow = (hp: number): BattleEvent => ({ type: 'DAMAGED', id: 'orc', amount: 15, hp })
@@ -189,6 +202,17 @@ describe('sequencer', () => {
     await advance(WHOLE.slash * 3)
     expect(names()).toEqual(['playing', 'burst 0', 'burst 1', 'burst 2', 'burst 3'])
     expect(new Set(stages.filter(Boolean).map((s) => s!.runId)).size).toBe(4)
+  })
+
+  it('updates without events (volumes, study window) never make it skip a sequence', async () => {
+    const { sequencer, stages, names } = setup()
+    sequencer.enqueue(battle('first'), action())
+    await advance(0)
+    sequencer.enqueue(battle('second'), action({ name: 'Secondo' }))
+    for (let i = 0; i < MAX_BACKLOG * 2; i++) sequencer.enqueue(battle(`plain ${i}`), [])
+    await advance(WHOLE.slash * 2 + 100)
+    expect(stages.some((s) => s?.name === 'Secondo')).toBe(true)
+    expect(names().at(-1)).toBe(`plain ${MAX_BACKLOG * 2 - 1}`)
   })
 
   it('applies actions at once when the OS asks to reduce motion', () => {

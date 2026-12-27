@@ -2,18 +2,15 @@ import { AnimatePresence, motion } from 'motion/react'
 
 import { useChoreoStore } from '../choreography/choreoStore'
 
-/**
- * JRPG skill-name banner at the top of the screen while an action is played.
- * The enemy info band steps aside meanwhile (see BattleScene), so the top is free.
- */
-export function ActionBanner() {
+/** JRPG skill-name banner at the top centre while an action is played, under the turn tracker. */
+export function ActionBanner({ top }: { top: number }) {
   const stage = useChoreoStore((s) => s.stage)
   const name = stage?.name ?? ''
 
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 top-8 flex justify-center"
-      style={{ zIndex: 1600 }}
+      className="pointer-events-none absolute inset-x-0 flex justify-center"
+      style={{ top, zIndex: 1600 }}
     >
       <AnimatePresence>
         {name && (

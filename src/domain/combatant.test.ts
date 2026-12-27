@@ -57,6 +57,7 @@ describe('createCombatant', () => {
       hp: 50,
       maxMp: 0,
       mp: 0,
+      turns: 1,
       statuses: [],
       spriteAssetId: null,
       portraitAssetId: null,

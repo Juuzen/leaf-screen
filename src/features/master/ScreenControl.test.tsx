@@ -6,6 +6,7 @@ import { battleStore } from '@/app/store'
 import { startDisplaySync } from '@/app/sync/displaySync'
 import { SYNC_CHANNEL_NAME } from '@/app/sync/protocol'
 import { createCombatant, createEmptyBattle, type BattleState } from '@/domain'
+import { startEncounterCommand } from '@/domain/encounter.test-utils'
 import { createBroadcastChannelTransport } from '@/infra/sync/broadcastChannelTransport'
 import { STORAGE_KEYS } from '@/shared/lib/storageKeys'
 
@@ -20,6 +21,7 @@ function seed(state: Partial<BattleState> = {}) {
   battleStore.setState({
     battle: {
       ...createEmptyBattle(),
+      phase: 'active',
       combatants: [
         createCombatant({ id: 'hero', name: 'Lyra', side: 'ally', maxHp: 40, maxMp: 30 }),
         createCombatant({ id: 'orc', name: 'Orco', side: 'enemy', maxHp: 50 }),
@@ -191,31 +193,17 @@ describe('Screen Control', () => {
   })
 
   describe('battle', () => {
-    it('starts in preparation: enemies are hidden from players until the start', () => {
+    it('has its commands on this page, not in the header', () => {
       setup()
-      expect(screen.getByTestId('battle-phase')).toHaveAttribute('data-phase', 'preparation')
-      expect(screen.getByText('Nascosti ai giocatori')).toBeInTheDocument()
-      const preview = screen.getByRole('region', { name: 'Schermo giocatori' })
-      expect(within(preview).getByTestId('program-black')).toBeInTheDocument()
-      expect(within(preview).queryByTestId('party-slot-hero')).not.toBeInTheDocument()
-
-      act(() => {
-        battleStore.getState().dispatch({ type: 'START_BATTLE' })
-      })
-      expect(battle().phase).toBe('active')
-      expect(screen.queryByText('Nascosti ai giocatori')).not.toBeInTheDocument()
-      expect(within(preview).getByTestId('party-slot-hero')).toBeInTheDocument()
-      expect(within(preview).getByTestId('nameplate-orc')).toBeInTheDocument()
+      const header = screen.getByTestId('display-connection').closest('header')!
+      expect(within(header).queryByTestId('battle-phase')).not.toBeInTheDocument()
+      expect(screen.getByTestId('battle-phase')).toHaveAttribute('data-phase', 'active')
     })
 
-    it('has no start button in the header: battles are started from the Regia', () => {
-      setup()
-      expect(screen.queryByRole('button', { name: 'Inizia battaglia' })).not.toBeInTheDocument()
-    })
-
-    it('ends the battle with an outcome; the field stays until the scene ends', async () => {
-      seed({ phase: 'active' })
-      const user = setup()
+    it('ends with an outcome, which can be taken back; then closes by itself or at once', async () => {
+      seed({ outcomeSeconds: 10 })
+      const user = userEvent.setup()
+      const router = renderMaster()
       await user.click(screen.getByRole('button', { name: 'Termina battaglia' }))
       const form = screen.getByRole('dialog', { name: 'Termina battaglia' })
       await user.click(within(form).getByRole('radio', { name: 'Personalizzato' }))
@@ -224,31 +212,58 @@ describe('Screen Control', () => {
       await user.type(within(form).getByLabelText('Testo del banner'), 'Tregua')
       await user.click(show)
 
-      expect(battle().phase).toBe('ended')
-      expect(battle().outcome).toEqual({ kind: 'custom', text: 'Tregua' })
+      expect(battle()).toMatchObject({
+        phase: 'ended',
+        outcome: { kind: 'custom', text: 'Tregua' },
+      })
       expect(find('orc')).toBeDefined()
-      expect(screen.getByText('Battaglia terminata: Personalizzato')).toBeInTheDocument()
+      const controls = screen.getByTestId('battle-phase')
+      expect(controls).toHaveTextContent(
+        /Battaglia terminata: Personalizzato.*schermo nero tra (9|10) s/,
+      )
 
       // A wrong ending can be taken back.
-      await user.click(screen.getByRole('button', { name: 'Riprendi battaglia' }))
-      expect(battle().phase).toBe('active')
-      expect(battle().outcome).toBeNull()
+      await user.click(within(controls).getByRole('button', { name: 'Riprendi battaglia' }))
+      expect(battle()).toMatchObject({ phase: 'active', outcome: null, closesAt: null })
 
       await user.click(screen.getByRole('button', { name: 'Termina battaglia' }))
       await user.click(screen.getByRole('radio', { name: 'Fuga' }))
       await user.click(screen.getByRole('button', { name: 'Mostra il banner' }))
-      expect(battle().outcome).toEqual({ kind: 'flee', text: '' })
+      await user.click(screen.getByRole('button', { name: 'Chiudi subito' }))
+      expect(battle()).toMatchObject({ phase: 'idle', combatants: [] })
+      await waitFor(() => expect(router.state.location.pathname).toBe('/master/stage'))
+    })
 
-      await user.click(screen.getByRole('button', { name: 'Termina scena' }))
-      expect(find('orc')).toBeDefined()
-      await user.click(screen.getByRole('button', { name: 'Conferma: termina la scena' }))
-      expect(battle().combatants).toEqual([])
-      expect(battle().phase).toBe('preparation')
-      expect(within(field()).getByRole('tablist', { name: 'Schiera' })).toBeInTheDocument()
+    it('can end without a banner', async () => {
+      const user = setup()
+      await user.click(screen.getByRole('button', { name: 'Termina battaglia' }))
+      await user.click(screen.getByRole('button', { name: 'Oppure termina senza banner' }))
+      expect(battle().phase).toBe('idle')
+    })
+
+    it('a battle that closes leaves the GM where they are, on another page', async () => {
+      const router = renderMaster('/master/encounters')
+      await screen.findByRole('region', { name: 'Incontri' })
+      act(() => {
+        battleStore.getState().dispatch({ type: 'END_ENCOUNTER' })
+      })
+      expect(router.state.location.pathname).toBe('/master/encounters')
+    })
+
+    it('while the intro plays the field is locked, and the encounter can be given up', async () => {
+      battleStore.setState({ battle: createEmptyBattle() })
+      const user = setup()
+      act(() => {
+        const intro = { assetId: 'horn', volume: 100, fadeSeconds: 0, durationSeconds: 60 }
+        battleStore.getState().dispatch(startEncounterCommand({ intro }))
+      })
+      expect(screen.getByTestId('battle-phase')).toHaveTextContent(/Intro in corso (59|60) s/)
+      expect(screen.getByText(/Suona l'intro/)).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Interrompi incontro' }))
+      expect(battle().phase).toBe('idle')
     })
 
     it('offers the obvious ending in one click when a whole side is KO', async () => {
-      seed({ phase: 'active' })
       const user = setup()
       expect(screen.queryByRole('button', { name: 'Vittoria' })).not.toBeInTheDocument()
       act(() => {
@@ -296,11 +311,12 @@ describe('Screen Control', () => {
   })
 
   it('shows the live badge in the sidebar while the battle runs', () => {
-    setup()
+    battleStore.setState({ battle: createEmptyBattle() })
+    renderMaster('/master/settings')
     const nav = screen.getByRole('navigation', { name: 'Sezioni della plancia' })
     expect(within(nav).queryByText('In corso')).not.toBeInTheDocument()
     act(() => {
-      battleStore.getState().dispatch({ type: 'START_BATTLE' })
+      battleStore.getState().dispatch(startEncounterCommand())
     })
     expect(within(nav).getByText('In corso')).toBeInTheDocument()
   })
@@ -308,7 +324,9 @@ describe('Screen Control', () => {
   it('lists the keyboard shortcuts on "?" (not while typing) and closes on Escape', async () => {
     const user = setup()
     const title = () => screen.queryByRole('heading', { name: 'Scorciatoie da tastiera' })
-    await user.type(screen.getByLabelText('Nome (facoltativo)'), '?')
+    await user.click(screen.getByRole('button', { name: 'Schiera' }))
+    await user.click(screen.getByRole('tab', { name: 'Al volo' }))
+    await user.type(screen.getByLabelText('Nome'), '?')
     expect(title()).not.toBeInTheDocument()
 
     await user.click(document.body)
@@ -322,7 +340,6 @@ describe('Screen Control', () => {
 
   describe('floating preview', () => {
     it('renders the player screen live; the strip button closes and reopens it', async () => {
-      seed({ phase: 'active' })
       const user = setup()
       const preview = screen.getByRole('region', { name: 'Schermo giocatori' })
       expect(within(preview).getByTestId('party-slot-hero')).toBeInTheDocument()

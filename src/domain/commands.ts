@@ -1,8 +1,10 @@
 import { ActionSchema, type Action } from './action'
 import type { SceneEffect, Transition } from './ambience'
-import { MAX_VOLUME, SILENT_PLAN, type AudioPlan, type Intro } from './audio'
+import { MAX_VOLUME, type AudioPlan, type Intro } from './audio'
 import {
+  abilityOwnerKey,
   BattleStateSchema,
+  createEmptyBattle,
   findCombatant,
   PresentationSchema,
   type AudioSettings,
@@ -19,18 +21,29 @@ import {
   type Combatant,
   type CombatantId,
   type NewCombatant,
+  type Side,
 } from './combatant'
 import { domainError, type DomainError } from './errors'
 import type { BattleEvent } from './events'
+import { freeLastTurn, settleRound, takeTurn } from './initiative'
 import { OutcomeSchema, type Outcome } from './outcome'
 import type { StatusId } from './status'
-import { renamedCopy } from './unit'
+import type { StudyLevel } from './study'
+import { AbilitySchema, renamedCopy, type Ability } from './unit'
 
 type EditableFields =
-  'name' | 'maxHp' | 'maxMp' | 'hp' | 'mp' | 'spriteAssetId' | 'portraitAssetId' | 'flipSprite'
+  | 'name'
+  | 'maxHp'
+  | 'maxMp'
+  | 'hp'
+  | 'mp'
+  | 'turns'
+  | 'spriteAssetId'
+  | 'portraitAssetId'
+  | 'flipSprite'
 
 /** What a combatant takes from its library sheet while on the field. */
-export type SheetFields = 'name' | 'maxHp' | 'maxMp' | 'spriteAssetId' | 'portraitAssetId'
+export type SheetFields = 'name' | 'maxHp' | 'maxMp' | 'turns' | 'spriteAssetId' | 'portraitAssetId'
 
 export type PresentationChanges = {
   revealAllEnemyStats?: boolean
@@ -45,11 +58,13 @@ export type BattleCommand =
   /** Adds several combatants at once (e.g. "Goblin ×3" from the bestiary): one undo step. */
   | { type: 'DEPLOY'; combatants: NewCombatant[] }
   /**
-   * Replaces the field with a prepared encounter: both sides, name and background. The battle
-   * goes back to preparation, so the enemies stay hidden until START_BATTLE.
+   * An encounter goes on air: both sides, name, background and sound. With an intro its field
+   * stays hidden until END_INTRO, else the fight begins at once. It takes the place of a battle
+   * that has ended, not of one in progress.
    */
   | {
-      type: 'LOAD_ENCOUNTER'
+      type: 'START_ENCOUNTER'
+      encounterId: string
       name: string
       backgroundAssetId: string | null
       /** The encounter's music, played from the start of the battle; null = silence. */
@@ -58,6 +73,7 @@ export type BattleCommand =
       effects?: SceneEffect[]
       transition?: Transition | null
       fadeSeconds: number | null
+      outcomeSeconds: number
       combatants: NewCombatant[]
     }
   | { type: 'UPDATE_COMBATANT'; id: CombatantId; changes: Partial<Pick<Combatant, EditableFields>> }
@@ -87,17 +103,38 @@ export type BattleCommand =
   | { type: 'SET_BACKGROUND'; assetId: string | null }
   | { type: 'RENAME_BATTLE'; name: string }
   | { type: 'LOAD_BATTLE'; state: BattleState }
-  /** Reveals the prepared enemies to the players. */
-  | { type: 'START_BATTLE' }
   /** The intro track is over: the fighters come in and the battle begins. */
   | { type: 'END_INTRO' }
   /** A choreographed action (attack, spell…) on one or more targets: one undo step. */
-  | { type: 'PERFORM_ACTION'; action: Action }
-  /** The battle is over: its banner goes up and the screen stays as it is. */
-  | { type: 'END_BATTLE'; outcome: Outcome }
+  | {
+      type: 'PERFORM_ACTION'
+      action: Action
+      /** It is the actor's turn of the round, if it can be: out of turn the tracker stays put. */
+      takesTurn?: boolean
+    }
+  /** Who won the initiative: the tracker starts from the first round. null takes it away. */
+  | { type: 'SET_INITIATIVE'; first: Side | null }
+  /** A turn that goes by without an action; nothing happens if it cannot be theirs. */
+  | { type: 'TAKE_TURN'; id: CombatantId }
+  /** The last turn taken goes back to nobody. What was done in it stays done. */
+  | { type: 'FREE_LAST_TURN' }
+  /**
+   * Keeps a free action among the combatant's abilities until the encounter ends (shared by
+   * copies of the same sheet). One with the same name, case aside, is replaced in place.
+   */
+  | { type: 'REMEMBER_ABILITY'; id: CombatantId; ability: Ability }
+  /** Drops an ability remembered with REMEMBER_ABILITY. */
+  | { type: 'FORGET_ABILITY'; id: CombatantId; abilityId: string }
+  /** How much the players have learnt of this enemy, kept until the encounter ends. */
+  | { type: 'SET_STUDY_LEVEL'; id: CombatantId; level: StudyLevel }
+  /**
+   * The battle is over: its banner goes up and the screen stays as it is, for the encounter's
+   * `outcomeSeconds` from `now` (epoch ms). Whoever keeps the time then sends END_ENCOUNTER.
+   */
+  | { type: 'END_BATTLE'; outcome: Outcome; now: number }
   /** Takes the banner down and goes on fighting (e.g. an ending chosen by mistake). */
   | { type: 'RESUME_BATTLE' }
-  /** Everyone leaves the field, back to an empty battle in preparation: the scene returns. */
+  /** Everyone leaves the field, with or without an outcome: the scene returns. */
   | { type: 'END_ENCOUNTER' }
 
 export type CommandResult =
@@ -197,6 +234,15 @@ function mergePresentation(current: Presentation, changes: PresentationChanges):
   }
 }
 
+/** No battle: what is left is how the GM set the screen up, with nothing revealed. */
+const emptied = (state: BattleState): BattleState => ({
+  ...createEmptyBattle(),
+  presentation: mergePresentation(state.presentation, {
+    revealAllEnemyStats: false,
+    enemyPanel: { visible: false },
+  }),
+})
+
 const clampVolume = (v: number) => Math.min(Math.max(Math.round(v), 0), MAX_VOLUME)
 
 function mergeAudio(current: AudioSettings, changes: Partial<AudioSettings> = {}): AudioSettings {
@@ -258,7 +304,7 @@ const KIND_COMMAND = {
  * and statuses), all or nothing. The chain's events follow ACTION_PERFORMED, which opens the
  * sequence on the Display (only while the battle is in progress: see the projection).
  */
-function performAction(state: BattleState, input: Action): CommandResult {
+function performAction(state: BattleState, input: Action, takesTurn: boolean): CommandResult {
   const parsed = ActionSchema.safeParse(input)
   if (!parsed.success) return fail(domainError('INVALID_ACTION', parsed.error.message))
   const action = parsed.data
@@ -272,11 +318,12 @@ function performAction(state: BattleState, input: Action): CommandResult {
     return fail(domainError('NOT_ENOUGH_MP', `${actor.name} has ${actor.mp} MP`))
   }
 
-  let current = state
+  // Before the blows: who falls by their own hand has acted all the same.
+  let current = actor && takesTurn ? takeTurn(state, actor.id) : state
   /** Applies some commands and says what happened. They cannot fail: all was checked above. */
   const apply = (steps: BattleCommand[]): BattleEvent[] =>
     steps.flatMap((step) => {
-      const result = applyCommand(current, step)
+      const result = reduce(current, step)
       if (!result.ok) throw new Error(result.error.message)
       current = result.state
       return result.events
@@ -343,8 +390,15 @@ const DURING_INTRO: ReadonlySet<BattleCommand['type']> = new Set([
 /**
  * Pure reducer: applies a command and returns the new state plus the events it produced.
  * Never mutates its input. Invalid commands return `{ ok: false }` and leave state untouched.
+ * Whatever used up the last turn of the round, the next one begins here.
  */
 export function applyCommand(state: BattleState, command: BattleCommand): CommandResult {
+  const result = reduce(state, command)
+  return result.ok ? { ...result, state: settleRound(result.state) } : result
+}
+
+/** The command alone: a command made of others must not end the round halfway. */
+function reduce(state: BattleState, command: BattleCommand): CommandResult {
   if (state.phase === 'intro' && !DURING_INTRO.has(command.type)) {
     return fail(domainError('INTRO_PLAYING', 'The fighters come in when the intro ends'))
   }
@@ -356,27 +410,29 @@ export function applyCommand(state: BattleState, command: BattleCommand): Comman
       if (command.combatants.length === 0) return ok(state, [])
       return addCombatants(state, command.combatants)
 
-    case 'LOAD_ENCOUNTER': {
-      const base: BattleState = {
-        ...state,
-        name: command.name.trim(),
-        phase: 'preparation',
-        outcome: null,
-        backgroundAssetId: command.backgroundAssetId,
-        fadeSeconds: command.fadeSeconds,
-        audio: command.audio,
-        intro: command.intro ?? null,
-        effects: command.effects ?? [],
-        transition: command.transition ?? null,
-        combatants: [],
-        presentation: mergePresentation(state.presentation, {
-          revealAllEnemyStats: false,
-          enemyPanel: { visible: false },
-        }),
+    case 'START_ENCOUNTER': {
+      if (state.phase === 'active') {
+        return fail(domainError('BATTLE_IN_PROGRESS', 'End the battle in progress first'))
       }
-      const result = addCombatants(base, command.combatants)
+      const intro = command.intro ?? null
+      const result = addCombatants(
+        {
+          ...emptied(state),
+          encounterId: command.encounterId,
+          name: command.name.trim(),
+          phase: intro ? 'intro' : 'active',
+          backgroundAssetId: command.backgroundAssetId,
+          fadeSeconds: command.fadeSeconds,
+          outcomeSeconds: command.outcomeSeconds,
+          audio: command.audio,
+          intro,
+          effects: command.effects ?? [],
+          transition: command.transition ?? null,
+        },
+        command.combatants,
+      )
       if (!result.ok) return result
-      return ok(result.state, [{ type: 'BATTLE_LOADED', state: result.state }])
+      return ok(result.state, [{ type: intro ? 'INTRO_STARTED' : 'BATTLE_STARTED' }])
     }
 
     case 'UPDATE_COMBATANT': {
@@ -409,7 +465,7 @@ export function applyCommand(state: BattleState, command: BattleCommand): Comman
         // Saving a sheet without touching what the field uses changes nothing here.
         const keys = Object.keys(changes) as (keyof typeof changes)[]
         if (keys.every((k) => current[k] === changes[k])) continue
-        const result = applyCommand(next, { type: 'UPDATE_COMBATANT', id: current.id, changes })
+        const result = reduce(next, { type: 'UPDATE_COMBATANT', id: current.id, changes })
         if (!result.ok) return result
         next = result.state
         events.push(...result.events)
@@ -498,13 +554,63 @@ export function applyCommand(state: BattleState, command: BattleCommand): Comman
     }
 
     case 'PERFORM_ACTION':
-      return performAction(state, command.action)
+      return performAction(state, command.action, command.takesTurn ?? false)
 
-    case 'START_BATTLE':
-      // An ended battle goes on with RESUME_BATTLE, not by starting again.
-      if (state.phase !== 'preparation') return ok(state, [])
-      if (state.intro) return ok({ ...state, phase: 'intro' }, [{ type: 'INTRO_STARTED' }])
-      return ok({ ...state, phase: 'active' }, [{ type: 'BATTLE_STARTED' }])
+    case 'SET_INITIATIVE': {
+      if (state.phase !== 'active') {
+        return fail(domainError('BATTLE_NOT_ACTIVE', 'The initiative needs a battle in progress'))
+      }
+      const { first } = command
+      const initiative = first && { first, round: 1, taken: [], lastRound: null }
+      return ok({ ...state, initiative }, [])
+    }
+
+    case 'TAKE_TURN':
+      if (!findCombatant(state, command.id)) return notFound(command.id)
+      return ok(takeTurn(state, command.id), [])
+
+    case 'FREE_LAST_TURN': {
+      const initiative = state.initiative && freeLastTurn(state.initiative)
+      return ok(initiative === state.initiative ? state : { ...state, initiative }, [])
+    }
+
+    case 'REMEMBER_ABILITY': {
+      const current = findCombatant(state, command.id)
+      if (!current) return notFound(command.id)
+      const parsed = AbilitySchema.safeParse(command.ability)
+      if (!parsed.success) return fail(domainError('INVALID_ABILITY', parsed.error.message))
+      const ability = parsed.data
+      const key = abilityOwnerKey(current)
+      const list = state.battleAbilities[key] ?? []
+      const sameName = (a: Ability) =>
+        a.name.toLocaleLowerCase() === ability.name.toLocaleLowerCase()
+      const next = list.some(sameName)
+        ? list.map((a) => (sameName(a) ? { ...ability, id: a.id } : a))
+        : [...list, ability]
+      // GM-only: the Display gets the new snapshot but has nothing to play.
+      return ok({ ...state, battleAbilities: { ...state.battleAbilities, [key]: next } }, [])
+    }
+
+    case 'SET_STUDY_LEVEL': {
+      const current = findCombatant(state, command.id)
+      if (!current) return notFound(command.id)
+      const key = abilityOwnerKey(current)
+      if (state.studied[key] === command.level) return ok(state, [])
+      return ok({ ...state, studied: { ...state.studied, [key]: command.level } }, [])
+    }
+
+    case 'FORGET_ABILITY': {
+      const current = findCombatant(state, command.id)
+      if (!current) return notFound(command.id)
+      const key = abilityOwnerKey(current)
+      const list = state.battleAbilities[key] ?? []
+      if (!list.some((a) => a.id === command.abilityId)) return ok(state, [])
+      const battleAbilities = { ...state.battleAbilities }
+      const next = list.filter((a) => a.id !== command.abilityId)
+      if (next.length > 0) battleAbilities[key] = next
+      else delete battleAbilities[key]
+      return ok({ ...state, battleAbilities }, [])
+    }
 
     case 'END_INTRO':
       if (state.phase !== 'intro') return ok(state, [])
@@ -516,7 +622,8 @@ export function applyCommand(state: BattleState, command: BattleCommand): Comman
       }
       const parsed = OutcomeSchema.safeParse(command.outcome)
       if (!parsed.success) return fail(domainError('INVALID_OUTCOME', parsed.error.message))
-      return ok({ ...state, phase: 'ended', outcome: parsed.data }, [
+      const closesAt = command.now + state.outcomeSeconds * 1000
+      return ok({ ...state, phase: 'ended', outcome: parsed.data, closesAt }, [
         { type: 'BATTLE_ENDED', outcome: parsed.data },
       ])
     }
@@ -525,30 +632,13 @@ export function applyCommand(state: BattleState, command: BattleCommand): Comman
       if (state.phase !== 'ended') {
         return fail(domainError('BATTLE_NOT_ENDED', 'Only an ended battle can be resumed'))
       }
-      return ok({ ...state, phase: 'active', outcome: null }, [{ type: 'BATTLE_RESUMED' }])
+      return ok({ ...state, phase: 'active', outcome: null, closesAt: null }, [
+        { type: 'BATTLE_RESUMED' },
+      ])
 
     case 'END_ENCOUNTER': {
       const removedIds = state.combatants.map((c) => c.id)
-      return ok(
-        {
-          ...state,
-          name: '',
-          phase: 'preparation',
-          outcome: null,
-          backgroundAssetId: null,
-          fadeSeconds: null,
-          audio: SILENT_PLAN,
-          intro: null,
-          effects: [],
-          transition: null,
-          combatants: [],
-          presentation: mergePresentation(state.presentation, {
-            revealAllEnemyStats: false,
-            enemyPanel: { visible: false },
-          }),
-        },
-        [{ type: 'ENCOUNTER_ENDED', removedIds }],
-      )
+      return ok(emptied(state), [{ type: 'ENCOUNTER_ENDED', removedIds }])
     }
   }
 }

@@ -43,6 +43,7 @@ const defaultWait = (ms: number) => new Promise<void>((resolve) => setTimeout(re
 
 /** The events of an action, shared out: what lands on each target, and what is left for the end. */
 export function shareOut(action: ActionEvent, events: readonly BattleEvent[]) {
+  if (action.split.hits.length === 0) return { hits: [], aftermath: [...events] }
   let from = action.split.cost
   const hits = action.split.hits.map((count) => events.slice(from, (from += count)))
   // The cost shows with the first blow: before it, nothing has happened yet.
@@ -124,9 +125,11 @@ export function createSequencer({
     ticks.push({
       atMs: plan.totalMs,
       run: () => {
-        if (aftermath.length === 0) return
+        // With nobody to strike nothing has landed yet: all of it comes now.
+        const landed = moments.length > 0
+        if (landed && aftermath.length === 0) return
         apply(state, aftermath)
-        onLand(aftermath)
+        onLand(landed ? aftermath : [action, ...aftermath])
       },
     })
     ticks.sort((a, b) => a.atMs - b.atMs)
@@ -172,7 +175,11 @@ export function createSequencer({
   return {
     enqueue(state, events) {
       if (disposed) return
-      queue.push({ state, events })
+      // Volumes, study window: with nothing to play, the newest state is enough. Many of them
+      // must not count as falling behind, or a waiting action would lose its sequence.
+      const last = queue.at(-1)
+      if (events.length === 0 && last?.events.length === 0) last.state = state
+      else queue.push({ state, events })
       if (!running) void run()
     },
     dispose() {

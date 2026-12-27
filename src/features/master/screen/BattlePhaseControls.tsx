@@ -1,9 +1,19 @@
-import { DoorOpen, Flag, PenLine, Play, Skull, Trophy, type LucideIcon } from 'lucide-react'
+import {
+  DoorOpen,
+  Flag,
+  Hourglass,
+  PenLine,
+  Play,
+  Skull,
+  Trophy,
+  type LucideIcon,
+} from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useBattleActions, useBattleStore } from '@/app/store'
+import { useBattleActions, useBattleStore, useShowStore } from '@/app/store'
 import {
+  introEndsAt,
   MAX_OUTCOME_TEXT,
   OUTCOME_KINDS,
   suggestedOutcome,
@@ -12,7 +22,8 @@ import {
 } from '@/domain'
 import { Button } from '@/shared/ui/Button'
 import { Popover } from '@/shared/ui/Popover'
-import { IntroStatus } from './IntroStatus'
+
+import { useSecondsLeft } from './useSecondsLeft'
 
 const OUTCOME_ICONS: Record<OutcomeKind, LucideIcon> = {
   victory: Trophy,
@@ -23,48 +34,6 @@ const OUTCOME_ICONS: Record<OutcomeKind, LucideIcon> = {
 
 const DANGER_TRIGGER =
   'control relief inline-flex h-10 shrink-0 items-center justify-center gap-1.5 bg-danger px-4 text-sm font-medium text-on-signal hover:bg-danger-hover focus-visible:outline-danger-focus aria-expanded:bg-danger-hover'
-
-/** Two-step "End scene": everyone leaves the field and the players go back to the scene. */
-function EndSceneButton({ quiet = false }: { quiet?: boolean }) {
-  const { t } = useTranslation()
-  const { dispatch } = useBattleActions()
-  const [armed, setArmed] = useState(false)
-
-  if (!armed) {
-    return (
-      <Button
-        variant={quiet ? 'ghost' : 'danger'}
-        size={quiet ? 'sm' : 'md'}
-        title={t('master.battle.endSceneHint')}
-        className={quiet ? 'self-start text-danger-ink' : ''}
-        onClick={() => setArmed(true)}
-      >
-        {!quiet && <Flag className="h-4 w-4" aria-hidden="true" />}
-        {quiet ? t('master.battle.abortScene') : t('master.battle.endScene')}
-      </Button>
-    )
-  }
-
-  return (
-    <div className="flex items-center gap-2">
-      <Button
-        variant="danger"
-        size={quiet ? 'sm' : 'md'}
-        autoFocus
-        title={t('master.battle.endSceneHint')}
-        onClick={() => {
-          dispatch({ type: 'END_ENCOUNTER' })
-          setArmed(false)
-        }}
-      >
-        {t('master.battle.endSceneConfirm')}
-      </Button>
-      <Button variant="ghost" size={quiet ? 'sm' : 'md'} onClick={() => setArmed(false)}>
-        {t('master.battle.endCancel')}
-      </Button>
-    </div>
-  )
-}
 
 /** Outcome and banner text; the obvious outcome (all enemies or all allies KO) is preselected. */
 function EndBattleForm({ onDone }: { onDone: () => void }) {
@@ -80,7 +49,7 @@ function EndBattleForm({ onDone }: { onDone: () => void }) {
   const submit = () => {
     if (missing) return
     const outcome: Outcome = { kind, text: text.trim() }
-    if (dispatch({ type: 'END_BATTLE', outcome }).ok) onDone()
+    if (dispatch({ type: 'END_BATTLE', outcome, now: Date.now() }).ok) onDone()
   }
 
   return (
@@ -143,7 +112,15 @@ function EndBattleForm({ onDone }: { onDone: () => void }) {
         {t('master.battle.endShow')}
       </Button>
       <div className="border-t border-line pt-3">
-        <EndSceneButton quiet />
+        <Button
+          variant="ghost"
+          size="sm"
+          title={t('master.battle.closeHint')}
+          className="self-start text-danger-ink"
+          onClick={() => dispatch({ type: 'END_ENCOUNTER' })}
+        >
+          {t('master.battle.endWithoutBanner')}
+        </Button>
       </div>
     </form>
   )
@@ -163,7 +140,13 @@ function SuggestedOutcomeButton() {
     <Button
       variant="primary"
       title={t(`master.battle.suggestHint.${suggested}`)}
-      onClick={() => dispatch({ type: 'END_BATTLE', outcome: { kind: suggested, text: '' } })}
+      onClick={() =>
+        dispatch({
+          type: 'END_BATTLE',
+          outcome: { kind: suggested, text: '' },
+          now: Date.now(),
+        })
+      }
     >
       <Icon className="h-4 w-4" aria-hidden="true" />
       {t(`master.battle.suggest.${suggested}`)}
@@ -171,17 +154,50 @@ function SuggestedOutcomeButton() {
   )
 }
 
-/** After the battle: what it ended with, back to fighting, or on to the next scene. */
-function EndedControls() {
+/** The intro is playing: how long before the fighters come in, or give the encounter up. */
+function IntroControls() {
+  const { t } = useTranslation()
+  const { dispatch } = useBattleActions()
+  const seconds = useSecondsLeft(useShowStore((s) => introEndsAt(s.show.audio.intro)))
+  return (
+    <>
+      <span
+        role="status"
+        title={t('master.battle.introHint')}
+        className="flex items-center gap-1.5 text-sm text-warning-note tabular-nums"
+      >
+        <Hourglass className="h-4 w-4" aria-hidden="true" />
+        {/* The number changes too often to be read aloud each time. */}
+        {t('master.battle.intro')} <span aria-hidden="true">{seconds} s</span>
+      </span>
+      <Button
+        variant="danger"
+        title={t('master.battle.closeHint')}
+        onClick={() => dispatch({ type: 'END_ENCOUNTER' })}
+      >
+        <Flag className="h-4 w-4" aria-hidden="true" />
+        {t('master.battle.giveUp')}
+      </Button>
+    </>
+  )
+}
+
+/** The banner is up: what it says, when the screen moves on, and the ways to change that. */
+function EndedControls({ closesAt }: { closesAt: number }) {
   const { t } = useTranslation()
   const { dispatch } = useBattleActions()
   const outcome = useBattleStore((s) => s.battle.outcome)
+  const toScene = useShowStore((s) => s.show.live !== null)
+  const seconds = useSecondsLeft(closesAt)
   const Icon = outcome ? OUTCOME_ICONS[outcome.kind] : Flag
   return (
-    <div className="flex items-center gap-2">
-      <span className="flex items-center gap-1.5 text-sm text-soft">
+    <>
+      <span role="status" className="flex items-center gap-1.5 text-sm text-soft tabular-nums">
         <Icon className="h-4 w-4" aria-hidden="true" />
         {outcome && t('master.battle.ended', { kind: t(`outcome.kinds.${outcome.kind}`) })}
+        <span aria-hidden="true">
+          · {t(toScene ? 'master.battle.toScene' : 'master.battle.toBlack', { seconds })}
+        </span>
       </span>
       <Button
         variant="ghost"
@@ -191,28 +207,33 @@ function EndedControls() {
         <Play className="h-4 w-4" aria-hidden="true" />
         {t('master.battle.resume')}
       </Button>
-      <EndSceneButton />
-    </div>
+      <Button
+        title={t('master.battle.closeHint')}
+        onClick={() => dispatch({ type: 'END_ENCOUNTER' })}
+      >
+        {t('master.battle.closeNow')}
+      </Button>
+    </>
   )
 }
 
 /**
- * The controls of a running battle (it is started from the Regia). Active → "End
- * battle" puts the outcome banner up (the screen stays as it is); Ended → "End scene" clears
- * the field and gives the screen back to the scene, or "Resume" goes back to fighting.
+ * How the battle ends, on its page. Active → "End battle" puts the outcome banner up; after its
+ * time the players go back to the scene by themselves. Meanwhile "Resume" goes back to fighting.
  */
 export function BattlePhaseControls() {
   const { t } = useTranslation()
   const phase = useBattleStore((s) => s.battle.phase)
+  const closesAt = useBattleStore((s) => s.battle.closesAt)
+  if (phase === 'idle') return null
 
   return (
-    <div data-testid="battle-phase" data-phase={phase} className="flex items-center gap-2">
-      {phase === 'intro' && (
-        <>
-          <IntroStatus />
-          <EndSceneButton />
-        </>
-      )}
+    <div
+      data-testid="battle-phase"
+      data-phase={phase}
+      className="flex flex-wrap items-center gap-2"
+    >
+      {phase === 'intro' && <IntroControls />}
       {phase === 'active' && (
         <>
           <SuggestedOutcomeButton />
@@ -232,7 +253,7 @@ export function BattlePhaseControls() {
           </Popover>
         </>
       )}
-      {phase === 'ended' && <EndedControls />}
+      {closesAt !== null && <EndedControls closesAt={closesAt} />}
     </div>
   )
 }

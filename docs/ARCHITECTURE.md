@@ -4,17 +4,17 @@ Web app React offline per il GM, su doppio schermo: scene a tutto schermo con mu
 
 ## Decisioni di perimetro (v1)
 
-| Tema           | Decisione                                                                                                                                                                                                                                                                                                                                                                                              |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Regole         | **PV** e soglia di **Crisi** (≤ metà PV max), **PM** tracciati e mostrati. Gli **status** (Lento, Confuso, Debole, Scosso, Furente, Avvelenato) sono **solo visivi**, senza effetti sul calcolo. **PI non gestiti.**                                                                                                                                                                                   |
-| Turni          | Nessuna gestione dei turni: il GM sceglie chi agisce.                                                                                                                                                                                                                                                                                                                                                  |
-| Asset          | Caricati dall'app e salvati in IndexedDB (disponibili offline).                                                                                                                                                                                                                                                                                                                                        |
-| Audio          | Riprodotto dalla finestra **Display**.                                                                                                                                                                                                                                                                                                                                                                 |
-| Sprite         | PNG statici o GIF animate, specchiati via CSS. **Ritratto separato** per lo slot del party.                                                                                                                                                                                                                                                                                                            |
-| Info nemici    | Nome, status e Crisi/KO sempre visibili (targhetta sul campo) fino a fine battaglia. PV/PM solo se rivelati dal GM, per singolo nemico o tutti insieme. Finestra nemici manuale o automatica (compare quando cambia qualcosa e sparisce dopo X secondi).                                                                                                                                               |
-| Fase battaglia | **In preparazione**: i giocatori vedono ancora la scena in onda (o il nero, se non ce n'è una) e non ricevono nessun combattente. **Inizia battaglia** → **Intro**, se l'incontro ne ha una: campo vuoto finché suona → **In corso**: party e nemici. **Termina battaglia** → **Terminata**: il banner dell'esito, lo schermo resta com'è. **Termina scena**: tutti via, si torna alla scena di prima. |
-| Lingue         | Codice in inglese, UI localizzata (it di default, en).                                                                                                                                                                                                                                                                                                                                                 |
-| Browser        | Basati su Chromium (Chrome/Edge): necessari per i video `.webm` con canale alpha. In alternativa l'app desktop Electron (fase 10), che usa lo stesso motore.                                                                                                                                                                                                                                           |
+| Tema           | Decisione                                                                                                                                                                                                                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Regole         | **PV** e soglia di **Crisi** (≤ metà PV max), **PM** tracciati e mostrati. Gli **status** (Lento, Confuso, Debole, Scosso, Furente, Avvelenato) sono **solo visivi**, senza effetti sul calcolo. **PI non gestiti.**                                                                                                           |
+| Turni          | Il tracker dell'iniziativa alterna i turni delle due fazioni e guida i giocatori; chi agisce lo sceglie sempre il GM, anche fuori turno.                                                                                                                                                                                       |
+| Asset          | Caricati dall'app e salvati in IndexedDB (disponibili offline).                                                                                                                                                                                                                                                                |
+| Audio          | Riprodotto dalla finestra **Display**.                                                                                                                                                                                                                                                                                         |
+| Sprite         | PNG statici o GIF animate, specchiati via CSS. **Ritratto separato** per lo slot del party.                                                                                                                                                                                                                                    |
+| Info nemici    | Nome, status e Crisi/KO sempre visibili (targhetta sul campo) fino a fine battaglia. PV/PM solo se rivelati dal GM, per singolo nemico o tutti insieme. Finestra nemici manuale o automatica (compare quando cambia qualcosa e sparisce dopo X secondi).                                                                       |
+| Fase battaglia | **Nessuna** (`idle`): in onda c'è la scena, o il nero. **Manda in onda** un incontro → **Intro**, se ne ha una: campo vuoto finché suona → **In corso**: party e nemici. **Termina battaglia** → **Terminata**: il banner dell'esito, per un tempo impostato. Poi, da sola: tutti via, si torna alla scena di prima o al nero. |
+| Lingue         | Codice in inglese, UI localizzata (it di default, en).                                                                                                                                                                                                                                                                         |
+| Browser        | Basati su Chromium (Chrome/Edge): necessari per i video `.webm` con canale alpha. In alternativa l'app desktop Electron (fase 10), che usa lo stesso motore.                                                                                                                                                                   |
 
 ## Principi
 
@@ -48,41 +48,41 @@ Dalla fase 18 i confini di `domain`, `shared`, `infra` e `display` sono controll
 - Si è in **Crisi** quando `0 < hp ≤ floor(maxHp / 2)`. A 0 PV il combattente è **KO** e non conta come in Crisi.
 - Gli status (`slow`, `dazed`, `weak`, `shaken`, `enraged`, `poisoned`) sono solo marcatori visivi.
 - `applyCommand(state, command)` è un riduttore puro che restituisce `{ ok, state, events }` oppure `{ ok: false, error }`. Non modifica mai l'input.
-- I comandi disponibili sono `ADD_COMBATANT`, `UPDATE_COMBATANT`, `REMOVE_COMBATANT`, `MOVE_COMBATANT`, `DAMAGE`, `HEAL`, `SET_HP`, `SPEND_MP`, `RESTORE_MP`, `SET_MP`, `SET_STATUS`, `SET_REVEAL_STATS`, `SET_PRESENTATION`, `SET_BACKGROUND`, `RENAME_BATTLE`, `LOAD_BATTLE`, `PERFORM_ACTION`, `SYNC_UNIT`, `START_BATTLE`, `END_BATTLE`, `RESUME_BATTLE` e `END_SCENE`. `SYNC_UNIT` porta sui combattenti schierati da una scheda le modifiche fatte in libreria (nome, PV/PM massimi, aspetto), tenendo il numero delle copie ("Goblin 2" → "Orco 2") e limitando PV/PM attuali ai nuovi massimi. `END_BATTLE` mette l'esito (fase 8); `END_SCENE` toglie tutti dal campo, torna in preparazione e nasconde di nuovo le informazioni sui nemici.
+- I comandi disponibili sono `ADD_COMBATANT`, `UPDATE_COMBATANT`, `REMOVE_COMBATANT`, `MOVE_COMBATANT`, `DAMAGE`, `HEAL`, `SET_HP`, `SPEND_MP`, `RESTORE_MP`, `SET_MP`, `SET_STATUS`, `SET_REVEAL_STATS`, `SET_PRESENTATION`, `SET_BACKGROUND`, `RENAME_BATTLE`, `LOAD_BATTLE`, `PERFORM_ACTION`, `SYNC_UNIT`, `START_ENCOUNTER`, `END_BATTLE`, `RESUME_BATTLE` e `END_ENCOUNTER`. `SYNC_UNIT` porta sui combattenti schierati da una scheda le modifiche fatte in libreria (nome, PV/PM massimi, aspetto), tenendo il numero delle copie ("Goblin 2" → "Orco 2") e limitando PV/PM attuali ai nuovi massimi. `END_BATTLE` mette l'esito (fase 8); `END_ENCOUNTER` toglie tutti dal campo e nasconde di nuovo le informazioni sui nemici.
 - Gli eventi (`DAMAGED`, `HEALED`, `CRISIS_ENTERED`, `KNOCKED_OUT`, `REVIVED`…) descrivono cosa è successo. Riportano l'importo effettivamente applicato, cioè senza l'eccesso di danno o di cura. Il Display li userà per la coreografia.
 
 **Store (`src/app/store`).** Usa Zustand (vanilla), un'istanza sola e solo nel Master.
 
 - `dispatch(command)` applica il comando e pubblica un `BattleChange` sul bus `battleStore.changes`, a cui si collega la sincronizzazione. I comandi senza effetto non pubblicano nulla.
-- Non c'è annullamento: le operazioni distruttive chiedono conferma (rimuovere un combattente, terminare la battaglia, sostituire il campo con una scena) e ogni valore si corregge con un'azione del GM.
-- Lo stato della battaglia viene salvato in `localStorage` (`leaf-screen.battle`) ed è versionato: ora è alla v8, e `migrations.ts` aggiorna i salvataggi delle versioni precedenti (v2: PM e ritratti; v3: fase della battaglia; v4: sfondo della schermata di attesa; v5: scheda di provenienza dei combattenti; v6: musica, volumi e muto; v7: posizione e profondità dal layout della scena; v8: esito della battaglia). Al ricaricamento viene validato con Zod; se è corrotto viene scartato.
+- Non c'è annullamento: le operazioni distruttive chiedono conferma (rimuovere un combattente, interrompere una battaglia con una scena) e ogni valore si corregge con un'azione del GM.
+- Lo stato della battaglia viene salvato in `localStorage` (`leaf-screen.battle`) ed è versionato: ora è alla v15 e un salvataggio di una versione precedente viene scartato (fase 37). Al ricaricamento viene validato con Zod; se è corrotto viene scartato.
 - Gli hook per React sono `useBattleStore`, `useBattleActions`, `useCombatants(side)` e `useCombatant(id)`.
 
 ## Display statico (fase 2)
 
-- **Stage:** lo spazio logico è 1920×1080. I nemici stanno a sinistra, il party a destra.
+- **Stage:** lo spazio logico è 1920×1080. I nemici stanno a sinistra, il party a destra. L'HUD sta in due colonne laterali larghe 340px (`hud/hudLayout.ts`), a 20px dal bordo e centrate in verticale: finestra nemici a sinistra, party a destra. L'area centrale (1200×1080) resta alla scena.
 - **Formazioni:** `formationSlots(count, side)` è una funzione pura e testata. `resolveSlots(combatants, side)` la usa per chi non ha un layout e la sostituisce con `placement` dove c'è (vedi [Layout della scena](#layout-della-scena)).
   - Fino a 4 combattenti stanno in una colonna sola; oltre si aggiungono altre colonne, con le righe sfalsate in diagonale.
   - Gli sprite più in basso sono un po' più grandi e vengono disegnati sopra gli altri.
-  - I gruppi numerosi vengono compressi per restare dentro lo schermo.
+  - I gruppi numerosi vengono compressi per restare nell'area centrale: la formazione automatica non finisce mai sotto le colonne dell'HUD. I layout manuali possono invece usare tutto lo stage.
 - **Sprite:** finché non c'è un'immagine si usa un placeholder (una sagoma con l'iniziale). `flipSprite` specchia solo le immagini vere; lo decide il layout della scena (o il toggle nel Dettaglio della plancia), non la scheda.
 - **Stati sullo sprite:** in Crisi ha un bagliore rosso pulsante, statico con `prefers-reduced-motion`. Se è KO appare desaturato.
-- **Pannello del party (in basso, centrato):** uno slot per alleato, ispirato ai JRPG 2D moderni. Ogni slot contiene:
+- **Pannello del party (colonna destra):** uno slot per alleato dall'alto in basso, ispirato ai JRPG 2D moderni. Ogni slot contiene:
   - il ritratto come sfondo; se manca si usa lo sprite, e se manca anche quello un placeholder;
   - la targhetta del nome con il tag Crisi/KO;
   - gli status;
   - le barre `PV` e `PM`, con valore e massimo. La barra dei PM compare solo se `maxMp > 0`.
 
-  La larghezza degli slot (`partySlotWidth`) si adatta al numero di alleati, così il pannello sta sempre nello schermo ed è bilanciato.
+  `partySlotLayout` sceglie altezza e forma degli slot in base al numero di alleati, così la colonna sta sempre nello stage. Fino a 4 alleati gli slot sono **carte** alte 232px con il ritratto come sfondo; con 5 si abbassano. Sotto i 180px (da 6 alleati) diventano **righe compatte**: ritratto in un riquadro a sinistra con gli status sopra, nome e barre a destra, con i valori PV sempre a 24px.
 
 - **Targhette nemici:** sono su un livello sopra tutti gli sprite e mostrano nome, Crisi/KO e status. Restano visibili anche a KO finché il GM non termina la scena (`END_SCENE`).
 - **Icone di stato:** sono le stesse ovunque: party, targhette, campo e finestra nemici. Ogni icona è un glifo bianco (Lucide, incluso nel pacchetto) su sfondo colorato. Gli status base (Lento, Confuso, Debole, Scosso) stanno in un **cerchio**, quelli maggiori (Furente, Avvelenato) in un **rombo**. L'ordine è sempre lo stesso (`sortStatuses`), così le icone non si spostano. Crisi e KO restano tag testuali. Tutti e 6 gli status più Crisi stanno su una riga sola.
-- **Finestra nemici (in alto, centrata):** è speculare al pannello del party, con carte compatte. Ogni carta ha tre righe fisse:
+- **Finestra nemici (colonna sinistra):** è speculare al pannello del party, con carte compatte. Ogni carta ha tre righe fisse:
   1. il nome, con ellissi se è troppo lungo;
   2. le icone di stato e il tag Crisi/KO;
   3. PV e PM come barre sottili affiancate, solo se rivelati (`revealStats` sul singolo nemico oppure `presentation.revealAllEnemyStats`).
 
-  Tutte le carte hanno la stessa altezza: con 10 nemici la fascia sta su 2 righe, alte circa 225px in tutto. La visibilità la decide `useEnemyPanelVisibility`:
+  Tutte le carte hanno la stessa altezza. Fino a 10 nemici stanno in una colonna; oltre, `enemyGrid` aggiunge colonne bilanciate che crescono verso il centro (è un pop-up, quindi coprire la scena per un momento è accettabile). La finestra entra ed esce da sinistra (32px e dissolvenza in 300ms) e resta visibile durante le azioni. La visibilità la decide `useEnemyPanelVisibility`:
   - `manual`: la finestra segue il flag `visible` impostato dal GM;
   - `auto`: compare quando cambia qualcosa che i giocatori possono vedere sui nemici e sparisce dopo `autoHideSeconds`. Ogni nuova modifica fa ripartire il conto alla rovescia, e il GM può comunque forzarla con `visible`.
 
@@ -102,10 +102,10 @@ Dalla fase 18 i confini di `domain`, `shared`, `infra` e `display` sono controll
 - **Schiera:** dal pulsante "Schiera" in testa al campo si apre un popover con le schede Scena, Party, Nemici (×N) e Al volo. A campo vuoto le stesse schede stanno direttamente sotto la lista e ci restano durante l'allestimento, finché il GM preme "Fatto" o inizia la battaglia.
 - **Dettaglio (a destra):**
   - nessuno selezionato: **Azione del GM**, senza attore (trappole, pozioni, correzioni);
-  - combattente selezionato: intestazione con PV/PM, status e note del GM della scheda; elenco delle abilità salvate (tipo, effetto, promemoria) più "Azione libera";
+  - combattente selezionato: intestazione con PV/PM, status e note del GM della scheda; elenco delle abilità salvate (tipo, effetto, promemoria), poi le azioni libere usate in questa battaglia ("Solo in questa battaglia"), più "Azione libera";
   - scelta un'abilità, il **compositore**: nome, effetto (anche "Nessun effetto"), costo PM se l'attore ha PM, e la lista dei bersagli. Ogni bersaglio spuntato ha il suo esito: tipo (Danno PV, Cura PV, Danno PM, Recupero PM), valore facoltativo e status da aggiungere o togliere (un clic su un'icona aggiunge lo status, o lo toglie se il bersaglio lo ha già). "Agisci" esegue `PERFORM_ACTION`; Invio in un campo fa lo stesso; Esc torna indietro di un livello.
 - **Anteprima flottante** (`master/preview`): lo schermo dei giocatori in una finestra sopra la plancia, in tutte le sezioni. Si trascina dalla barra del titolo (o con le frecce), si ridimensiona dall'angolo in 16:9, si riduce alla sola barra. Aperta/chiusa, posizione e dimensione restano nel browser (`leaf-screen.preview-window`); il pulsante "Anteprima" della barra in alto la mostra o la nasconde.
-- **Battaglia:** "Inizia battaglia" sta nell'anteprima della Regia; "Termina battaglia" apre la scelta dell'esito (fase 8); "Termina scena" chiede una conferma in due passi. In preparazione i nemici mostrano l'etichetta "Nascosti ai giocatori".
+- **Battaglia:** "Termina battaglia" apre la scelta dell'esito (fase 8); passato il suo tempo il banner se ne va e si torna alla scena (fase 37).
 - **Libreria in battaglia:** le schede Party e Nemici restano modificabili anche a battaglia in corso. Ogni salvataggio manda `SYNC_UNIT`, così chi è in campo da quella scheda si aggiorna subito. Per un personaggio in campo i PV/PM attuali sono in sola lettura nella scheda (si cambiano dalla plancia e tornano sulla scheda quando esce); una scheda in campo non si può eliminare.
 - **Errori di dominio:** compaiono in un banner localizzato in base al codice, che si può chiudere.
 - **Componenti UI condivisi** (`src/shared/ui`): `Button`, `TextField`, `NumberField`, `Toggle` (`role="switch"`), `Panel`, `Menu` e `Popover`.
@@ -176,6 +176,8 @@ L'azione è applicata come catena di comandi base, tutto o niente, con PM suffic
 
 Le abilità salvate (`Ability` sulla scheda) hanno un tipo facoltativo (`type`: mischia, distanza, incantesimo, incantesimo offensivo, altra azione), che serve solo al GM e non arriva al Display, e `effect` e `kind` facoltativi: `kind: null` è un'abilità di soli status.
 
+**Azioni libere ricordate.** Quando un combattente esegue un'azione libera con un nome, il compositore la trasforma in un'`Ability` (`abilityFromAction`: nome, effetto e suono come usati; tipo e status aggiunti come predefiniti; costo PM e valore come promemoria; gli status tolti restano fuori) e la salva con `REMEMBER_ABILITY` in `battle.battleAbilities`. La chiave è la scheda (`abilityOwnerKey`: `unit:<id>`, o `combatant:<id>` per chi è stato aggiunto al volo), quindi le copie dello stesso nemico le condividono. Un nome già presente, maiuscole a parte, aggiorna l'abilità invece di duplicarla; una con lo stesso nome di un'abilità della scheda non viene mostrata. `FORGET_ABILITY` ne toglie una. La libreria non cambia mai: `LOAD_ENCOUNTER` e `END_ENCOUNTER` svuotano l'elenco, e `projectForPlayers` non lo manda al Display.
+
 **Display: il regista** (`choreography/sequencer.ts`, indipendente da React). Ogni aggiornamento del Master passa da una coda:
 
 - gli aggiornamenti normali vengono applicati subito;
@@ -194,7 +196,7 @@ Il passo corrente si trova in `useChoreoStore`.
 
 - L'attaccante avanza di 90 px verso il centro e ha un bagliore di carica.
 - `EffectLayer` disegna l'effetto su ogni bersaglio, in SVG animato con Motion, con un proprio `AnimatePresence`: quello del cambio schermata con `initial={false}` altrimenti farebbe partire gli effetti dall'ultimo fotogramma.
-- `ActionBanner` mostra il nome in alto. Durante l'azione la fascia nemici si sposta e poi ritorna.
+- `ActionBanner` mostra il nome in alto al centro. L'HUD sta nelle colonne laterali, quindi la finestra nemici resta al suo posto e i giocatori vedono le barre scendere all'impatto.
 - Un effetto personalizzato (fase 7) mostra il suo video al posto del disegno integrato.
 
 **Master: il compositore** (`master/action`, `master/detail`).
@@ -408,7 +410,7 @@ Un file `.leaf` è uno zip (`fflate`): `manifest.json` e un file `assets/<id>` p
 - **Eliminare un'area** chiede se eliminare anche le sue scene o tenerle senza area. I suoi incontri restano sempre.
 - **Una sola dissolvenza** per ogni cosa (`fadeSeconds`). In un cambio vale quella di chi entra; se non entra nulla, quella di chi esce. `ShowState.fadeSeconds` dice quanto dura il cambio in corso, quindi il Display non deve calcolarlo. Il motore audio riceve `playMusic(id, { loop, fade })`.
 - **Niente schermata di attesa.** Senza scena né battaglia lo schermo è nero (`programOf` → `black`); durante la preparazione resta la scena.
-- **Migrazioni** (`domain/legacy.ts`, condiviso): Dexie v5, battaglia v10 (la v9 è del branch `phase-17-side-hud`), show v2, protocollo v3, `.fable` v2 che legge anche la v1. Delle tre dissolvenze della musica si tiene l'incrocio, poi l'entrata, poi l'uscita.
+- **Migrazioni** (`domain/legacy.ts`, condiviso): Dexie v5, battaglia v10, show v2, protocollo v3, `.fable` v2 che legge anche la v1. Delle tre dissolvenze della musica si tiene l'incrocio, poi l'entrata, poi l'uscita.
 
 Le sezioni sopra che parlano di schermata di attesa, `LOAD_SCENE`/`END_SCENE` e tre dissolvenze descrivono le fasi in cui sono nate.
 
@@ -429,7 +431,7 @@ Le sezioni sopra che parlano di schermata di attesa, `LOAD_SCENE`/`END_SCENE` e 
 - **Motore** (`infra/audio`): quattro canali; le tracce si decodificano in memoria (loop esatti al campione), quelle oltre 5 minuti si leggono in streaming, con un possibile minuscolo stacco al loop. Una musica nuova sfuma quella di prima solo quando è pronta.
 - **Mixer** (`master/audio/Mixer`), dalla Regia e dalla Battaglia. Accende, spegne e regola le tracce della scena o dell'incontro e quelle aggiunte al volo; le regolazioni valgono fino al cambio di scena.
 - **Aggiungi al volo** (`master/stage/QuickAdd`): qualunque file della libreria, o uno nuovo, su ciò che è in onda. Una traccia aggiunta ha `linkId: null` e finisce al cambio di contesto; un effetto aggiunto è uno che la scena non ha, e sta davanti ai suoi (`setLiveEffect`). Un file ancora in caricamento quando cambia il `cue` va solo in libreria.
-- **Tieni nella scena** (`app/show/keepInScene`): scrive nella scena in onda un solo elemento, com'è in quel momento, salvando solo ciò che differisce dalla libreria (`keepMusic`, `keepAmbient`). La musica prende la stella solo se la scena non ne aveva nessuna. Alla rilettura della scena `updatePlan` lega ciò che suona al nuovo collegamento, senza farlo ripartire. Gli incontri non cambiano mai dal vivo: la battaglia non sa da quale incontro viene.
+- **Tieni nella scena** (`app/show/keepInScene`): scrive nella scena in onda un solo elemento, com'è in quel momento, salvando solo ciò che differisce dalla libreria (`keepMusic`, `keepAmbient`). La musica prende la stella solo se la scena non ne aveva nessuna. Alla rilettura della scena `updatePlan` lega ciò che suona al nuovo collegamento, senza farlo ripartire. Gli incontri non cambiano mai dal vivo.
 - La musica di fine battaglia la avvia il Master (`battleLink`), come ogni altra.
 - **Migrazioni**: Dexie v6, battaglia v11, show v3, protocollo v4, `.fable` v3 (legge v1 e v2).
 
@@ -446,9 +448,8 @@ Le sezioni sopra che parlano di schermata di attesa, `LOAD_SCENE`/`END_SCENE` e 
 ## Intro degli incontri (fase 24)
 
 - **Fase `intro`** della battaglia, tra preparazione e combattimento: esiste solo se l'incontro ha una traccia di intro di durata nota. La proiezione non manda combattenti e il dominio rifiuta ogni comando tranne fine dell'intro, volumi e "Termina incontro" (`INTRO_PLAYING`).
-- **Chi decide la fine** è il Master (`app/show/introTimer`), dalla durata del file: riprende dal punto giusto dopo un ricaricamento e non dipende dal Display.
+- **Chi decide la fine** è il Master (`app/show/battleTimer`), dalla durata del file: riprende dal punto giusto dopo un ricaricamento e non dipende dal Display.
 - **Suono**: `LiveAudio.intro` suona, `LiveAudio.music` è ciò che la seguirà. Il motore programma la musica sull'orologio di Web Audio per l'istante esatto in cui l'intro finisce, senza dissolvenza; una musica scelta nel frattempo prende il suo posto. La musica di prima svanisce nel tempo indicato dall'intro.
-- Durante la preparazione il Display decodifica in anticipo intro e musica (`preload`), così partono subito.
 - L'intro comincia insieme alla transizione d'ingresso. Il suono di "Inizio battaglia" si sente quando entrano i combattenti.
 
 ## Motore degli effetti (fase 25)
@@ -497,7 +498,7 @@ Il progetto si chiama **Leaf Screen**: "Fable" era troppo vicino a "Fabula", che
 
 - **Nessuna compatibilità con i nomi di prima**, perché l'app non era ancora usata da nessuno. Chiavi, database, canale, `appId` e origine `app://leaf-screen` partono da zero, e i dati salvati come `fable-screen` o `fu-battle` non si leggono.
 - **File `.leaf`**: `format: 'leaf-screen'`, versione di nuovo 1. I `.fable` sono rifiutati.
-- **Aggiornamenti interni** (versioni Dexie, `app/store/migrations.ts`, `domain/legacy.ts`): restano come erano. Da qui in poi ogni cambio di formato richiede di nuovo la sua migrazione.
+- **Aggiornamenti interni** (versioni Dexie, `domain/legacy.ts`): restano come erano. Da qui in poi ogni cambio di formato richiede di nuovo la sua migrazione.
 
 ## Temi (fasi 31–34)
 
@@ -513,6 +514,41 @@ Il progetto si chiama **Leaf Screen**: "Fable" era troppo vicino a "Fabula", che
 - **Backup**: il tema viaggia con suoni e tempi, e si applica solo se il GM lo chiede. Nei file di prima manca, e il tema resta com'è.
 - **Superfici condivise** (`index.css`): `panel`, `card`, `floating`, `field` e `control` decidono come si disegna una superficie della plancia, `jrpg-window` la finestra di gioco. Le pagine aggiungono solo misure e spazi.
 - **Due colori sullo stesso elemento**: tra due classi dello stesso tipo vince quella che viene dopo nel CSS, non nel codice. Chi cambia il colore di un `Button` da fuori usa `!`.
+
+## Schede dei nemici e Studio (fase 35)
+
+- **Profilo** (`domain/profile.ts`): un nemico può avere livello, rango, specie, tratti, caratteristiche, difese, affinità e, solo per il GM, iniziativa, cattivo, fasi, parti, immunità agli status e voci di testo in tre sezioni (regole speciali, equipaggiamento, note). `derivedStats` ne ricava PV, PM, difese e iniziativa; l'editor scrive PV e PM sulla scheda a ogni modifica, così il resto dell'app continua a leggere `maxHp` e `maxMp`. Senza profilo (`null`) la scheda resta com'era, con i numeri scritti a mano. Le abilità hanno testo, prova, bersaglio e durata, solo da leggere: le azioni non li usano.
+- **Importazione da JSON** (`app/library/transfer/creatureFile.ts`): legge le creature esportate dagli strumenti della community. Lo schema Zod è indulgente: ciò che manca o ha un tipo strano vale "non detto". Servono solo livello e caratteristiche. Danno e bonus alla prova si calcolano una volta, all'importazione, e poi si cambiano a mano. Armatura, scudo e armi diventano voci col solo nome: i loro numeri sono già nelle difese, nell'iniziativa e negli attacchi. Restano fuori immagine, autore, lingua, costi in punti abilità e i tag oltre il primo. Ogni file crea una scheda nuova; compagni e veicoli sono rifiutati.
+- **Studio** (`domain/study.ts`): la finestra sta in `ShowState.study`, non nella battaglia, quindi non aspetta il sequencer. Contiene una copia con solo ciò che il livello rivela: 1 rango, specie, PV e PM massimi; 2 tratti, caratteristiche, difese e affinità; 3 attacchi e incantesimi. Tutto il resto non parte mai dal Master: il GM lo legge nella Scheda del Dettaglio (`SheetSummary`), che usa `studyAbility` e `AbilityFacts` come la finestra dei giocatori. Il livello raggiunto resta in `BattleState.studied`, per scheda, fino a fine incontro, e non arriva ai giocatori.
+- **Scorrimento alla cieca**: `studyEntries` elenca le voci, `SET_STUDY_ENTRY` porta la scelta in cima. `splitText` divide i testi lunghi in parti che entrano nella finestra, così anche la fine si raggiunge. Il Display non deve rispondere nulla al Master.
+- **Sequencer**: gli aggiornamenti senza eventi in coda si fondono in uno. Prima, scorrere o muovere un volume durante un'azione poteva far saltare la sequenza di quella dopo.
+- **Chiusura**: la finestra si chiude con una scena in onda, all'uscita dalla battaglia e all'esito. È una copia: se la scheda cambia mentre è aperta, si aggiorna premendo di nuovo il livello.
+- **Versioni**: battaglia v13, show v4, protocollo v6. Dexie e `.leaf` non cambiano: bastano i valori predefiniti dello schema.
+
+## Iniziativa (fase 36)
+
+- **L'ordine non si salva** (`domain/initiative.ts`). `BattleState.initiative` tiene solo chi ha vinto l'iniziativa, il round, i turni svolti e quelli del round appena chiuso. `turnOrder` calcola il resto: i turni svolti, poi i restanti alternati; finita una fazione, l'altra prosegue. Così KO, rimozioni, arrivi e rianimati cambiano il tracker senza codice dedicato.
+- **Turni per round**: `Combatant.turns`. Lo dice il rango (`rankTurns`: soldato 1, elite 2, campione N); per i nemici senza profilo è un campo della scheda o del modulo "Al volo". Il party ha un turno.
+- **Chi può prendere il turno** lo decide `turnBlock`: no se è KO, se tocca all'altra fazione o se ha finito i suoi. `PERFORM_ACTION` con `takesTurn` e `TAKE_TURN` ("Salta turno") occupano il posto solo se si può; altrimenti l'azione si esegue e il tracker resta fermo. La plancia avvisa prima (`TurnNotice`). Le azioni del GM senza attore non lo toccano mai.
+- **Fine del round**: `applyCommand` avvolge il riduttore e chiama `settleRound` a comando concluso. I comandi composti usano il riduttore interno, quindi un round non si chiude a metà azione.
+- **`FREE_LAST_TURN`** libera l'ultimo posto, anche tornando al round appena chiuso. Non è un annulla: PV, PM e status restano.
+- **Azioni comuni** (`master/action/commonActions.ts`): Guardia, Obiettivo, Studio ed Equipaggiamento sono azioni con un attore e nessun bersaglio, in un clic. Intralcio passa dal compositore. Il pulsante che mostra la scheda ai giocatori si chiama "Finestra di Studio", per non confonderlo con l'azione.
+- **Azioni senza bersagli**: lo store le pubblica anche se lo stato non cambia, e il sequencer applica lo stato finale alla fine della sequenza, perché non c'è un impatto.
+- **Display** (`hud/TurnTracker.tsx`): il posto si riempie all'impatto, come le barre; il round finito resta per 1,2s. La striscia della plancia usa lo stesso `TurnTrack`.
+- **Versioni**: battaglia v14, protocollo v7. Dexie e `.leaf` non cambiano: basta il valore predefinito dello schema.
+
+## Incontri in onda come le scene (fase 37)
+
+- **Un solo comando.** `START_ENCOUNTER` (`app/show/startEncounter`) sostituisce `LOAD_ENCOUNTER` e `START_BATTLE`: "Manda in onda" schiera tutti e la battaglia prende lo schermo, passando dall'intro se c'è. La fase `preparation` diventa `idle`, cioè nessuna battaglia. Il GM va alla pagina Battaglia e la Regia seleziona già la scena dopo l'incontro (`useSendEncounter`).
+- **`encounterId`**: la battaglia ricorda da quale incontro viene. Da lì il segno IN ONDA sulla card.
+- **Una battaglia alla volta.** Con una battaglia in corso, intro compresa, un altro incontro non parte (`BATTLE_IN_PROGRESS`). Una terminata, col banner ancora su, viene sostituita: `startEncounter` riporta prima PV e PM del party sulle schede, così entrano con quelli nella battaglia nuova. `battleLink` distingue l'avvio da "Riprendi battaglia" perché chi riprende ha gli stessi combattenti.
+- **Una scena sopra una battaglia in corso** chiede conferma (`stage/sendScene` e `InterruptBattleDialog`, montato nella shell perché si manda in onda anche dall'editor). Se il GM accetta, `goLive` manda in onda la scena e **poi** chiude l'incontro, senza esito: in quest'ordine lo schermo non ripassa dalla scena di prima. Lo switch scena/battaglia del monitor non è una messa in onda: non chiede e non chiude nulla.
+- **Il banner ha un tempo.** `outcomeSeconds` sta nelle Impostazioni (10 s) e, se diverso, nell'incontro. `END_BATTLE` riceve l'ora e salva `closesAt`, non i secondi rimasti, così dopo una ricarica il conto riprende dal punto giusto. `app/show/battleTimer` (prima `introTimer`) chiude l'intro e la battaglia terminata; riprendere o lanciare un altro incontro lo annulla.
+- **Comandi di fine** nella pagina Battaglia (`screen/BattlePhaseControls`), non più nella barra in alto e senza conferme: esito, o fine senza banner; poi "Riprendi battaglia" e "Chiudi subito". Quando l'incontro si chiude, da questa pagina si torna in Regia; dalle altre il GM non viene spostato. Senza battaglia la pagina elenca gli incontri.
+- **Via**: richiamo rapido (tasto I), battaglie improvvisate senza incontro ("Schiera" resta per i rinforzi), decodifica anticipata dell'audio.
+- **Versioni**: battaglia v15, show v5, protocollo v8. Dexie e `.leaf` non cambiano: basta il valore predefinito dello schema. **Eccezione alla regola delle migrazioni**, decisa perché l'app non è ancora pubblicata: una battaglia o uno show salvati da una versione precedente si scartano, e `migrations.ts` non c'è più. La libreria non è toccata. Dalla prossima modifica le migrazioni servono di nuovo.
+
+Le sezioni sopra che parlano di preparazione, "Inizia battaglia", "Termina scena" e richiamo rapido descrivono le fasi in cui sono nate.
 
 ## Roadmap
 
@@ -552,3 +588,6 @@ Il progetto si chiama **Leaf Screen**: "Fable" era troppo vicino a "Fabula", che
 | 32   | Temi: sei tavolozze, plancia chiara o scura, blocco "Aspetto" nelle Impostazioni                                                                                                 | ✅    |
 | 33   | Cinque stili (Classico, High, Techno e Natural Fantasy, Steampunk): angoli, cornici, motivi e font dei nomi                                                                      | ✅    |
 | 34   | Finitura pixel per ogni stile: angoli a gradini, ombre nette, barre squadrate, Jersey 10, icone 12×12 e 10×10                                                                    | ✅    |
+| 35   | Schede dei nemici con profilo e importazione da JSON, finestra di Studio a livelli, comandi per nemico in battaglia                                                              | ✅    |
+| 36   | Tracker dell'iniziativa sullo schermo dei giocatori e in plancia, turni per rango, azioni comuni e salto del turno                                                               | ✅    |
+| 37   | Incontri in onda come le scene: un solo "Manda in onda", banner a tempo e ritorno automatico, conferma se una scena interrompe la battaglia                                      | ✅    |

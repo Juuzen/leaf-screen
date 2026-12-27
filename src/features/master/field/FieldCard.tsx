@@ -10,6 +10,7 @@ import { Button } from '@/shared/ui/Button'
 import { Menu } from '@/shared/ui/Menu'
 
 import { useActionDraft } from '../action/actionDraft'
+import { useStudy } from '../study/useStudy'
 
 /** Portrait (or sprite) behind the card, fading out towards the name. */
 function CardArt({ combatant: c, ko }: { combatant: Combatant; ko: boolean }) {
@@ -45,6 +46,7 @@ export function FieldCard({ combatant: c, index, count }: Props) {
   const selected = useActionDraft((s) => s.selectedId === c.id)
   const targeted = useActionDraft((s) => c.id in s.targets)
   const select = useActionDraft((s) => s.select)
+  const study = useStudy(c.id)
   const [confirming, setConfirming] = useState(false)
   const menuTrigger = useRef<HTMLButtonElement>(null)
 
@@ -147,6 +149,11 @@ export function FieldCard({ combatant: c, index, count }: Props) {
             },
             ...(c.side === 'enemy'
               ? [
+                  {
+                    label: study.open ? t('master.study.close') : t('master.study.open'),
+                    disabled: study.blocked !== null,
+                    onSelect: study.toggle,
+                  },
                   {
                     label: t(
                       c.revealStats ? 'master.combatant.hideStats' : 'master.combatant.revealStats',
