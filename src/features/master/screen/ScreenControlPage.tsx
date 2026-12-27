@@ -7,6 +7,7 @@ import { useBattleStore } from '@/app/store'
 
 import { DetailPane } from '../detail/DetailPane'
 import { FieldPane } from '../field/FieldPane'
+import { InitiativeBar } from '../initiative/InitiativeBar'
 import { StudyPanel } from '../study/StudyPanel'
 import { ScreenToolbar } from './ScreenToolbar'
 
@@ -56,6 +57,7 @@ export function ScreenControlPage() {
     <div className="flex flex-col gap-4 @5xl:h-[calc(100dvh-7rem)]">
       <SceneLoadedNotice />
       <ScreenToolbar />
+      <InitiativeBar />
       <StudyPanel />
       {intro && (
         <p

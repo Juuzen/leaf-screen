@@ -106,7 +106,12 @@ export function TurnTrack({ slots, combatants, size }: Props) {
               </AnimatePresence>
             </span>
             {i === now && (
-              <Cursor className="absolute bottom-full left-1/2 h-5 -translate-x-1/2 rotate-90" />
+              <span
+                className="absolute bottom-full left-1/2 -translate-x-1/2 rotate-90"
+                style={{ height: size * 0.31 }}
+              >
+                <Cursor className="h-full" />
+              </span>
             )}
           </li>
         )

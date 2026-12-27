@@ -48,7 +48,9 @@
       "maxMp": "Max MP",
       "submit": "Add",
       "placeholderAlly": "E.g. Lyra",
-      "placeholderEnemy": "E.g. Goblin"
+      "placeholderEnemy": "E.g. Goblin",
+      "turns": "Turns",
+      "turnsHint": "Turns per round: 1 if empty."
     },
     "combatant": {
       "remove": "Remove from battle…",
@@ -308,7 +310,7 @@
       "pick": "Choose the target of each blow."
     },
     "study": {
-      "open": "Study",
+      "open": "Study window",
       "hint": "Show the players the sheet of this enemy",
       "closeHint": "On air: press to close",
       "blocked": {
@@ -333,6 +335,36 @@
         "affinities": "Affinities"
       },
       "close": "Close the study"
+    },
+    "turns": {
+      "title": "Initiative",
+      "who": "Who has the initiative?",
+      "round": "Round {{n}}",
+      "free": "Free last turn",
+      "freeHint": "Empties the last place taken. HP, MP and statuses stay as they are.",
+      "more": "More initiative actions",
+      "restart": {
+        "ally": "Start over: party first",
+        "enemy": "Start over: enemies first"
+      },
+      "remove": "Remove the initiative",
+      "advance": "Moves the initiative on",
+      "stays": "The action can be done, but the initiative stays where it is.",
+      "blocked": {
+        "finished": "{{name}} has already acted this round.",
+        "down": "{{name}} is KO."
+      },
+      "skip": "Skip turn",
+      "skipHint": "Takes the place without doing anything."
+    },
+    "common": {
+      "title": "Common actions",
+      "guard": "Guard",
+      "objective": "Objective",
+      "study": "Study",
+      "equipment": "Equipment",
+      "hinder": "Hinder",
+      "hinderHint": "Choose a target and a status."
     }
   },
   "display": {
@@ -348,8 +380,14 @@
     "masterOffline": "Game Master dashboard not connected",
     "turns": {
       "title": "Turn order",
-      "letter": { "ally": "P", "enemy": "E" },
-      "now": { "ally": "The party's turn", "enemy": "The enemies' turn" },
+      "letter": {
+        "ally": "P",
+        "enemy": "E"
+      },
+      "now": {
+        "ally": "The party's turn",
+        "enemy": "The enemies' turn"
+      },
       "taken": "{{name}} has acted",
       "takenByNobody": "Turn taken"
     }
@@ -412,7 +450,8 @@
       "hp": "Current HP",
       "mp": "Current MP",
       "notes": "GM notes",
-      "notesHint": "Only you see these: weaknesses, tactics, rule reminders."
+      "notesHint": "Only you see these: weaknesses, tactics, rule reminders.",
+      "turns": "Turns per round"
     },
     "sections": {
       "stats": "Stats",
@@ -462,7 +501,8 @@
       "hpOverMax": "Cannot exceed the maximum.",
       "abilityName": "Every ability needs a name.",
       "level": "Level from 1 to 99.",
-      "ruleName": "Every entry needs a name."
+      "ruleName": "Every entry needs a name.",
+      "turns": "From 1 to {{max}} turns."
     },
     "delete": {
       "action": "Delete sheet",

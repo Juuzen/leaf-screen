@@ -10,9 +10,11 @@ import { Button } from '@/shared/ui/Button'
 import { Toggle } from '@/shared/ui/fields'
 
 import { useActionDraft } from '../action/actionDraft'
+import { TurnNotice } from '../initiative/TurnNotice'
 import { useStudy } from '../study/useStudy'
 import { useEffectName } from '../action/effectName'
 import { ActionComposer } from './ActionComposer'
+import { CommonActions } from './CommonActions'
 import { SheetSummary } from './SheetSummary'
 
 function AbilityMeta({ ability }: { ability: Ability }) {
@@ -79,7 +81,8 @@ const sameName = (a: string, b: string) => a.toLocaleLowerCase() === b.toLocaleL
 
 /**
  * What the selected combatant can do: its sheet's saved abilities, the free actions its sheet
- * used in this battle (kept until the encounter ends), then a new free action.
+ * used in this battle (kept until the encounter ends), a new free action, then what everybody
+ * can do.
  */
 function AbilityList({ actor, unit }: { actor: Combatant; unit: Unit | undefined }) {
   const { t } = useTranslation()
@@ -154,6 +157,7 @@ function AbilityList({ actor, unit }: { actor: Combatant; unit: Unit | undefined
           </button>
         </li>
       </ul>
+      <CommonActions actor={actor} />
     </div>
   )
 }
@@ -304,6 +308,7 @@ export function DetailPane() {
       className="panel @container flex min-h-0 flex-col overflow-hidden"
     >
       {actor && <ActorHeader actor={actor} unit={unit} />}
+      {actor && <TurnNotice actor={actor} />}
       {actor && view === 'abilities' ? (
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
           <AbilityList actor={actor} unit={unit} />

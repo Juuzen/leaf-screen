@@ -5,7 +5,7 @@ import { useShallow } from 'zustand/shallow'
 
 import { library } from '@/app/library/library'
 import { battleStore, useBattleStore } from '@/app/store'
-import { createProfile, turnsOf, type Combatant, type Unit } from '@/domain'
+import { createProfile, MAX_TURNS, turnsOf, type Combatant, type Unit } from '@/domain'
 import { GameTerm } from '@/features/display'
 import { parseWholeNumber } from '@/shared/lib/numbers'
 import { Button } from '@/shared/ui/Button'
@@ -192,7 +192,7 @@ export function UnitEditor({ unit, autoFocusName, onDeleted }: Props) {
 
   const fieldError = (field: DraftField) => {
     const code = errors.fields[field]
-    return code ? t(`library.errors.${code}`) : undefined
+    return code ? t(`library.errors.${code}`, { max: MAX_TURNS }) : undefined
   }
   const numberField = (field: DraftField & ('maxHp' | 'maxMp' | 'hp' | 'mp')) => (
     <div className="flex flex-col gap-1">
@@ -259,6 +259,21 @@ export function UnitEditor({ unit, autoFocusName, onDeleted }: Props) {
                 {numberField('maxHp')}
                 {numberField('maxMp')}
               </>
+            )}
+            {!party && !draft.profile && (
+              <div className="flex flex-col gap-1">
+                <NumberField
+                  label={t('library.fields.turns')}
+                  value={draft.turns}
+                  min={1}
+                  max={MAX_TURNS}
+                  onValueChange={(turns) => set({ turns })}
+                  aria-invalid={fieldError('turns') ? true : undefined}
+                />
+                {fieldError('turns') && (
+                  <p className="text-xs text-danger-ink">{fieldError('turns')}</p>
+                )}
+              </div>
             )}
             {party && !live && numberField('hp')}
             {party && !live && numberField('mp')}

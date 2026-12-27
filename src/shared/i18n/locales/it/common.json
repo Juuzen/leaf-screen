@@ -48,7 +48,9 @@
       "maxMp": "PM max",
       "submit": "Aggiungi",
       "placeholderAlly": "Es. Lyra",
-      "placeholderEnemy": "Es. Goblin"
+      "placeholderEnemy": "Es. Goblin",
+      "turns": "Turni",
+      "turnsHint": "Turni per round: 1 se vuoto."
     },
     "combatant": {
       "remove": "Rimuovi dalla battaglia…",
@@ -308,7 +310,7 @@
       "pick": "Scegli il bersaglio di ogni colpo."
     },
     "study": {
-      "open": "Studio",
+      "open": "Finestra di Studio",
       "hint": "Mostra ai giocatori la scheda di questo nemico",
       "closeHint": "In onda: premi per chiudere",
       "blocked": {
@@ -333,6 +335,36 @@
         "affinities": "Affinità"
       },
       "close": "Chiudi lo studio"
+    },
+    "turns": {
+      "title": "Iniziativa",
+      "who": "Chi ha l'iniziativa?",
+      "round": "Round {{n}}",
+      "free": "Libera ultimo turno",
+      "freeHint": "Svuota l'ultimo posto occupato. PV, PM e status non cambiano.",
+      "more": "Altre azioni sull'iniziativa",
+      "restart": {
+        "ally": "Ricomincia: prima il party",
+        "enemy": "Ricomincia: prima i nemici"
+      },
+      "remove": "Togli l'iniziativa",
+      "advance": "Fa avanzare l'iniziativa",
+      "stays": "L'azione si può fare, ma l'iniziativa resta ferma.",
+      "blocked": {
+        "finished": "{{name}} ha già agito in questo round.",
+        "down": "{{name}} è KO."
+      },
+      "skip": "Salta turno",
+      "skipHint": "Occupa il posto senza fare nulla."
+    },
+    "common": {
+      "title": "Azioni comuni",
+      "guard": "Guardia",
+      "objective": "Obiettivo",
+      "study": "Studio",
+      "equipment": "Equipaggiamento",
+      "hinder": "Intralcio",
+      "hinderHint": "Scegli bersaglio e status."
     }
   },
   "display": {
@@ -348,8 +380,14 @@
     "masterOffline": "Plancia del Master non collegata",
     "turns": {
       "title": "Ordine dei turni",
-      "letter": { "ally": "P", "enemy": "N" },
-      "now": { "ally": "Tocca al party", "enemy": "Tocca ai nemici" },
+      "letter": {
+        "ally": "P",
+        "enemy": "N"
+      },
+      "now": {
+        "ally": "Tocca al party",
+        "enemy": "Tocca ai nemici"
+      },
       "taken": "{{name}} ha agito",
       "takenByNobody": "Turno svolto"
     }
@@ -412,7 +450,8 @@
       "hp": "PV attuali",
       "mp": "PM attuali",
       "notes": "Note del GM",
-      "notesHint": "Visibili solo a te: debolezze, tattiche, promemoria di regole."
+      "notesHint": "Visibili solo a te: debolezze, tattiche, promemoria di regole.",
+      "turns": "Turni per round"
     },
     "sections": {
       "stats": "Statistiche",
@@ -462,7 +501,8 @@
       "hpOverMax": "Non può superare il massimo.",
       "abilityName": "Ogni abilità ha bisogno di un nome.",
       "level": "Livello da 1 a 99.",
-      "ruleName": "Ogni voce ha bisogno di un nome."
+      "ruleName": "Ogni voce ha bisogno di un nome.",
+      "turns": "Da 1 a {{max}} turni."
     },
     "delete": {
       "action": "Elimina scheda",

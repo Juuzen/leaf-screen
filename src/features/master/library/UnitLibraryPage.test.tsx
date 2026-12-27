@@ -60,6 +60,33 @@ describe('unit libraries', () => {
     expect(within(editor).getByRole('status')).toHaveTextContent('Salvato')
   })
 
+  it('keeps the turns per round of an enemy without a profile, also on the field', async () => {
+    await library.saveUnit(goblin)
+    battleStore.setState({
+      battle: {
+        ...createEmptyBattle(),
+        combatants: [createCombatant(combatantFromUnit(goblin, 'g1'))],
+      },
+    })
+    const user = userEvent.setup()
+    renderMaster('/master/enemies')
+    const editor = await screen.findByRole('article', { name: 'Goblin' })
+    const turns = within(editor).getByLabelText('Turni per round')
+    expect(turns).toHaveValue(1)
+    await user.clear(turns)
+    await user.type(turns, '3')
+    await waitFor(() => expect(battleStore.getState().battle.combatants[0]?.turns).toBe(3))
+    expect((await stored('gob'))?.turns).toBe(3)
+
+    await user.clear(turns)
+    await user.type(turns, '9')
+    expect(within(editor).getByText('Da 1 a 6 turni.')).toBeInTheDocument()
+
+    // With a profile the rank says it.
+    await user.click(within(editor).getByRole('switch', { name: /Profilo/ }))
+    expect(within(editor).queryByLabelText('Turni per round')).toBeNull()
+  })
+
   it('does not save an invalid sheet and says why', async () => {
     await library.saveUnit(goblin)
     const user = userEvent.setup()

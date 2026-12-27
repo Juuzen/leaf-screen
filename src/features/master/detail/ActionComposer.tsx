@@ -49,7 +49,9 @@ export function ActionComposer({ actor }: { actor: Combatant | undefined }) {
   const submit = (e: FormEvent) => {
     e.preventDefault()
     const action = built.action
-    if (!action || !dispatch({ type: 'PERFORM_ACTION', action }).ok) return
+    if (!action) return
+    const takesTurn = draft.advanceTurn
+    if (!dispatch({ type: 'PERFORM_ACTION', action, takesTurn }).ok) return
     // A named free action stays in the actor's list until the end of the battle.
     const ability = actor && !draft.abilityId && abilityFromAction(action, crypto.randomUUID())
     if (ability) dispatch({ type: 'REMEMBER_ABILITY', id: actor.id, ability })

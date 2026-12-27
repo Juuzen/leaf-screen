@@ -1,6 +1,7 @@
 import {
   derivedStats,
   MAX_LEVEL,
+  MAX_TURNS,
   MIN_LEVEL,
   UnitSchema,
   type Ability,
@@ -42,6 +43,8 @@ export type UnitDraft = {
   maxMp: string
   hp: string
   mp: string
+  /** Enemies without a profile only: with it, the rank says how many. */
+  turns: string
   spriteAssetId: string | null
   portraitAssetId: string | null
   abilities: AbilityDraft[]
@@ -49,9 +52,9 @@ export type UnitDraft = {
   profile: ProfileDraft | null
 }
 
-export type DraftField = 'name' | 'maxHp' | 'maxMp' | 'hp' | 'mp'
+export type DraftField = 'name' | 'maxHp' | 'maxMp' | 'hp' | 'mp' | 'turns'
 export type DraftErrors = {
-  fields: Partial<Record<DraftField, 'name' | 'maxHp' | 'number' | 'hpOverMax'>>
+  fields: Partial<Record<DraftField, 'name' | 'maxHp' | 'number' | 'hpOverMax' | 'turns'>>
   /** Ids of abilities with a problem (missing name or invalid hint). */
   abilities: string[]
   /** Numbers of the profile that do not parse, and ids of the rules without a name. */
@@ -83,6 +86,7 @@ export function toDraft(unit: Unit): UnitDraft {
     maxMp: String(unit.maxMp),
     hp: String(unit.hp),
     mp: String(unit.mp),
+    turns: String(unit.turns),
     spriteAssetId: unit.spriteAssetId,
     portraitAssetId: unit.portraitAssetId,
     abilities: unit.abilities.map((a) => ({
@@ -168,10 +172,14 @@ export function fromDraft(
   const party = base.kind === 'party'
   const hp = party ? parseWholeNumber(draft.hp) : maxHp
   const mp = party ? parseWholeNumber(draft.mp) : maxMp
+  // Hidden by the profile, so what was left in it must not block the save.
+  const typedTurns = draft.turns.trim() === '' ? 1 : parseWholeNumber(draft.turns)
+  const turns = party || draft.profile ? base.turns : typedTurns
 
   if (draft.name.trim() === '') errors.fields.name = 'name'
   if (maxHp === null || maxHp < 1) errors.fields.maxHp = 'maxHp'
   if (maxMp === null) errors.fields.maxMp = 'number'
+  if (turns === null || turns < 1 || turns > MAX_TURNS) errors.fields.turns = 'turns'
   if (party) {
     if (hp === null) errors.fields.hp = 'number'
     else if (maxHp !== null && hp > maxHp) errors.fields.hp = 'hpOverMax'
@@ -215,6 +223,7 @@ export function fromDraft(
     maxMp,
     hp,
     mp,
+    turns,
     spriteAssetId: draft.spriteAssetId,
     portraitAssetId: draft.portraitAssetId,
     abilities,
