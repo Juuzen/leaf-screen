@@ -12,7 +12,7 @@ import { useTurnBlock } from './useTurnBlock'
 export function TurnNotice({ actor }: { actor: Combatant }) {
   const { t } = useTranslation()
   const tracked = useBattleStore((s) => s.battle.initiative !== null)
-  const { blocked, reason } = useTurnBlock(actor)
+  const blocked = useTurnBlock(actor)
   const advanceTurn = useActionDraft((s) => s.advanceTurn)
   const setAdvanceTurn = useActionDraft((s) => s.setAdvanceTurn)
   if (!tracked) return null
@@ -25,7 +25,7 @@ export function TurnNotice({ actor }: { actor: Combatant }) {
       >
         <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <span>
-          <strong className="font-semibold">{reason}</strong> {t('master.turns.stays')}
+          <strong className="font-semibold">{blocked}</strong> {t('master.turns.stays')}
         </span>
       </p>
     )

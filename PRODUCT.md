@@ -33,17 +33,18 @@ Una regia per il tavolo da gioco: scene, musica, effetti e testi mandati in onda
 
 ## Capabilities and Constraints
 
-- Regole tracciate: PV, PM, Crisi (`0 < PV ≤ floor(PV max / 2)`), KO. Status (Lento, Confuso, Debole, Scosso, Furente, Avvelenato) solo visivi. PI e turni non gestiti: il GM sceglie chi agisce.
+- Regole tracciate: PV, PM, Crisi (`0 < PV ≤ floor(PV max / 2)`), KO. Status (Lento, Confuso, Debole, Scosso, Furente, Avvelenato) solo visivi. PI non gestiti.
 - **Scene** (immagine, GIF o video) raccolte in **aree**, i luoghi della campagna; **incontri**, le battaglie preparate, con una sezione propria. L'area è facoltativa per entrambi. Un incontro si richiama dalla Regia in qualsiasi momento, da qualsiasi area.
 - Una scena ha inquadratura dell'immagine (posizione, zoom, rotazione, ribaltamenti), dissolvenza, effetti d'ambiente, blocco titolo e sottotitolo, testi liberi, musiche e suoni ambientali. Font inclusi o caricati. Fuori programma: testo rapido e schermo nero, con o senza musica.
 - Fasi di battaglia: In preparazione (i giocatori vedono ancora la scena in onda) → Intro, solo se l'incontro ha una traccia di intro (campo vuoto, azioni bloccate finché suona) → In corso → Terminata (banner dell'esito) → Termina scena.
 - Informazioni sui nemici: nome, status, Crisi/KO sempre visibili; PV/PM solo se rivelati dal GM. Finestra nemici manuale o automatica.
 - Schede dei nemici con profilo facoltativo (livello, rango, specie, caratteristiche, difese, affinità, iniziativa, cattivo e fasi, regole speciali, equipaggiamento, note): PV, PM, difese e iniziativa si calcolano da soli. In battaglia il GM ha la scheda intera nel Dettaglio. Si importano dai JSON delle creature, più file insieme.
+- **Iniziativa**: scelto chi inizia, un tracker alterna i turni di party e nemici per round e mostra lo sprite di chi ha agito. Segue i turni per rango, i KO e i nuovi arrivi. Le azioni lo fanno avanzare, salvo che il GM non voglia; chi agisce fuori turno può farlo, ma il tracker resta fermo e la plancia avvisa. Azioni comuni per tutti (Guardia, Obiettivo, Studio, Equipaggiamento, Intralcio) e salto del turno.
 - **Studio**: durante la battaglia il GM mostra ai giocatori la scheda di un nemico, a tre livelli (chi è; difese e affinità; attacchi e incantesimi), e la scorre per voci dalla plancia, senza dover vedere il loro schermo. Regole speciali e altre azioni restano al GM. Il livello raggiunto vale per tutte le copie, fino a fine incontro.
 - Azioni coreografate (avanzata, carica, effetto, impatto, ritorno) con un effetto pronto, uno del GM, un disegno integrato oppure senza effetto grafico. Le abilità hanno un elemento o sono cure, e l'effetto adatto viene proposto per primo. Le abilità a più colpi si risolvono colpo per colpo, anche sullo stesso bersaglio. Ogni bersaglio ha il proprio esito (PV, PM, status aggiunti o tolti). Il GM può agire anche senza attore (trappole, pozioni, correzioni): banner e numeri, nessun movimento.
 - **Effect Studio** (sezione Effetti): il GM compone un effetto su una timeline con pixel art (166 effetti dal catalogo), disegni, video, effetti di campo, movimenti e suoni, e lo prova sullo stesso stage della battaglia. 30 effetti pronti, almeno uno per tipo, da usare così o da personalizzare in una copia.
 - **Effetti d'ambiente** in loop su scene e incontri, inclusi o `.webm` del GM, mostrati, nascosti e aggiunti dal vivo; transizioni in pixel art all'ingresso di un incontro.
-- Stato della sessione in `localStorage` versionato, libreria in IndexedDB. Nessun annulla: le operazioni distruttive chiedono conferma e ogni valore si corregge con un'azione del GM.
+- Stato della sessione in `localStorage` versionato, libreria in IndexedDB. Nessun annulla (si può solo liberare l'ultimo turno del tracker): le operazioni distruttive chiedono conferma e ogni valore si corregge con un'azione del GM.
 - Le schede di Party e Nemici restano modificabili in battaglia e aggiornano subito chi è in campo.
 - Stage logico 16:9 a 1920×1080, scalato alla finestra.
 - UI localizzata: italiano predefinito, inglese. Codice in inglese.

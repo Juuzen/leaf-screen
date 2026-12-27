@@ -14,7 +14,7 @@ export function CommonActions({ actor }: { actor: Combatant }) {
   const dispatch = useBattleStore((s) => s.dispatch)
   const active = useBattleStore((s) => s.battle.phase === 'active')
   const tracked = useBattleStore((s) => s.battle.initiative !== null)
-  const { blocked, reason } = useTurnBlock(actor)
+  const blocked = useTurnBlock(actor)
   const advanceTurn = useActionDraft((s) => s.advanceTurn)
   const openAbility = useActionDraft((s) => s.openAbility)
   const done = useActionDraft((s) => s.done)
@@ -55,8 +55,8 @@ export function CommonActions({ actor }: { actor: Combatant }) {
         {tracked && (
           <Button
             variant="ghost"
-            disabled={blocked}
-            title={reason ?? t('master.turns.skipHint')}
+            disabled={blocked !== null}
+            title={blocked ?? t('master.turns.skipHint')}
             onClick={() => dispatch({ type: 'TAKE_TURN', id: actor.id })}
           >
             {t('master.turns.skip')}

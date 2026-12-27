@@ -17,7 +17,7 @@ import { AbilityFacts } from './AbilityFacts'
 import { StudyText } from './StudyText'
 
 /** Lowest the window may get. */
-const BOTTOM = 1060
+const BOTTOM = 1030
 const SIDE_GAP = 40
 
 function Fact({ label, children }: { label: ReactNode; children: ReactNode }) {
