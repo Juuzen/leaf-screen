@@ -1,6 +1,9 @@
 import {
   applyShowCommand,
   createEmptyShow,
+  DEFAULT_FRAMING,
+  EMPTY_HEADING,
+  NO_AUDIO,
   DEFAULT_SHOW_DEFAULTS,
   resolveLiveScene,
   type LiveScene,
@@ -8,7 +11,7 @@ import {
   type ShowCommand,
   type ShowState,
 } from '@/domain'
-import type { AssetSource, ResolvedAsset } from '@/infra/assets/assetResolver'
+import type { AssetSource, ResolvedAsset } from '@/app/assets/assetResolver'
 
 /** Built-in pictures of the demo, drawn as SVG so the demo needs no file of the library. */
 const DEMO_PICTURES: Record<string, string> = {
@@ -50,12 +53,7 @@ export function withDemoPictures(source: AssetSource): AssetSource {
   }
 }
 
-function demoScene(
-  id: string,
-  name: string,
-  picture: string,
-  transitionSeconds: number,
-): LiveScene {
+function demoScene(id: string, name: string, picture: string, fadeSeconds: number): LiveScene {
   const scene: NarrativeScene = {
     id,
     kind: 'narrative',
@@ -63,10 +61,12 @@ function demoScene(
     order: 0,
     name,
     updatedAt: 0,
-    media: { assetId: picture, videoAudio: false },
+    media: { assetId: picture, videoAudio: false, framing: DEFAULT_FRAMING },
+    heading: EMPTY_HEADING,
     texts: [],
-    audio: { assetId: null, fadeInSeconds: null, fadeOutSeconds: null, crossfadeSeconds: null },
-    transitionSeconds,
+    audio: NO_AUDIO,
+    effects: [],
+    fadeSeconds,
   }
   return resolveLiveScene(scene, DEFAULT_SHOW_DEFAULTS)
 }

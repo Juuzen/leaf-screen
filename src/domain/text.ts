@@ -6,7 +6,9 @@ import { FIELD_HEIGHT, FIELD_WIDTH } from './placement'
 export const MAX_TEXT_LENGTH = 500
 export const MIN_TEXT_SIZE = 8
 export const MAX_TEXT_SIZE = 400
-export const MAX_SCENE_TEXTS = 20
+export const MAX_SCENE_TEXTS = 9
+/** What a saved scene may hold: more than can be added now, so older scenes stay whole. */
+export const MAX_STORED_TEXTS = 20
 export const MIN_TEXT_AUTO_HIDE_SECONDS = 1
 export const MAX_TEXT_AUTO_HIDE_SECONDS = 600
 

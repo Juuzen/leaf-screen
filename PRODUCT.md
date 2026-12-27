@@ -4,22 +4,22 @@
 
 ## Platform
 
-web (PWA), più app desktop Electron (Windows, Linux) dalla fase 10
+web
 
 ## Users
 
-Un GM di Fabula Ultima (il proprietario del progetto) e il suo gruppo di gioco. Strumento personale: non è prevista una distribuzione pubblica.
+I GM di Fabula Ultima e i loro gruppi di gioco. Nato per la campagna del suo autore, è destinato alla distribuzione pubblica, forse anche a pagamento.
 
 - **GM:** conduce la sessione dalla plancia del Master, in tempo reale, mentre gioca. Fuori dal combattimento sceglie quale scena mostrare (luogo, immagine o video, musica, testi) e la manda in onda; in battaglia applica danni, cure, status e azioni in pochi secondi senza interrompere il ritmo al tavolo.
 - **Giocatori:** guardano il secondo schermo. Non interagiscono con l'app.
 
 ## Product Purpose
 
-**Fable Screen** è lo schermo di gioco del GM. Fuori dal combattimento fa da regia: scene a tutto schermo (immagini, gif, video in loop) organizzate per area, con la loro musica, dissolvenze incrociate tra una scena e l'altra e testi in sovrimpressione come il nome del luogo. In combattimento trasforma lo scontro di Fabula Ultima in una scena da JRPG (sul modello di Final Fantasy e Octopath Traveler): il GM tiene i conti sulla plancia, i giocatori vedono sprite, barre, numeri e sequenze d'azione animate. Il successo è un secondo schermo che accompagna tutta la sessione come un videogioco, e che resta veloce e affidabile da condurre per il GM.
+**Leaf Screen** è lo schermo di gioco del GM. Fuori dal combattimento fa da regia: scene a tutto schermo (immagini, gif, video in loop) organizzate per area, con musica e suoni ambientali, effetti d'ambiente in pixel art (pioggia, nebbia, braci), dissolvenze incrociate tra una scena e l'altra, un blocco titolo e testi in sovrimpressione come il nome del luogo. In combattimento trasforma lo scontro di Fabula Ultima in una scena da JRPG: il GM tiene i conti sulla plancia, i giocatori vedono sprite, barre, numeri e sequenze d'azione animate, con effetti pronti o composti dal GM nell'Effect Studio. Il successo è un secondo schermo che accompagna tutta la sessione, e che resta veloce e affidabile da condurre per il GM.
 
 ## Positioning
 
-Una regia per il tavolo da gioco: scene, musica e testi mandati in onda con un comando, più uno schermo di battaglia dedicato alle regole di Fabula Ultima (PV, PM, soglia di Crisi, i sei status). Plancia autorevole del GM e proiezione per i giocatori, con coreografia d'azione che ritarda lo stato visivo fino all'impatto.
+Una regia per il tavolo da gioco: scene, musica, effetti e testi mandati in onda con un comando, più uno schermo di battaglia dedicato alle regole di Fabula Ultima (PV, PM, soglia di Crisi, i sei status). Plancia autorevole del GM e proiezione per i giocatori, con coreografia d'azione che ritarda lo stato visivo fino all'impatto.
 
 ## Operating Context
 
@@ -28,33 +28,42 @@ Una regia per il tavolo da gioco: scene, musica e testi mandati in onda con un c
   - **Tavolo dal vivo:** il Display su TV o proiettore, letto da giocatori seduti a distanza.
   - **Online:** la finestra Display condivisa in streaming (Discord, OBS) a giocatori remoti.
 - Usato durante sessioni di gioco vere, con il GM che parla e decide mentre opera l'app.
-- Offline-first (PWA); browser basati su Chromium (Chrome/Edge), necessari per i `.webm` con canale alpha.
+- Offline-first: PWA nel browser, oppure app desktop Electron (Windows, Linux) con le stesse pagine e lo schermo giocatori a schermo intero sul secondo monitor. Nel browser serve Chromium (Chrome/Edge) per i `.webm` con canale alpha.
+- Browser e app desktop hanno librerie separate: i dati si spostano con un backup `.leaf`.
 
 ## Capabilities and Constraints
 
 - Regole tracciate: PV, PM, Crisi (`0 < PV ≤ floor(PV max / 2)`), KO. Status (Lento, Confuso, Debole, Scosso, Furente, Avvelenato) solo visivi. PI e turni non gestiti: il GM sceglie chi agisce.
-- Fasi di battaglia: In preparazione (schermata di attesa, nessun combattente ai giocatori) → In corso → Terminata (banner dell'esito) → Termina scena.
+- **Scene** (immagine, GIF o video) raccolte in **aree**, i luoghi della campagna; **incontri**, le battaglie preparate, con una sezione propria. L'area è facoltativa per entrambi. Un incontro si richiama dalla Regia in qualsiasi momento, da qualsiasi area.
+- Una scena ha inquadratura dell'immagine (posizione, zoom, rotazione, ribaltamenti), dissolvenza, effetti d'ambiente, blocco titolo e sottotitolo, testi liberi, musiche e suoni ambientali. Font inclusi o caricati. Fuori programma: testo rapido e schermo nero, con o senza musica.
+- Fasi di battaglia: In preparazione (i giocatori vedono ancora la scena in onda) → Intro, solo se l'incontro ha una traccia di intro (campo vuoto, azioni bloccate finché suona) → In corso → Terminata (banner dell'esito) → Termina scena.
 - Informazioni sui nemici: nome, status, Crisi/KO sempre visibili; PV/PM solo se rivelati dal GM. Finestra nemici manuale o automatica.
-- Azioni coreografate (avanzata, carica, effetto, impatto, ritorno) con effetti integrati (taglio, impatto, fuoco, ghiaccio, tuono, luce, ombra) oppure senza effetto grafico. Ogni bersaglio ha il proprio esito (PV, PM, status aggiunti o tolti). Il GM può agire anche senza attore (trappole, pozioni, correzioni): banner e numeri, nessun movimento.
-- Salvataggio in `localStorage` versionato. Nessun annulla: le operazioni distruttive chiedono conferma e ogni valore si corregge con un'azione del GM.
+- Azioni coreografate (avanzata, carica, effetto, impatto, ritorno) con un effetto pronto, uno del GM, un disegno integrato oppure senza effetto grafico. Le abilità hanno un elemento o sono cure, e l'effetto adatto viene proposto per primo. Le abilità a più colpi si risolvono colpo per colpo, anche sullo stesso bersaglio. Ogni bersaglio ha il proprio esito (PV, PM, status aggiunti o tolti). Il GM può agire anche senza attore (trappole, pozioni, correzioni): banner e numeri, nessun movimento.
+- **Effect Studio** (sezione Effetti): il GM compone un effetto su una timeline con pixel art (166 effetti dal catalogo), disegni, video, effetti di campo, movimenti e suoni, e lo prova sullo stesso stage della battaglia. 30 effetti pronti, almeno uno per tipo, da usare così o da personalizzare in una copia.
+- **Effetti d'ambiente** in loop su scene e incontri, inclusi o `.webm` del GM, mostrati, nascosti e aggiunti dal vivo; transizioni in pixel art all'ingresso di un incontro.
+- Stato della sessione in `localStorage` versionato, libreria in IndexedDB. Nessun annulla: le operazioni distruttive chiedono conferma e ogni valore si corregge con un'azione del GM.
 - Le schede di Party e Nemici restano modificabili in battaglia e aggiornano subito chi è in campo.
 - Stage logico 16:9 a 1920×1080, scalato alla finestra.
 - UI localizzata: italiano predefinito, inglese. Codice in inglese.
 - Rispetto di "riduci movimento" del sistema operativo.
-- Libreria asset nel browser (IndexedDB, offline): immagini, video e audio caricati dalle schede, dalle scene o dalle sezioni Audio e Video, riutilizzabili ovunque. Sfondi anche video in loop; effetti personalizzati da un video, accanto a quelli integrati.
-- Audio dallo schermo giocatori: musica della scena (parte con la battaglia, in loop), cambio brano dal vivo in dissolvenza, volumi separati di musica ed effetti, silenzia. Suoni per abilità, per effetto visivo e di sistema (colpo, cura, KO, inizio battaglia).
+- Temi: cinque stili, in finitura morbida o pixel, e sei tavolozze per plancia e schermo giocatori, plancia scura, chiara o come il computer.
+- Libreria asset nel browser (IndexedDB, offline): immagini, video e audio caricati dalle schede, dalle scene o dalle sezioni Audio e Video, riutilizzabili ovunque. Sfondi anche video in loop; video anche come effetti d'ambiente o come parti di un effetto dell'Effect Studio.
+- Audio dallo schermo giocatori: più musiche per scena o incontro (una parte da sola, le altre si scelgono dal vivo), suoni ambientali in parallelo anche a intervalli casuali, punti di loop. Mixer con quattro volumi (principale, musica, ambientali, effetti sonori) e silenzia; dal vivo si accende, spegne e regola ciò che la scena ha. "Aggiungi al volo" porta su qualunque cosa sia in onda musica, suoni ed effetti della libreria, o file nuovi che ci entrano subito: finiscono al cambio di scena, salvo quelli che il GM tiene nella scena (mai negli incontri). Suoni per abilità, dentro gli effetti e di sistema (colpo, cura, KO, inizio battaglia).
 - Fine della battaglia: il GM sceglie l'esito (vittoria, sconfitta, fuga o un testo suo) e il banner compare ai giocatori; lo schermo resta com'è finché non termina la scena. Scorciatoia in un clic quando tutti i nemici, o tutto il party, sono KO. Musica di vittoria e di sconfitta, in loop o una volta.
-- Rimandato: preset di incontri da importare ed esportare.
+- File `.leaf` per esportare e importare aree, un singolo effetto o il backup completo. L'importazione aggiunge e non sovrascrive.
+- Rimandato: esportare un singolo incontro; oggi viaggia con la sua area o nel backup completo.
 
 ## Brand Commitments
 
-- Progetto fan-made: nessun logo, illustrazione o grafica ufficiale di Fabula Ultima. Il nome serve solo come riferimento al sistema di gioco.
+- "Compatible with Fabula Ultima": produzione indipendente, pubblicata secondo la [Fabula Ultima Third-Party Tabletop License 1.0](https://need.games/wp-content/uploads/2024/06/Fabula-Ultima-Third-Party-Tabletop-License-1.0.pdf). Richiede il manuale base e non è un gioco autonomo.
+- Avvisi obbligatori (non affiliazione, manuale richiesto, contenuti generati con IA, link alla licenza) nell'app, nel README e ovunque l'app sia presentata o venduta.
+- Nessun logo, illustrazione o grafica ufficiale di Fabula Ultima, e nessun riferimento a marchi di altri giochi o aziende. Il titolo non contiene "Fabula".
 - Terminologia italiana del manuale per le statistiche e gli stati (PV, PM, Crisi, KO e i nomi degli status).
 
 ## Evidence on Hand
 
-- Incontro dimostrativo che copre tutti gli stati visivi: `#/display?demo=1` (`src/features/display/demo/demoBattle.ts`).
-- Nessun asset grafico definitivo: sprite, ritratti, sfondi, video e suoni li carica l'utente; finché mancano si vedono i placeholder. Non inventare arte ufficiale né asset di terze parti.
+- Incontro dimostrativo che copre tutti gli stati visivi: `#/display?demo=1` (`src/features/display/demo/demoBattle.ts`). Scene, battaglia e schermo nero a rotazione: `#/display?demo=scene`.
+- Nessun asset grafico definitivo: sprite, ritratti, sfondi, video e suoni li carica l'utente; finché mancano si vedono i placeholder. Gli effetti in pixel art inclusi vengono da PixelFx, con licenze e note in `src/effects/pixelfx/`. Non inventare arte ufficiale né asset di terze parti.
 - Documentazione tecnica: `docs/ARCHITECTURE.md`.
 
 ## Product Principles
@@ -66,4 +75,4 @@ Una regia per il tavolo da gioco: scene, musica e testi mandati in onda con un c
 
 ## Accessibility & Inclusion
 
-Rispettare `prefers-reduced-motion` (già implementato: le sequenze vengono applicate subito e gli effetti restano statici).
+Rispettare `prefers-reduced-motion` (già implementato: le sequenze vengono applicate subito, gli effetti d'ambiente restano fermi, le transizioni d'ingresso non ci sono e le dissolvenze durano al massimo 0,2 s).

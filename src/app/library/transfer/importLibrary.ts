@@ -1,27 +1,24 @@
 import { library as defaultLibrary, type Library } from '@/app/library/library'
 import {
+  mapAreaAssets,
+  mapShowDefaultsAssets,
+  mapSoundAssets,
   ShowDefaultsSchema,
   SoundSettingsSchema,
   type Area,
   type AssetMeta,
-  type CustomEffect,
   type Scene,
   type Unit,
 } from '@/domain'
+import { mapEffectAssets, type StudioEffect } from '@/effects'
+import { setTheme } from '@/shared/theme/themeStore'
 
-import type { FableContents } from './fableFile'
-import {
-  remapArea,
-  remapEffect,
-  remapScene,
-  remapSounds,
-  remapUnit,
-  type IdMaps,
-} from './references'
+import type { LeafContents } from './leafFile'
+import { assetIn, remapScene, remapUnit, type IdMaps } from './references'
 
 /** What a file would bring, shown before the GM confirms. */
 export type ImportPreview = {
-  scope: 'areas' | 'backup'
+  scope: LeafContents['manifest']['scope']
   areas: string[]
   scenes: number
   units: number
@@ -31,7 +28,7 @@ export type ImportPreview = {
   hasSettings: boolean
 }
 
-export function previewImport({ manifest }: FableContents): ImportPreview {
+export function previewImport({ manifest }: LeafContents): ImportPreview {
   return {
     scope: manifest.scope,
     areas: [...manifest.areas].sort((a, b) => a.order - b.order).map((a) => a.name),
@@ -66,13 +63,14 @@ const sameContent = (value: { id: string; updatedAt: number }) =>
   JSON.stringify({ ...value, id: '', updatedAt: 0 })
 
 /**
- * Adds a .fable file to the library. Everything gets a new id, so nothing in the library is
+ * Adds a .leaf file to the library. Everything gets a new id, so nothing in the library is
  * ever overwritten; a file already in the library (same bytes) is not stored twice, nor is a
  * sheet or a custom effect identical to one already there. The imported areas go after the
- * existing ones. A backup's sound settings and timings replace these only with `settings`.
+ * existing ones. A backup's sound settings, timings and look replace these only with
+ * `settings`.
  */
-export async function importFable(
-  { manifest, files }: FableContents,
+export async function importLeaf(
+  { manifest, files }: LeafContents,
   { settings: withSettings = false }: { settings?: boolean } = {},
   { library = defaultLibrary, now = Date.now, newId = () => crypto.randomUUID() }: Deps = {},
 ): Promise<ImportResult> {
@@ -121,10 +119,9 @@ export async function importFable(
   const knownEffects = new Map(
     (await library.listEffects()).map((e) => [sameContent(e), e.id] as const),
   )
-  const newEffects: CustomEffect[] = []
+  const newEffects: StudioEffect[] = []
   for (const effect of manifest.effects) {
-    const next = remapEffect(effect, newId(), ids)
-    if (!next) continue
+    const next = { ...mapEffectAssets(effect, assetIn(ids)), id: newId() }
     const known = knownEffects.get(sameContent(next))
     if (known) effectIds.set(effect.id, known)
     else {
@@ -159,12 +156,12 @@ export async function importFable(
     .map((area, i) => {
       const id = newId()
       areaIds.set(area.id, id)
-      return { ...remapArea(area, id, firstOrder + i, ids), updatedAt: time }
+      return { ...mapAreaAssets(area, assetIn(ids)), id, order: firstOrder + i, updatedAt: time }
     })
-  const newScenes: Scene[] = manifest.scenes.flatMap((scene) => {
-    const next = remapScene(scene, newId(), ids)
-    return next ? [{ ...next, updatedAt: time }] : []
-  })
+  const newScenes: Scene[] = manifest.scenes.map((scene) => ({
+    ...remapScene(scene, newId(), ids),
+    updatedAt: time,
+  }))
 
   const applySettings = withSettings && manifest.settings !== null
   await db.transaction(
@@ -182,15 +179,19 @@ export async function importFable(
       if (applySettings && manifest.settings) {
         await db.settings.put({
           key: 'sounds',
-          value: SoundSettingsSchema.parse(remapSounds(manifest.settings.sounds, ids)),
+          value: SoundSettingsSchema.parse(mapSoundAssets(manifest.settings.sounds, assetIn(ids))),
         })
         await db.settings.put({
           key: 'show',
-          value: ShowDefaultsSchema.parse(manifest.settings.show),
+          value: ShowDefaultsSchema.parse(
+            mapShowDefaultsAssets(manifest.settings.show, assetIn(ids)),
+          ),
         })
       }
     },
   )
+
+  if (applySettings && manifest.settings?.theme) setTheme(manifest.settings.theme)
 
   return {
     areaIds: newAreas.map((a) => a.id),

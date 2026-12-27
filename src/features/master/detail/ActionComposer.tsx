@@ -5,12 +5,14 @@ import { useTranslation } from 'react-i18next'
 
 import { useBattleActions, useBattleStore } from '@/app/store'
 import type { Combatant } from '@/domain'
+import { GameTerm } from '@/features/display'
 import { Button } from '@/shared/ui/Button'
 import { NumberField, TextField } from '@/shared/ui/fields'
 
 import { useActionDraft } from '../action/actionDraft'
 import { buildAction, type ActionProblem } from '../action/buildAction'
 import { EffectSelect } from '../action/pickers'
+import { HitList } from './HitList'
 import { TargetChecklist } from './TargetChecklist'
 
 function footerText(
@@ -20,6 +22,7 @@ function footerText(
   actor: Combatant | undefined,
 ) {
   if (problem === 'notEnoughMp') return t('master.action.notEnoughMp', { mp: actor?.mp ?? 0 })
+  if (problem === 'chooseHits') return t('master.hits.pick')
   if (problem === 'chooseTargets') return t('master.action.pickTargets')
   if (problem === 'emptyTarget') return t('master.action.emptyTarget')
   if (problem === 'badNumber') return t('master.action.badNumber')
@@ -38,7 +41,9 @@ export function ActionComposer({ actor }: { actor: Combatant | undefined }) {
   const preparing = useBattleStore((s) => s.battle.phase === 'preparation')
   const draft = useActionDraft()
   const built = buildAction(draft, all)
-  const targetCount = Object.keys(draft.targets).filter((id) => all.some((c) => c.id === id)).length
+  const targetCount =
+    draft.hits.length ||
+    Object.keys(draft.targets).filter((id) => all.some((c) => c.id === id)).length
   const ok = built.problem === null
 
   const submit = (e: FormEvent) => {
@@ -75,10 +80,18 @@ export function ActionComposer({ actor }: { actor: Combatant | undefined }) {
             </Button>
           )}
           <div className="min-w-0">
-            <h3 className="font-display truncate text-xl font-bold tracking-wide text-white">
+            <h3 className="truncate font-display text-xl font-bold tracking-wide text-ink-strong">
               {title}
             </h3>
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-muted">
+              {draft.abilityType && (
+                <>
+                  <GameTerm id={draft.abilityType}>
+                    {t(`abilityTypes.${draft.abilityType}`)}
+                  </GameTerm>
+                  {' · '}
+                </>
+              )}
               {actor
                 ? t('master.action.actingHint', { name: actor.name })
                 : t('master.action.gmHint')}
@@ -96,10 +109,19 @@ export function ActionComposer({ actor }: { actor: Combatant | undefined }) {
             maxLength={60}
             onChange={(e) => draft.setName(e.target.value)}
           />
-          <EffectSelect id="action-effect" value={draft.effect} onChange={draft.setEffect} />
+          <EffectSelect
+            id="action-effect"
+            value={draft.effect}
+            onChange={draft.setEffect}
+            multiple={draft.hits.length > 0}
+          />
           {actor && actor.maxMp > 0 && (
             <NumberField
-              label={`${t('master.action.mpCost')} (${t('master.action.mpAvailable', { mp: actor.mp })})`}
+              label={
+                <GameTerm id="mp">
+                  {t('master.action.mpCost')} ({t('master.action.mpAvailable', { mp: actor.mp })})
+                </GameTerm>
+              }
               value={draft.mpCost}
               placeholder={
                 draft.mpCostHint === null
@@ -112,18 +134,22 @@ export function ActionComposer({ actor }: { actor: Combatant | undefined }) {
           )}
         </div>
 
-        <TargetChecklist combatants={all} amountHint={draft.amountHint} />
+        {draft.hits.length > 0 ? (
+          <HitList combatants={all} amountHint={draft.amountHint} />
+        ) : (
+          <TargetChecklist combatants={all} amountHint={draft.amountHint} />
+        )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 bg-slate-900 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-panel px-4 py-3">
         <div className="min-w-0">
           <p
             role="status"
-            className={`text-sm ${built.problem === 'notEnoughMp' || built.problem === 'badNumber' ? 'text-rose-300' : 'text-slate-300'}`}
+            className={`text-sm ${built.problem === 'notEnoughMp' || built.problem === 'badNumber' ? 'text-danger-ink' : 'text-soft'}`}
           >
             {footerText(t, built.problem, targetCount, actor)}
           </p>
-          {preparing && <p className="text-xs text-amber-300">{t('master.action.preparing')}</p>}
+          {preparing && <p className="text-xs text-warning-ink">{t('master.action.preparing')}</p>}
         </div>
         <Button type="submit" variant="primary" disabled={!ok}>
           <Sparkles className="h-4 w-4" aria-hidden="true" />

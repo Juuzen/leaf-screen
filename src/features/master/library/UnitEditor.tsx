@@ -6,6 +6,7 @@ import { useShallow } from 'zustand/shallow'
 import { library } from '@/app/library/library'
 import { battleStore, useBattleStore } from '@/app/store'
 import type { Combatant, Unit } from '@/domain'
+import { GameTerm } from '@/features/display'
 import { parseWholeNumber } from '@/shared/lib/numbers'
 import { Button } from '@/shared/ui/Button'
 import { NumberField, TextField } from '@/shared/ui/fields'
@@ -16,13 +17,13 @@ import { fromDraft, newAbilityDraft, toDraft, type DraftField, type UnitDraft } 
 import { SaveIndicator } from './SaveIndicator'
 import { useAutosave } from './useAutosave'
 
-const LABEL = 'text-xs font-medium tracking-wide text-slate-400 uppercase'
+const LABEL = 'text-xs font-medium tracking-wide text-muted uppercase'
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const id = useId()
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-4 border-t border-slate-800 pt-6">
-      <h3 id={id} className="font-display text-lg font-semibold tracking-wide text-slate-100">
+    <section aria-labelledby={id} className="flex flex-col gap-4 border-t border-line pt-6">
+      <h3 id={id} className="font-heading text-lg font-semibold tracking-wide text-ink">
         {title}
       </h3>
       {children}
@@ -35,11 +36,11 @@ function DeleteSheet({ unit, onDeleted }: { unit: Unit; onDeleted: () => void })
   const [armed, setArmed] = useState(false)
   const onField = useBattleStore((s) => s.battle.combatants.some((c) => c.unitId === unit.id))
   if (onField) {
-    return <p className="text-sm text-slate-400">{t('library.deleteOnField')}</p>
+    return <p className="text-sm text-muted">{t('library.deleteOnField')}</p>
   }
   if (!armed) {
     return (
-      <Button variant="ghost" onClick={() => setArmed(true)} className="hover:text-rose-300">
+      <Button variant="ghost" onClick={() => setArmed(true)} className="hover:text-danger-ink">
         <Trash2 className="h-4 w-4" aria-hidden="true" />
         {t('library.delete.action')}
       </Button>
@@ -65,11 +66,14 @@ function DeleteSheet({ unit, onDeleted }: { unit: Unit; onDeleted: () => void })
 }
 
 /** A party member's live PV/PM while on the field: changed from the cockpit, not here. */
-function LiveValue({ label, value, max }: { label: string; value: number; max: number }) {
+function LiveValue({ id, value, max }: { id: 'hp' | 'mp'; value: number; max: number }) {
+  const { t } = useTranslation()
   return (
     <div className="flex flex-col gap-1">
-      <span className={LABEL}>{label}</span>
-      <span className="flex h-10 items-center rounded-md bg-slate-900 px-3 text-slate-200 tabular-nums ring-1 ring-slate-700">
+      <span className={LABEL}>
+        <GameTerm id={id}>{t(`library.fields.${id}`)}</GameTerm>
+      </span>
+      <span className="flex h-10 items-center rounded-md bg-panel px-3 text-ink-soft tabular-nums ring-1 ring-edge">
         {value} / {max}
       </span>
     </div>
@@ -161,13 +165,17 @@ export function UnitEditor({ unit, autoFocusName, onDeleted }: Props) {
   const numberField = (field: DraftField & ('maxHp' | 'maxMp' | 'hp' | 'mp')) => (
     <div className="flex flex-col gap-1">
       <NumberField
-        label={t(`library.fields.${field}`)}
+        label={
+          <GameTerm id={field === 'hp' || field === 'maxHp' ? 'hp' : 'mp'}>
+            {t(`library.fields.${field}`)}
+          </GameTerm>
+        }
         value={draft[field]}
         min={field === 'maxHp' ? 1 : 0}
         onValueChange={(value) => set({ [field]: value })}
         aria-invalid={fieldError(field) ? true : undefined}
       />
-      {fieldError(field) && <p className="text-xs text-rose-300">{fieldError(field)}</p>}
+      {fieldError(field) && <p className="text-xs text-danger-ink">{fieldError(field)}</p>}
     </div>
   )
 
@@ -176,9 +184,9 @@ export function UnitEditor({ unit, autoFocusName, onDeleted }: Props) {
       {deployed.length > 0 && (
         <p
           role="note"
-          className="flex items-start gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 py-3 text-sm text-slate-200"
+          className="flex items-start gap-2 rounded-lg border border-edge bg-panel px-4 py-3 text-sm text-ink-soft"
         >
-          <Swords className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+          <Swords className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
           {t('library.syncHint')}
         </p>
       )}
@@ -193,9 +201,9 @@ export function UnitEditor({ unit, autoFocusName, onDeleted }: Props) {
               onFocus={(e) => autoFocusName && e.currentTarget.select()}
               onChange={(e) => set({ name: e.target.value })}
               aria-invalid={fieldError('name') ? true : undefined}
-              className="[&_input]:font-display [&_input]:h-12 [&_input]:text-xl [&_input]:font-semibold"
+              className="[&_input]:h-12 [&_input]:font-display [&_input]:text-xl [&_input]:font-semibold"
             />
-            {fieldError('name') && <p className="text-xs text-rose-300">{fieldError('name')}</p>}
+            {fieldError('name') && <p className="text-xs text-danger-ink">{fieldError('name')}</p>}
           </div>
           <TextField
             label={t('library.fields.tag')}
@@ -213,18 +221,18 @@ export function UnitEditor({ unit, autoFocusName, onDeleted }: Props) {
             {numberField('maxMp')}
             {party && !live && numberField('hp')}
             {party && !live && numberField('mp')}
-            {live && <LiveValue label={t('library.fields.hp')} value={live.hp} max={live.maxHp} />}
-            {live && <LiveValue label={t('library.fields.mp')} value={live.mp} max={live.maxMp} />}
+            {live && <LiveValue id="hp" value={live.hp} max={live.maxHp} />}
+            {live && <LiveValue id="mp" value={live.mp} max={live.maxMp} />}
           </div>
           {party && (
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-muted">
               {t(live ? 'library.onField' : 'library.currentHint')}
             </p>
           )}
         </Section>
 
         <Section title={t('library.sections.abilities')}>
-          <p className="max-w-prose text-sm text-slate-400">
+          <p className="max-w-prose text-sm text-muted">
             {draft.abilities.length === 0
               ? t('library.ability.none')
               : t('library.ability.hintNote')}
@@ -285,7 +293,7 @@ export function UnitEditor({ unit, autoFocusName, onDeleted }: Props) {
         </Section>
       </div>
 
-      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-4">
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
         <SaveIndicator status={status} />
         <DeleteSheet unit={unit} onDeleted={onDeleted} />
       </footer>
@@ -308,9 +316,9 @@ function NotesField({ value, onChange }: { value: string; onChange: (v: string) 
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-describedby={`${id}-hint`}
-        className="w-full max-w-prose resize-y rounded-md border border-slate-600 bg-slate-950 px-3 py-2 text-slate-100 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none"
+        className="field w-full max-w-prose resize-y px-3 py-2"
       />
-      <p id={`${id}-hint`} className="text-sm text-slate-400">
+      <p id={`${id}-hint`} className="text-sm text-muted">
         {t('library.fields.notesHint')}
       </p>
     </div>

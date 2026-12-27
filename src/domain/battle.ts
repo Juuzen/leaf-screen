@@ -1,7 +1,10 @@
 import { z } from 'zod'
 
+import { SceneEffectsSchema, TransitionSchema } from './ambience'
+import { AudioPlanSchema, IntroSchema, MAX_VOLUME, SILENT_PLAN } from './audio'
 import { CombatantSchema, type Combatant, type CombatantId, type Side } from './combatant'
 import { OutcomeSchema } from './outcome'
+import { PictureFadeSchema } from './fades'
 
 export const ENEMY_PANEL_MODES = ['manual', 'auto'] as const
 export const MIN_AUTO_HIDE_SECONDS = 1
@@ -16,21 +19,20 @@ export const EnemyPanelSchema = z.object({
 })
 export type EnemyPanel = z.infer<typeof EnemyPanelSchema>
 
-export const MAX_VOLUME = 100
-
-/** What the Display plays. Music only runs while the battle is active. */
+/** The mixer of the player screen: one volume per channel, and one over all of them. */
 export const AudioSettingsSchema = z.object({
-  /** Current track (the scene's, or changed live); null = silence. */
-  musicAssetId: z.string().min(1).nullable(),
+  masterVolume: z.int().min(0).max(MAX_VOLUME),
   musicVolume: z.int().min(0).max(MAX_VOLUME),
+  ambientVolume: z.int().min(0).max(MAX_VOLUME),
   sfxVolume: z.int().min(0).max(MAX_VOLUME),
   muted: z.boolean(),
 })
 export type AudioSettings = z.infer<typeof AudioSettingsSchema>
 
 export const createDefaultAudio = (): AudioSettings => ({
-  musicAssetId: null,
+  masterVolume: 100,
   musicVolume: 70,
+  ambientVolume: 70,
   sfxVolume: 80,
   muted: false,
 })
@@ -40,18 +42,17 @@ export const PresentationSchema = z.object({
   enemyPanel: EnemyPanelSchema,
   /** Shortcut: reveal HP/MP of every enemy, regardless of each one's flag. */
   revealAllEnemyStats: z.boolean(),
-  /** Background of the waiting screen shown during preparation; null = built-in artwork. */
-  waitingBackgroundAssetId: z.string().min(1).nullable(),
   audio: AudioSettingsSchema,
 })
 export type Presentation = z.infer<typeof PresentationSchema>
 
-export const BATTLE_PHASES = ['preparation', 'active', 'ended'] as const
+export const BATTLE_PHASES = ['preparation', 'intro', 'active', 'ended'] as const
 export const BattlePhaseSchema = z.enum(BATTLE_PHASES)
 /**
- * preparation: enemies are being set up and stay hidden from the players. active: fighting.
+ * preparation: enemies are being set up and stay hidden from the players. intro: the battle
+ * has the screen but its field is empty, until the intro track ends. active: fighting.
  * ended: the battle is over and its banner is up; the screen stays as it is until the GM
- * ends the scene (back to preparation and the waiting screen).
+ * ends the encounter (back to preparation, and to the scene that was on air).
  */
 export type BattlePhase = z.infer<typeof BattlePhaseSchema>
 
@@ -64,6 +65,15 @@ export const BattleStateSchema = z
     /** Display order: array order within each side. */
     combatants: z.array(CombatantSchema),
     presentation: PresentationSchema,
+    /** The encounter's music and ambient sounds, heard once the battle takes the screen. */
+    audio: AudioPlanSchema,
+    /** Played first, if any: the fighters come in when it ends. */
+    intro: IntroSchema.nullable().default(null),
+    /** The encounter's effects over the field, and how it takes the screen (null: a crossfade). */
+    effects: SceneEffectsSchema.default([]),
+    transition: TransitionSchema.nullable().default(null),
+    /** Crossfade when the battle takes the screen, already resolved; null = the default. */
+    fadeSeconds: PictureFadeSchema.nullable(),
     /** How the battle ended: set only in the ended phase. */
     outcome: OutcomeSchema.nullable(),
   })
@@ -82,7 +92,6 @@ export function createDefaultPresentation(): Presentation {
   return {
     enemyPanel: { mode: 'auto', visible: false, autoHideSeconds: 6 },
     revealAllEnemyStats: false,
-    waitingBackgroundAssetId: null,
     audio: createDefaultAudio(),
   }
 }
@@ -95,6 +104,11 @@ export function createEmptyBattle(name = ''): BattleState {
     combatants: [],
     presentation: createDefaultPresentation(),
     outcome: null,
+    fadeSeconds: null,
+    audio: SILENT_PLAN,
+    intro: null,
+    effects: [],
+    transition: null,
   }
 }
 

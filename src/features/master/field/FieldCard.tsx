@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useBattleActions, useBattleStore } from '@/app/store'
 import { areStatsRevealed, isInCrisis, isKnockedOut, type Combatant } from '@/domain'
 import { PlaceholderPortrait, ResourceGauge, StateTag, StatusIcons } from '@/features/display'
-import { useAssetUrl } from '@/infra/assets/assetResolver'
+import { useAssetUrl } from '@/app/assets/assetResolver'
 import { Button } from '@/shared/ui/Button'
 import { Menu } from '@/shared/ui/Menu'
 
@@ -53,12 +53,12 @@ export function FieldCard({ combatant: c, index, count }: Props) {
   const revealed = c.side === 'enemy' && areStatsRevealed(presentation, c)
 
   const ring = selected
-    ? 'ring-2 ring-indigo-400 bg-indigo-950/50'
+    ? 'ring-2 ring-focus bg-command-deep/50'
     : ko
-      ? 'ring-1 ring-red-500/50 bg-slate-950/70'
+      ? 'ring-1 ring-ko-glint/50 bg-scrim/70'
       : crisis
-        ? 'ring-1 ring-amber-400/70 bg-slate-950/70'
-        : 'ring-1 ring-white/15 bg-slate-950/70 hover:ring-white/35'
+        ? 'ring-1 ring-crisis-tag/70 bg-scrim/70'
+        : 'ring-1 ring-white/15 bg-scrim/70 hover:ring-white/35'
 
   const cancelRemove = () => {
     setConfirming(false)
@@ -67,67 +67,70 @@ export function FieldCard({ combatant: c, index, count }: Props) {
 
   return (
     <li data-testid={`combatant-${c.id}`} aria-label={c.name} className="relative">
-      <button
-        type="button"
-        aria-pressed={selected}
-        aria-label={c.name}
-        title={t(selected ? 'master.field.deselectHint' : 'master.field.selectHint', {
-          name: c.name,
-        })}
-        onClick={() => select(c.id)}
-        className={`relative block w-full overflow-hidden rounded-lg text-left transition-[box-shadow,background-color] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 ${ring}`}
-      >
-        <CardArt combatant={c} ko={ko} />
-        <div className="relative flex flex-col gap-1 py-2 pr-10 pl-3">
-          <div className="flex min-w-0 items-center gap-2">
-            <span
-              className={`font-display truncate text-base leading-6 font-semibold ${
-                ko ? 'text-red-400 line-through' : crisis ? 'text-amber-300' : 'text-white'
-              }`}
-            >
-              {c.name}
-            </span>
-            <StateTag combatant={c} size="sm" />
-            {revealed && (
-              <Eye
-                className="h-3.5 w-3.5 shrink-0 text-slate-300"
-                aria-label={t('master.field.revealed')}
-              />
-            )}
-            {targeted && (
-              <Crosshair
-                className="h-4 w-4 shrink-0 text-indigo-300"
-                aria-label={t('master.field.targeted')}
-              />
-            )}
-          </div>
-          {c.statuses.length > 0 && (
-            <div className="flex h-5 items-center">
-              <StatusIcons statuses={c.statuses} size={20} />
+      {/* Dark in both modes: the text lies on a portrait. The base is what the tints cover. */}
+      <div className="rounded-lg bg-panel scheme-dark">
+        <button
+          type="button"
+          aria-pressed={selected}
+          aria-label={c.name}
+          title={t(selected ? 'master.field.deselectHint' : 'master.field.selectHint', {
+            name: c.name,
+          })}
+          onClick={() => select(c.id)}
+          className={`relative block w-full overflow-hidden rounded-lg text-left transition-[box-shadow,background-color] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${ring}`}
+        >
+          <CardArt combatant={c} ko={ko} />
+          <div className="relative flex flex-col gap-1 py-2 pr-10 pl-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <span
+                className={`truncate font-display text-base leading-6 font-semibold ${
+                  ko ? 'text-ko-ink line-through' : crisis ? 'text-crisis-ink' : 'text-ink-strong'
+                }`}
+              >
+                {c.name}
+              </span>
+              <StateTag combatant={c} size="sm" />
+              {revealed && (
+                <Eye
+                  className="h-3.5 w-3.5 shrink-0 text-soft"
+                  aria-label={t('master.field.revealed')}
+                />
+              )}
+              {targeted && (
+                <Crosshair
+                  className="h-4 w-4 shrink-0 text-accent-ink"
+                  aria-label={t('master.field.targeted')}
+                />
+              )}
             </div>
-          )}
-          <div className="flex items-center gap-3 pr-2">
-            <ResourceGauge
-              kind="hp"
-              label={t('display.hp')}
-              value={c.hp}
-              max={c.maxHp}
-              layout="inline"
-            />
-            {c.maxMp > 0 && (
+            {c.statuses.length > 0 && (
+              <div className="flex h-5 items-center">
+                <StatusIcons statuses={c.statuses} size={20} />
+              </div>
+            )}
+            <div className="flex items-center gap-3 pr-2">
               <ResourceGauge
-                kind="mp"
-                label={t('display.mp')}
-                value={c.mp}
-                max={c.maxMp}
+                kind="hp"
+                label={t('display.hp')}
+                value={c.hp}
+                max={c.maxHp}
                 layout="inline"
               />
-            )}
+              {c.maxMp > 0 && (
+                <ResourceGauge
+                  kind="mp"
+                  label={t('display.mp')}
+                  value={c.mp}
+                  max={c.maxMp}
+                  layout="inline"
+                />
+              )}
+            </div>
           </div>
-        </div>
-      </button>
+        </button>
+      </div>
 
-      <div className="absolute top-1.5 right-1.5">
+      <div className="absolute top-1.5 right-1.5 scheme-dark">
         <Menu
           label={t('master.combatant.more', { name: c.name })}
           triggerRef={menuTrigger}
@@ -167,10 +170,10 @@ export function FieldCard({ combatant: c, index, count }: Props) {
         <div
           role="alertdialog"
           aria-label={t('master.combatant.removeConfirm', { name: c.name })}
-          className="mt-1 flex items-center justify-between gap-2 rounded-lg bg-rose-950/60 px-3 py-2 ring-1 ring-rose-800"
+          className="mt-1 flex items-center justify-between gap-2 rounded-lg bg-danger-soft/60 px-3 py-2 ring-1 ring-danger-line"
           onKeyDown={(e) => e.key === 'Escape' && cancelRemove()}
         >
-          <span className="min-w-0 text-sm text-rose-100">
+          <span className="min-w-0 text-sm text-danger-text">
             {t('master.combatant.removeConfirm', { name: c.name })}
           </span>
           <span className="flex shrink-0 gap-1.5">

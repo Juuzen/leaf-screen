@@ -1,14 +1,17 @@
 import { Check, Minus, Plus, UserPlus, Users } from 'lucide-react'
-import { useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useShallow } from 'zustand/shallow'
 
-import { useBattleScenes, useUnits } from '@/app/library/hooks'
+import { useEncounters, useUnits } from '@/app/library/hooks'
 import { useBattleActions, useBattleStore } from '@/app/store'
 import { combatantFromUnit, MAX_ENEMY_COPIES, numberedNames, type Side, type Unit } from '@/domain'
+import { GameTerm } from '@/features/display'
 import { Button } from '@/shared/ui/Button'
 import { Popover } from '@/shared/ui/Popover'
+import { panelId, tabId } from '@/shared/ui/tabIds'
+import { TabList } from '@/shared/ui/TabList'
 
 import { AddCombatantForm } from '../roster/AddCombatantForm'
 import { LoadSceneButton } from '../scenes/LoadSceneButton'
@@ -16,13 +19,13 @@ import { LoadSceneButton } from '../scenes/LoadSceneButton'
 const TABS = ['scene', 'party', 'enemies', 'quick'] as const
 type Tab = (typeof TABS)[number]
 
-const ROW = 'flex items-center gap-3 rounded-md bg-slate-950/60 px-3 py-2 ring-1 ring-slate-800'
+const ROW = 'card flex items-center gap-3 rounded-md px-3 py-2'
 
 function GoTo({ to, label }: { to: string; label: string }) {
   return (
     <Link
       to={to}
-      className="text-sm font-medium text-indigo-300 underline-offset-4 hover:text-indigo-200 hover:underline focus-visible:outline-2 focus-visible:outline-indigo-400"
+      className="text-sm font-medium text-accent-ink underline-offset-4 hover:text-accent-ink-strong hover:underline focus-visible:outline-2 focus-visible:outline-focus"
     >
       {label}
     </Link>
@@ -31,7 +34,7 @@ function GoTo({ to, label }: { to: string; label: string }) {
 
 function Empty({ text, to, label }: { text: string; to: string; label: string }) {
   return (
-    <p className="flex flex-wrap items-center gap-x-2 text-sm text-slate-400">
+    <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted">
       {text} <GoTo to={to} label={label} />
     </p>
   )
@@ -39,7 +42,7 @@ function Empty({ text, to, label }: { text: string; to: string; label: string })
 
 function SceneTab() {
   const { t } = useTranslation()
-  const scenes = useBattleScenes()
+  const scenes = useEncounters()
   if (!scenes) return null
   if (scenes.length === 0) {
     return (
@@ -51,10 +54,10 @@ function SceneTab() {
       {scenes.map((scene) => (
         <li key={scene.id} className={ROW}>
           <span className="min-w-0 flex-1">
-            <span className="font-display block truncate font-semibold tracking-wide text-slate-100">
+            <span className="block truncate font-display font-semibold tracking-wide text-ink">
               {scene.name}
             </span>
-            <span className="text-sm text-slate-400 tabular-nums">
+            <span className="text-sm text-muted tabular-nums">
               {t('scenes.summary', {
                 party: scene.partyUnitIds.length,
                 enemies: scene.enemies.reduce((sum, e) => sum + e.count, 0),
@@ -98,16 +101,25 @@ function PartyTab() {
           return (
             <li key={unit.id} className={ROW}>
               <span className="min-w-0 flex-1">
-                <span className="font-display block truncate font-semibold tracking-wide text-slate-100">
+                <span className="block truncate font-display font-semibold tracking-wide text-ink">
                   {unit.name}
                 </span>
-                <span className="text-sm text-slate-400 tabular-nums">
-                  {t('display.hp')} {unit.hp}/{unit.maxHp}
-                  {unit.maxMp > 0 && ` · ${t('display.mp')} ${unit.mp}/${unit.maxMp}`}
+                <span className="text-sm text-muted tabular-nums">
+                  <GameTerm id="hp">
+                    {t('display.hp')} {unit.hp}/{unit.maxHp}
+                  </GameTerm>
+                  {unit.maxMp > 0 && (
+                    <>
+                      {' · '}
+                      <GameTerm id="mp">
+                        {t('display.mp')} {unit.mp}/{unit.maxMp}
+                      </GameTerm>
+                    </>
+                  )}
                 </span>
               </span>
               {deployed ? (
-                <span className="inline-flex items-center gap-1.5 text-sm text-emerald-300">
+                <span className="inline-flex items-center gap-1.5 text-sm text-success-ink">
                   <Check className="h-4 w-4" aria-hidden="true" />
                   {t('deploy.party.onField')}
                 </span>
@@ -154,11 +166,13 @@ function EnemyDeployRow({ unit }: { unit: Unit }) {
   return (
     <li className={ROW}>
       <span className="min-w-0 flex-1">
-        <span className="font-display block truncate font-semibold tracking-wide text-slate-100">
+        <span className="block truncate font-display font-semibold tracking-wide text-ink">
           {unit.name}
         </span>
-        <span className="text-sm text-slate-400 tabular-nums">
-          {t('display.hp')} {unit.maxHp}
+        <span className="text-sm text-muted tabular-nums">
+          <GameTerm id="hp">
+            {t('display.hp')} {unit.maxHp}
+          </GameTerm>
           {unit.tag && ` · ${unit.tag}`}
         </span>
       </span>
@@ -176,7 +190,7 @@ function EnemyDeployRow({ unit }: { unit: Unit }) {
         >
           <Minus className="h-4 w-4" aria-hidden="true" />
         </Button>
-        <span className="w-6 text-center font-semibold text-slate-100 tabular-nums">{count}</span>
+        <span className="w-6 text-center font-semibold text-ink tabular-nums">{count}</span>
         <Button
           size="sm"
           variant="ghost"
@@ -225,11 +239,11 @@ function QuickTab() {
   const [side, setSide] = useState<Side>('enemy')
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-slate-400">{t('deploy.quick.hint')}</p>
+      <p className="text-sm text-muted">{t('deploy.quick.hint')}</p>
       <div
         role="radiogroup"
         aria-label={t('deploy.quick.side')}
-        className="inline-flex self-start rounded-md bg-slate-950 p-1 ring-1 ring-slate-700"
+        className="inline-flex self-start rounded-md bg-field p-1 ring-1 ring-edge"
       >
         {(['ally', 'enemy'] as const).map((s) => (
           <button
@@ -238,8 +252,10 @@ function QuickTab() {
             role="radio"
             aria-checked={side === s}
             onClick={() => setSide(s)}
-            className={`rounded px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-indigo-400 ${
-              side === s ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:text-white'
+            className={`rounded px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus ${
+              side === s
+                ? 'bg-accent/20 text-ink-strong ring-1 ring-focus'
+                : 'text-soft hover:text-ink-strong'
             }`}
           >
             {t(s === 'ally' ? 'master.party' : 'master.enemies')}
@@ -259,50 +275,17 @@ export function DeployTabs() {
   const { t } = useTranslation()
   const id = useId()
   const [tab, setTab] = useState<Tab>('scene')
-  const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({})
-
-  // Arrow keys move between tabs (WAI-ARIA tabs pattern, automatic activation).
-  const onTabKey = (e: KeyboardEvent) => {
-    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
-    if (!step) return
-    e.preventDefault()
-    const next = TABS[(TABS.indexOf(tab) + step + TABS.length) % TABS.length] ?? 'scene'
-    setTab(next)
-    tabRefs.current[next]?.focus()
-  }
 
   return (
     <div className="flex flex-col gap-4">
-      <div
-        role="tablist"
-        aria-label={t('deploy.title')}
-        onKeyDown={onTabKey}
-        className="flex gap-1 border-b border-slate-800"
-      >
-        {TABS.map((key) => (
-          <button
-            key={key}
-            ref={(el) => {
-              tabRefs.current[key] = el
-            }}
-            type="button"
-            role="tab"
-            id={`${id}-tab-${key}`}
-            aria-selected={tab === key}
-            aria-controls={`${id}-panel`}
-            tabIndex={tab === key ? 0 : -1}
-            onClick={() => setTab(key)}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-400 ${
-              tab === key
-                ? 'border-indigo-400 text-white'
-                : 'border-transparent text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            {t(`deploy.tabs.${key}`)}
-          </button>
-        ))}
-      </div>
-      <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${tab}`}>
+      <TabList
+        id={id}
+        label={t('deploy.title')}
+        tabs={TABS.map((key) => ({ key, label: t(`deploy.tabs.${key}`) }))}
+        value={tab}
+        onChange={setTab}
+      />
+      <div role="tabpanel" id={panelId(id, tab)} aria-labelledby={tabId(id, tab)}>
         {tab === 'scene' && <SceneTab />}
         {tab === 'party' && <PartyTab />}
         {tab === 'enemies' && <EnemiesTab />}

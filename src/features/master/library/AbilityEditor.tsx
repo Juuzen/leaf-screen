@@ -1,11 +1,19 @@
 import { Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { toggleStatusIn } from '@/domain'
+import { ELEMENTS, MAX_ITERATIONS, MIN_ITERATIONS, toggleStatusIn } from '@/domain'
+import { GameTerm } from '@/features/display'
 import { Button } from '@/shared/ui/Button'
-import { NumberField, TextField } from '@/shared/ui/fields'
+import { NumberField, Slider, TextField, Toggle } from '@/shared/ui/fields'
 
-import { EffectSelect, KindPicker, StatusPicker } from '../action/pickers'
+import { effectTypeOf } from '../action/effectName'
+import {
+  AbilityTypePicker,
+  EffectSelect,
+  ElementSelect,
+  KindPicker,
+  StatusPicker,
+} from '../action/pickers'
 import { AssetPicker } from '../assets/AssetPicker'
 import type { AbilityDraft } from './unitDraft'
 
@@ -26,8 +34,8 @@ export function AbilityEditor({ ability, index, invalid, onChange, onRemove }: P
   return (
     <li
       aria-label={label}
-      className={`flex flex-col gap-4 rounded-lg border bg-slate-950/60 p-4 ${
-        invalid ? 'border-rose-700' : 'border-slate-800'
+      className={`flex flex-col gap-4 rounded-lg border bg-sunken/60 p-4 ${
+        invalid ? 'border-danger' : 'border-line'
       }`}
     >
       <div className="flex items-end gap-3">
@@ -43,16 +51,23 @@ export function AbilityEditor({ ability, index, invalid, onChange, onRemove }: P
           variant="ghost"
           aria-label={`${t('library.ability.remove')}: ${label}`}
           onClick={onRemove}
-          className="hover:text-rose-300"
+          className="hover:text-danger-ink"
         >
           <Trash2 className="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>
 
+      <AbilityTypePicker value={ability.type} onChange={(type) => set({ type })} />
+
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_7rem_7rem]">
-        <EffectSelect value={ability.effect} onChange={(effect) => set({ effect })} />
+        <EffectSelect
+          value={ability.effect}
+          onChange={(effect) => set({ effect })}
+          suggested={effectTypeOf(ability)}
+          multiple={ability.iterations !== null}
+        />
         <NumberField
-          label={t('library.ability.mpCostHint')}
+          label={<GameTerm id="mp">{t('library.ability.mpCostHint')}</GameTerm>}
           value={ability.mpCostHint}
           onValueChange={(mpCostHint) => set({ mpCostHint })}
         />
@@ -61,6 +76,35 @@ export function AbilityEditor({ ability, index, invalid, onChange, onRemove }: P
           value={ability.amountHint}
           onValueChange={(amountHint) => set({ amountHint })}
         />
+      </div>
+
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
+        <ElementSelect
+          label={t('library.ability.element')}
+          none={t('elements.none')}
+          options={ELEMENTS}
+          value={ability.element}
+          onChange={(element) => set({ element })}
+          className="w-52"
+        />
+        <div className="flex min-h-10 items-center gap-4">
+          <Toggle
+            label={t('library.ability.multiple')}
+            description={t('library.ability.multipleHint')}
+            checked={ability.iterations !== null}
+            onChange={(on) => set({ iterations: on ? 3 : null })}
+          />
+          {ability.iterations !== null && (
+            <Slider
+              label={t('library.ability.iterations')}
+              min={MIN_ITERATIONS}
+              max={MAX_ITERATIONS}
+              value={ability.iterations}
+              onChange={(iterations) => set({ iterations })}
+              className="w-36"
+            />
+          )}
+        </div>
       </div>
 
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -80,7 +124,7 @@ export function AbilityEditor({ ability, index, invalid, onChange, onRemove }: P
       />
 
       {invalid && ability.name.trim() === '' && (
-        <p className="text-xs text-rose-300">{t('library.errors.abilityName')}</p>
+        <p className="text-xs text-danger-ink">{t('library.errors.abilityName')}</p>
       )}
     </li>
   )

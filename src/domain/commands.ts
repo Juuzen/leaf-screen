@@ -1,8 +1,9 @@
 import { ActionSchema, type Action } from './action'
+import type { SceneEffect, Transition } from './ambience'
+import { MAX_VOLUME, SILENT_PLAN, type AudioPlan, type Intro } from './audio'
 import {
   BattleStateSchema,
   findCombatant,
-  MAX_VOLUME,
   PresentationSchema,
   type AudioSettings,
   type BattleState,
@@ -33,9 +34,8 @@ export type SheetFields = 'name' | 'maxHp' | 'maxMp' | 'spriteAssetId' | 'portra
 
 export type PresentationChanges = {
   revealAllEnemyStats?: boolean
-  waitingBackgroundAssetId?: string | null
   enemyPanel?: Partial<EnemyPanel>
-  /** Track, volumes and mute; volumes are clamped to 0–100. */
+  /** Volumes and mute; volumes are clamped to 0–100. */
   audio?: Partial<AudioSettings>
 }
 
@@ -45,15 +45,19 @@ export type BattleCommand =
   /** Adds several combatants at once (e.g. "Goblin ×3" from the bestiary): one undo step. */
   | { type: 'DEPLOY'; combatants: NewCombatant[] }
   /**
-   * Replaces the field with a prepared scene: both sides, name and background. The battle
+   * Replaces the field with a prepared encounter: both sides, name and background. The battle
    * goes back to preparation, so the enemies stay hidden until START_BATTLE.
    */
   | {
-      type: 'LOAD_SCENE'
+      type: 'LOAD_ENCOUNTER'
       name: string
       backgroundAssetId: string | null
-      /** The scene's music, played from the start of the battle; null = silence. */
-      musicAssetId: string | null
+      /** The encounter's music, played from the start of the battle; null = silence. */
+      audio: AudioPlan
+      intro?: Intro | null
+      effects?: SceneEffect[]
+      transition?: Transition | null
+      fadeSeconds: number | null
       combatants: NewCombatant[]
     }
   | { type: 'UPDATE_COMBATANT'; id: CombatantId; changes: Partial<Pick<Combatant, EditableFields>> }
@@ -85,15 +89,16 @@ export type BattleCommand =
   | { type: 'LOAD_BATTLE'; state: BattleState }
   /** Reveals the prepared enemies to the players. */
   | { type: 'START_BATTLE' }
+  /** The intro track is over: the fighters come in and the battle begins. */
+  | { type: 'END_INTRO' }
   /** A choreographed action (attack, spell…) on one or more targets: one undo step. */
   | { type: 'PERFORM_ACTION'; action: Action }
-  /** Ends the scene: everyone leaves the field, back to an empty battle in preparation. */
   /** The battle is over: its banner goes up and the screen stays as it is. */
   | { type: 'END_BATTLE'; outcome: Outcome }
   /** Takes the banner down and goes on fighting (e.g. an ending chosen by mistake). */
   | { type: 'RESUME_BATTLE' }
-  /** Clears the field and goes back to preparation: the players see the waiting screen. */
-  | { type: 'END_SCENE' }
+  /** Everyone leaves the field, back to an empty battle in preparation: the scene returns. */
+  | { type: 'END_ENCOUNTER' }
 
 export type CommandResult =
   { ok: true; state: BattleState; events: BattleEvent[] } | { ok: false; error: DomainError }
@@ -187,10 +192,6 @@ function setResource(
 function mergePresentation(current: Presentation, changes: PresentationChanges): Presentation {
   return {
     revealAllEnemyStats: changes.revealAllEnemyStats ?? current.revealAllEnemyStats,
-    waitingBackgroundAssetId:
-      changes.waitingBackgroundAssetId === undefined
-        ? current.waitingBackgroundAssetId
-        : changes.waitingBackgroundAssetId,
     enemyPanel: { ...current.enemyPanel, ...changes.enemyPanel },
     audio: mergeAudio(current.audio, changes.audio),
   }
@@ -200,8 +201,9 @@ const clampVolume = (v: number) => Math.min(Math.max(Math.round(v), 0), MAX_VOLU
 
 function mergeAudio(current: AudioSettings, changes: Partial<AudioSettings> = {}): AudioSettings {
   return {
-    musicAssetId: changes.musicAssetId === undefined ? current.musicAssetId : changes.musicAssetId,
+    masterVolume: clampVolume(changes.masterVolume ?? current.masterVolume),
     musicVolume: clampVolume(changes.musicVolume ?? current.musicVolume),
+    ambientVolume: clampVolume(changes.ambientVolume ?? current.ambientVolume),
     sfxVolume: clampVolume(changes.sfxVolume ?? current.sfxVolume),
     muted: changes.muted ?? current.muted,
   }
@@ -270,25 +272,42 @@ function performAction(state: BattleState, input: Action): CommandResult {
     return fail(domainError('NOT_ENOUGH_MP', `${actor.name} has ${actor.mp} MP`))
   }
 
-  const steps: BattleCommand[] = []
-  if (actor && action.mpCost > 0) {
-    steps.push({ type: 'SPEND_MP', id: actor.id, amount: action.mpCost })
-  }
-  for (const target of action.targets) {
-    if (target.change) {
-      const { kind, amount } = target.change
-      steps.push({ type: KIND_COMMAND[kind], id: target.id, amount })
-    }
-    for (const status of target.addStatuses) {
-      steps.push({ type: 'SET_STATUS', id: target.id, status, active: true })
-    }
-    for (const status of target.removeStatuses) {
-      steps.push({ type: 'SET_STATUS', id: target.id, status, active: false })
-    }
-  }
-
   let current = state
-  const events: BattleEvent[] = [
+  /** Applies some commands and says what happened. They cannot fail: all was checked above. */
+  const apply = (steps: BattleCommand[]): BattleEvent[] =>
+    steps.flatMap((step) => {
+      const result = applyCommand(current, step)
+      if (!result.ok) throw new Error(result.error.message)
+      current = result.state
+      return result.events
+    })
+
+  const cost =
+    actor && action.mpCost > 0
+      ? apply([{ type: 'SPEND_MP', id: actor.id, amount: action.mpCost }])
+      : []
+  const hits: BattleEvent[][] = []
+  const statuses: BattleCommand[] = []
+  for (const { id, change, addStatuses, removeStatuses } of action.targets) {
+    const blow: BattleCommand[] = change
+      ? [{ type: KIND_COMMAND[change.kind], id, amount: change.amount }]
+      : []
+    const marks = [
+      ...addStatuses.map((status) => ({ type: 'SET_STATUS', id, status, active: true }) as const),
+      ...removeStatuses.map(
+        (status) => ({ type: 'SET_STATUS', id, status, active: false }) as const,
+      ),
+    ]
+    if (action.sequence) {
+      hits.push(apply(blow).filter((e) => e.type !== 'KNOCKED_OUT' && e.type !== 'REVIVED'))
+      statuses.push(...marks)
+    } else {
+      hits.push(apply([...blow, ...marks]))
+    }
+  }
+  const aftermath = action.sequence ? [...fallenAndRisen(state, current), ...apply(statuses)] : []
+
+  return ok(current, [
     {
       type: 'ACTION_PERFORMED',
       actorId: actor?.id ?? null,
@@ -296,22 +315,39 @@ function performAction(state: BattleState, input: Action): CommandResult {
       effect: action.effect,
       soundAssetId: action.soundAssetId,
       targetIds: action.targets.map((t) => t.id),
+      split: { cost: cost.length, hits: hits.map((h) => h.length) },
     },
-  ]
-  for (const step of steps) {
-    const result = applyCommand(current, step)
-    if (!result.ok) return result
-    current = result.state
-    events.push(...result.events)
-  }
-  return ok(current, events)
+    ...cost,
+    ...hits.flat(),
+    ...aftermath,
+  ])
 }
+
+/** After a sequence of blows, only how it ended counts: down, or up again. */
+function fallenAndRisen(before: BattleState, after: BattleState): BattleEvent[] {
+  return after.combatants.flatMap((c): BattleEvent[] => {
+    const was = findCombatant(before, c.id)
+    if (!was || isKnockedOut(was) === isKnockedOut(c)) return []
+    return [{ type: isKnockedOut(c) ? 'KNOCKED_OUT' : 'REVIVED', id: c.id }]
+  })
+}
+
+/** What the GM can still do while the intro plays: wait, turn the sound down, or give up. */
+const DURING_INTRO: ReadonlySet<BattleCommand['type']> = new Set([
+  'END_INTRO',
+  'END_ENCOUNTER',
+  'SET_PRESENTATION',
+  'LOAD_BATTLE',
+])
 
 /**
  * Pure reducer: applies a command and returns the new state plus the events it produced.
  * Never mutates its input. Invalid commands return `{ ok: false }` and leave state untouched.
  */
 export function applyCommand(state: BattleState, command: BattleCommand): CommandResult {
+  if (state.phase === 'intro' && !DURING_INTRO.has(command.type)) {
+    return fail(domainError('INTRO_PLAYING', 'The fighters come in when the intro ends'))
+  }
   switch (command.type) {
     case 'ADD_COMBATANT':
       return addCombatants(state, [command.combatant])
@@ -320,18 +356,22 @@ export function applyCommand(state: BattleState, command: BattleCommand): Comman
       if (command.combatants.length === 0) return ok(state, [])
       return addCombatants(state, command.combatants)
 
-    case 'LOAD_SCENE': {
+    case 'LOAD_ENCOUNTER': {
       const base: BattleState = {
         ...state,
         name: command.name.trim(),
         phase: 'preparation',
         outcome: null,
         backgroundAssetId: command.backgroundAssetId,
+        fadeSeconds: command.fadeSeconds,
+        audio: command.audio,
+        intro: command.intro ?? null,
+        effects: command.effects ?? [],
+        transition: command.transition ?? null,
         combatants: [],
         presentation: mergePresentation(state.presentation, {
           revealAllEnemyStats: false,
           enemyPanel: { visible: false },
-          audio: { musicAssetId: command.musicAssetId },
         }),
       }
       const result = addCombatants(base, command.combatants)
@@ -463,6 +503,11 @@ export function applyCommand(state: BattleState, command: BattleCommand): Comman
     case 'START_BATTLE':
       // An ended battle goes on with RESUME_BATTLE, not by starting again.
       if (state.phase !== 'preparation') return ok(state, [])
+      if (state.intro) return ok({ ...state, phase: 'intro' }, [{ type: 'INTRO_STARTED' }])
+      return ok({ ...state, phase: 'active' }, [{ type: 'BATTLE_STARTED' }])
+
+    case 'END_INTRO':
+      if (state.phase !== 'intro') return ok(state, [])
       return ok({ ...state, phase: 'active' }, [{ type: 'BATTLE_STARTED' }])
 
     case 'END_BATTLE': {
@@ -482,7 +527,7 @@ export function applyCommand(state: BattleState, command: BattleCommand): Comman
       }
       return ok({ ...state, phase: 'active', outcome: null }, [{ type: 'BATTLE_RESUMED' }])
 
-    case 'END_SCENE': {
+    case 'END_ENCOUNTER': {
       const removedIds = state.combatants.map((c) => c.id)
       return ok(
         {
@@ -491,15 +536,18 @@ export function applyCommand(state: BattleState, command: BattleCommand): Comman
           phase: 'preparation',
           outcome: null,
           backgroundAssetId: null,
+          fadeSeconds: null,
+          audio: SILENT_PLAN,
+          intro: null,
+          effects: [],
+          transition: null,
           combatants: [],
-          // The scene's music goes with it; volumes stay as the GM set them.
           presentation: mergePresentation(state.presentation, {
             revealAllEnemyStats: false,
             enemyPanel: { visible: false },
-            audio: { musicAssetId: null },
           }),
         },
-        [{ type: 'SCENE_ENDED', removedIds }],
+        [{ type: 'ENCOUNTER_ENDED', removedIds }],
       )
     }
   }

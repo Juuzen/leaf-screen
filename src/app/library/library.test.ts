@@ -1,7 +1,7 @@
 import { Dexie } from 'dexie'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { createUnit, type BattleScene } from '@/domain'
+import { NO_AUDIO, createUnit, type Encounter } from '@/domain'
 import { LibraryDb } from '@/infra/library/libraryDb'
 
 import { createLibrary, type Library } from './library'
@@ -13,16 +13,20 @@ const lyra = createUnit({ id: 'lyra', kind: 'party', name: 'Lyra', maxHp: 40, ma
 const bastian = createUnit({ id: 'bastian', kind: 'party', name: 'Bastian', maxHp: 60 })
 const goblin = createUnit({ id: 'gob', kind: 'enemy', name: 'Goblin', maxHp: 20, tag: 'Bestia' })
 
-const scene: BattleScene = {
+const scene: Encounter = {
   id: 'porto',
   kind: 'battle',
+  fadeSeconds: null,
   areaId: 'area',
   order: 0,
   name: 'Agguato al porto',
   partyUnitIds: ['lyra', 'bastian'],
   enemies: [{ unitId: 'gob', count: 3 }],
   backgroundAssetId: null,
-  musicAssetId: null,
+  audio: NO_AUDIO,
+  intro: null,
+  effects: [],
+  transition: null,
   layout: {},
   updatedAt: 0,
 }
@@ -113,7 +117,7 @@ describe('library database upgrade', () => {
     v2.close()
 
     const upgraded = createLibrary(new LibraryDb(name))
-    const [saved] = await upgraded.listBattleScenes()
+    const [saved] = await upgraded.listEncounters()
     const flipped = { transform: null, depth: null, flip: true }
     expect(saved?.layout).toEqual({
       'party:lyra': flipped,

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { library } from '@/app/library/library'
 import { battleStore } from '@/app/store'
-import { createEmptyBattle, createUnit, type BattleScene } from '@/domain'
+import { NO_AUDIO, createEmptyBattle, createUnit, type Encounter } from '@/domain'
 
 import { useActionDraft } from '../action/actionDraft'
 import { usePreviewWindow } from '../preview/previewWindowStore'
@@ -30,6 +30,9 @@ const lyra = createUnit({
       name: 'Palla di fuoco',
       effect: 'fire',
       soundAssetId: null,
+      type: null,
+      element: null,
+      iterations: null,
       kind: 'damage',
       statuses: ['shaken'],
       mpCostHint: 10,
@@ -40,16 +43,20 @@ const lyra = createUnit({
 const bastian = createUnit({ id: 'bastian', kind: 'party', name: 'Bastian', maxHp: 60 })
 const goblin = createUnit({ id: 'gob', kind: 'enemy', name: 'Goblin', maxHp: 20 })
 
-const scene: BattleScene = {
+const scene: Encounter = {
   id: 'porto',
   kind: 'battle',
+  fadeSeconds: null,
   areaId: 'area',
   order: 0,
   name: 'Agguato al porto',
   partyUnitIds: ['lyra'],
   enemies: [{ unitId: 'gob', count: 2 }],
   backgroundAssetId: null,
-  musicAssetId: null,
+  audio: NO_AUDIO,
+  intro: null,
+  effects: [],
+  transition: null,
   layout: {},
   updatedAt: 0,
 }

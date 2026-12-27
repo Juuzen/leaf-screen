@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { isInCrisis, isKnockedOut } from '@/domain'
 
+import { GameTerm } from '../symbols/GameTerm'
 import { AnimatedNumber } from './AnimatedNumber'
 
 type Props = {
@@ -14,12 +15,12 @@ type Props = {
 }
 
 function tone(kind: Props['kind'], value: number, max: number): { bar: string; text: string } {
-  if (kind === 'mp') return { bar: 'from-sky-500 to-cyan-300', text: 'text-white' }
-  if (isKnockedOut({ hp: value })) return { bar: 'from-red-700 to-red-500', text: 'text-red-400' }
+  if (kind === 'mp') return { bar: 'from-mp to-mp-glint', text: 'text-ink-strong' }
+  if (isKnockedOut({ hp: value })) return { bar: 'from-ko to-ko-glint', text: 'text-ko-ink' }
   if (isInCrisis({ hp: value, maxHp: max })) {
-    return { bar: 'from-amber-500 to-yellow-300', text: 'text-amber-300' }
+    return { bar: 'from-crisis to-crisis-glint', text: 'text-crisis-ink' }
   }
-  return { bar: 'from-emerald-500 to-lime-300', text: 'text-white' }
+  return { bar: 'from-hp to-hp-glint', text: 'text-ink-strong' }
 }
 
 type Direction = 'down' | 'up' | 'none'
@@ -51,7 +52,7 @@ type BarProps = {
 function Bar({ ratio, colour, label, value, max, height }: BarProps) {
   const direction = useDirection(ratio)
   const width = `${Math.round(ratio * 1000) / 10}%`
-  const trailColour = direction === 'up' ? 'bg-emerald-200/80' : 'bg-rose-100/90'
+  const trailColour = direction === 'up' ? 'bg-trail-heal/80' : 'bg-trail-damage/90'
 
   return (
     <div
@@ -60,7 +61,7 @@ function Bar({ ratio, colour, label, value, max, height }: BarProps) {
       aria-valuemin={0}
       aria-valuemax={max}
       aria-valuenow={value}
-      className={`relative overflow-hidden rounded-full bg-black/60 ring-1 ring-white/30 ${height}`}
+      className={`gauge relative overflow-hidden rounded-full bg-black/60 ring-1 ring-white/30 ${height}`}
     >
       <div
         data-testid="gauge-trail"
@@ -73,7 +74,7 @@ function Bar({ ratio, colour, label, value, max, height }: BarProps) {
       />
       <div
         data-testid="gauge-fill"
-        className={`absolute inset-y-0 left-0 rounded-full bg-linear-to-r motion-reduce:transition-none ${colour}`}
+        className={`gauge-fill absolute inset-y-0 left-0 rounded-full bg-linear-to-r motion-reduce:transition-none ${colour}`}
         style={{
           width,
           transition: direction === 'up' ? 'width 550ms ease-out 300ms' : 'width 200ms ease-out',
@@ -91,13 +92,15 @@ export function ResourceGauge({ kind, label, value, max, layout = 'stacked' }: P
   if (layout === 'inline') {
     return (
       <div className="flex min-w-0 flex-1 items-center gap-1.5" data-testid={`gauge-${kind}`}>
-        <span className="text-xs font-bold text-slate-300">{label}</span>
+        <span className="text-xs font-bold text-soft">
+          <GameTerm id={kind}>{label}</GameTerm>
+        </span>
         <div className="min-w-6 flex-1">
           <Bar ratio={ratio} colour={bar} label={label} value={value} max={max} height="h-1.5" />
         </div>
         <span className={`text-sm font-semibold whitespace-nowrap tabular-nums ${text}`}>
           <AnimatedNumber value={value} />
-          <span className="text-xs text-slate-400">/{max}</span>
+          <span className="text-xs text-muted">/{max}</span>
         </span>
       </div>
     )
@@ -106,10 +109,12 @@ export function ResourceGauge({ kind, label, value, max, layout = 'stacked' }: P
   return (
     <div className="flex flex-col gap-0.5" data-testid={`gauge-${kind}`}>
       <div className="flex items-baseline justify-between">
-        <span className="text-lg font-bold tracking-wide text-slate-200">{label}</span>
+        <span className="text-lg font-bold tracking-wide text-ink-soft">
+          <GameTerm id={kind}>{label}</GameTerm>
+        </span>
         <span className={`text-2xl font-semibold tabular-nums ${text}`}>
           <AnimatedNumber value={value} />
-          <span className="text-base text-slate-300"> / {max}</span>
+          <span className="text-base text-soft"> / {max}</span>
         </span>
       </div>
       <Bar ratio={ratio} colour={bar} label={label} value={value} max={max} height="h-2.5" />

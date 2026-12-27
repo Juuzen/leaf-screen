@@ -1,10 +1,11 @@
+import type { TFunction } from 'i18next'
 import { Download, FileUp } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 
-import { FableFileError, unpackFable, type FableContents } from '@/app/library/transfer/fableFile'
-import { importFable, previewImport, type ImportResult } from '@/app/library/transfer/importLibrary'
+import { LeafFileError, unpackLeaf, type LeafContents } from '@/app/library/transfer/leafFile'
+import { importLeaf, previewImport, type ImportResult } from '@/app/library/transfer/importLibrary'
 import { Button } from '@/shared/ui/Button'
 import { Toggle } from '@/shared/ui/fields'
 
@@ -13,16 +14,16 @@ import { formatBytes } from '../assets/uploadAsset'
 import { sectionPath } from '../shell/sections'
 import { useRegia } from '../stage/regiaStore'
 import { ExportStatusLine } from './ExportStatusLine'
-import { useFableExport } from './useFableExport'
+import { useLeafExport } from './useLeafExport'
 
-type Picked = { fileName: string; contents: FableContents }
+type Picked = { fileName: string; contents: LeafContents }
 type ImportState =
   | { state: 'idle' }
   | { state: 'reading' }
   | { state: 'review'; picked: Picked }
   | { state: 'importing'; picked: Picked }
   | { state: 'done'; result: ImportResult }
-  | { state: 'refused'; problem: FableFileError['problem'] | 'unknown' }
+  | { state: 'refused'; problem: LeafFileError['problem'] | 'unknown' }
 
 /** What a file holds, before the GM says yes. */
 function Review({
@@ -42,29 +43,29 @@ function Review({
   return (
     <section
       aria-label={t('transfer.review', { name: picked.fileName })}
-      className="flex flex-col gap-4 rounded-lg bg-slate-950/60 p-4 ring-1 ring-indigo-500/60"
+      className="flex flex-col gap-4 rounded-lg bg-sunken/60 p-4 ring-1 ring-accent/60"
     >
       <div className="flex flex-col gap-1">
-        <p className="text-sm font-semibold text-slate-100">{picked.fileName}</p>
-        <p className="text-sm text-slate-300">
-          {preview.scope === 'backup' ? t('transfer.isBackup') : t('transfer.isAreas')}
-        </p>
+        <p className="text-sm font-semibold text-ink">{picked.fileName}</p>
+        <p className="text-sm text-soft">{t(`transfer.scope.${preview.scope}`)}</p>
       </div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-        <dt className="text-slate-400">
+        <dt className="text-muted">
           {t('transfer.counts.areas', { count: preview.areas.length })}
         </dt>
-        <dd className="min-w-0 truncate text-slate-100">{preview.areas.join(', ') || '—'}</dd>
-        <dt className="text-slate-400">{t('transfer.counts.scenesLabel')}</dt>
-        <dd className="text-slate-100 tabular-nums">{preview.scenes}</dd>
-        <dt className="text-slate-400">{t('transfer.counts.unitsLabel')}</dt>
-        <dd className="text-slate-100 tabular-nums">{preview.units}</dd>
-        <dt className="text-slate-400">{t('transfer.counts.assetsLabel')}</dt>
-        <dd className="text-slate-100 tabular-nums">
+        <dd className="min-w-0 truncate text-ink">{preview.areas.join(', ') || '—'}</dd>
+        <dt className="text-muted">{t('transfer.counts.scenesLabel')}</dt>
+        <dd className="text-ink tabular-nums">{preview.scenes}</dd>
+        <dt className="text-muted">{t('transfer.counts.unitsLabel')}</dt>
+        <dd className="text-ink tabular-nums">{preview.units}</dd>
+        <dt className="text-muted">{t('transfer.counts.effectsLabel')}</dt>
+        <dd className="text-ink tabular-nums">{preview.effects}</dd>
+        <dt className="text-muted">{t('transfer.counts.assetsLabel')}</dt>
+        <dd className="text-ink tabular-nums">
           {t('transfer.counts.assets', { count: preview.assets, size: formatBytes(preview.bytes) })}
         </dd>
       </dl>
-      <p className="max-w-prose text-sm text-slate-400">{t('transfer.addsHint')}</p>
+      <p className="max-w-prose text-sm text-muted">{t('transfer.addsHint')}</p>
       {preview.hasSettings && (
         <Toggle
           label={t('transfer.withSettings')}
@@ -86,31 +87,42 @@ function Review({
   )
 }
 
+/** What an import added, without what it did not. */
+function importedWords(t: TFunction, result: ImportResult): string[] {
+  const added = {
+    areas: result.areaIds.length,
+    scenes: result.scenes,
+    units: result.units.added,
+    effects: result.effects.added,
+    assets: result.assets.added,
+  }
+  return (Object.keys(added) as (keyof typeof added)[])
+    .filter((what) => added[what] > 0)
+    .map((what) => t(`transfer.done.${what}`, { count: added[what] }))
+}
+
 /** After the import: what was added, and the way to the first area. */
 function Done({ result, onOpen }: { result: ImportResult; onOpen: () => void }) {
   const { t } = useTranslation()
-  const lines = [
-    t('transfer.done.areas', { count: result.areaIds.length }),
-    t('transfer.done.scenes', { count: result.scenes }),
-    t('transfer.done.units', { count: result.units.added }),
-    t('transfer.done.assets', { count: result.assets.added }),
-  ]
+  const lines = importedWords(t, result)
   const reused = result.assets.reused + result.units.reused + result.effects.reused
   return (
     <div
       role="status"
-      className="flex flex-col items-start gap-2 rounded-lg bg-emerald-950/40 p-4 ring-1 ring-emerald-800"
+      className="flex flex-col items-start gap-2 rounded-lg bg-success-soft/40 p-4 ring-1 ring-success-line"
     >
-      <p className="text-sm text-emerald-200">
-        {t('transfer.done.title', { what: lines.join(', ') })}
+      <p className="text-sm text-success-text">
+        {lines.length > 0
+          ? t('transfer.done.title', { what: lines.join(', ') })
+          : t('transfer.done.nothing')}
       </p>
       {reused > 0 && (
-        <p className="text-sm text-emerald-200/80">
+        <p className="text-sm text-success-text/80">
           {t('transfer.done.reused', { count: reused })}
         </p>
       )}
       {result.settings && (
-        <p className="text-sm text-emerald-200/80">{t('transfer.done.settings')}</p>
+        <p className="text-sm text-success-text/80">{t('transfer.done.settings')}</p>
       )}
       {result.areaIds.length > 0 && (
         <Button size="sm" onClick={onOpen}>
@@ -122,34 +134,34 @@ function Done({ result, onOpen }: { result: ImportResult; onOpen: () => void }) 
 }
 
 /**
- * Backup and transfer: the whole library to a .fable file, and a .fable file (a backup, or
+ * Backup and transfer: the whole library to a .leaf file, and a .leaf file (a backup, or
  * areas from another device or another GM) into this library.
  */
 export function TransferBlock() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const input = useRef<HTMLInputElement>(null)
-  const { status, run } = useFableExport()
+  const { status, run } = useLeafExport()
   const [incoming, setIncoming] = useState<ImportState>({ state: 'idle' })
 
   const read = async (file: File | undefined) => {
     if (!file) return
     setIncoming({ state: 'reading' })
     try {
-      const contents = unpackFable(new Uint8Array(await file.arrayBuffer()))
+      const contents = unpackLeaf(new Uint8Array(await file.arrayBuffer()))
       setIncoming({ state: 'review', picked: { fileName: file.name, contents } })
     } catch (error) {
-      if (!(error instanceof FableFileError)) console.error('Could not read file', error)
+      if (!(error instanceof LeafFileError)) console.error('Could not read file', error)
       setIncoming({
         state: 'refused',
-        problem: error instanceof FableFileError ? error.problem : 'unknown',
+        problem: error instanceof LeafFileError ? error.problem : 'unknown',
       })
     }
   }
   const apply = async (picked: Picked, settings: boolean) => {
     setIncoming({ state: 'importing', picked })
     try {
-      const result = await importFable(picked.contents, { settings })
+      const result = await importLeaf(picked.contents, { settings })
       setIncoming({ state: 'done', result })
     } catch (error) {
       console.error('Import failed', error)
@@ -171,7 +183,7 @@ export function TransferBlock() {
         <input
           ref={input}
           type="file"
-          accept=".fable,application/zip"
+          accept=".leaf,application/zip"
           className="sr-only"
           tabIndex={-1}
           aria-label={t('transfer.pick')}
@@ -190,12 +202,12 @@ export function TransferBlock() {
       </div>
       <ExportStatusLine status={status} />
       {incoming.state === 'reading' && (
-        <p role="status" className="text-sm text-slate-300">
+        <p role="status" className="text-sm text-soft">
           {t('transfer.reading')}
         </p>
       )}
       {incoming.state === 'refused' && (
-        <p role="alert" className="text-sm text-rose-300">
+        <p role="alert" className="text-sm text-danger-ink">
           {t(`transfer.problems.${incoming.problem}`)}
         </p>
       )}

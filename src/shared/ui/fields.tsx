@@ -1,7 +1,12 @@
-import { useId, type InputHTMLAttributes, type Ref } from 'react'
+import {
+  useId,
+  type CSSProperties,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type Ref,
+} from 'react'
 
-const INPUT =
-  'h-10 w-full rounded-md border border-slate-600 bg-slate-950 px-3 text-slate-100 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none'
+const INPUT = 'field h-10 w-full px-3'
 
 type TextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & {
   label: string
@@ -12,7 +17,7 @@ export function TextField({ label, className = '', ref, ...rest }: TextFieldProp
   const id = useId()
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
-      <label htmlFor={id} className="text-xs font-medium tracking-wide text-slate-400 uppercase">
+      <label htmlFor={id} className="text-xs font-medium tracking-wide text-muted uppercase">
         {label}
       </label>
       <input id={id} ref={ref} type="text" className={INPUT} {...rest} />
@@ -24,7 +29,7 @@ type NumberFieldProps = Omit<
   InputHTMLAttributes<HTMLInputElement>,
   'type' | 'value' | 'onChange'
 > & {
-  label: string
+  label: ReactNode
   /** Kept as a string so the user can type freely (empty, partial…). */
   value: string
   onValueChange: (value: string) => void
@@ -44,9 +49,7 @@ export function NumberField({
     <div className={`flex flex-col gap-1 ${className}`}>
       <label
         htmlFor={id}
-        className={
-          hideLabel ? 'sr-only' : 'text-xs font-medium tracking-wide text-slate-400 uppercase'
-        }
+        className={hideLabel ? 'sr-only' : 'text-xs font-medium tracking-wide text-muted uppercase'}
       >
         {label}
       </label>
@@ -85,8 +88,8 @@ export function Toggle({ label, checked, onChange, description, disabled }: Togg
         aria-checked={checked}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400 disabled:opacity-40 ${
-          checked ? 'bg-indigo-500' : 'bg-slate-600'
+        className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40 ${
+          checked ? 'bg-accent' : 'bg-stroke'
         }`}
       >
         <span
@@ -95,9 +98,9 @@ export function Toggle({ label, checked, onChange, description, disabled }: Togg
           }`}
         />
       </button>
-      <label htmlFor={id} className="flex cursor-pointer flex-col text-sm text-slate-200">
+      <label htmlFor={id} className="flex cursor-pointer flex-col text-sm text-ink-soft">
         {label}
-        {description && <span className="text-xs text-slate-400">{description}</span>}
+        {description && <span className="text-xs text-muted">{description}</span>}
       </label>
     </div>
   )
@@ -116,7 +119,10 @@ type SliderProps = {
   className?: string
 }
 
-/** Range input with its label and current value. */
+/**
+ * Range input with its label and current value. The track fills from zero when the range has
+ * negative values (offsets, rotation), from the start otherwise.
+ */
 export function Slider({
   label,
   value,
@@ -129,13 +135,19 @@ export function Slider({
   className = '',
 }: SliderProps) {
   const id = useId()
+  const at = (v: number) => ((Math.min(max, Math.max(min, v)) - min) / (max - min)) * 100
+  const ends = [at(0), at(value)]
+  const fill = {
+    '--from': `${Math.min(...ends)}%`,
+    '--to': `${Math.max(...ends)}%`,
+  } as CSSProperties
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
       <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="text-xs font-medium tracking-wide text-slate-400 uppercase">
+        <label htmlFor={id} className="text-xs font-medium tracking-wide text-muted uppercase">
           {label}
         </label>
-        <output htmlFor={id} className="text-sm text-slate-200 tabular-nums">
+        <output htmlFor={id} className="text-sm text-ink-soft tabular-nums">
           {format(value)}
         </output>
       </div>
@@ -149,7 +161,8 @@ export function Slider({
         disabled={disabled}
         aria-valuetext={format(value)}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="h-6 w-full cursor-pointer accent-indigo-500 disabled:opacity-40"
+        style={fill}
+        className="slider"
       />
     </div>
   )

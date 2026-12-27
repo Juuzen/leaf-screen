@@ -31,6 +31,12 @@ export const routes: RouteObject[] = [
           Component: (await import('@/features/master/screen/ScreenControlPage')).ScreenControlPage,
         }),
       },
+      {
+        path: 'encounters',
+        lazy: async () => ({
+          Component: (await import('@/features/master/encounters/EncountersPage')).EncountersPage,
+        }),
+      },
       // Older bookmarks: the battle page was "screen", scenes had a page of their own.
       { path: 'screen', element: <Navigate to="../battle" replace /> },
       { path: 'scenes', element: <Navigate to="../stage" replace /> },
@@ -45,6 +51,18 @@ export const routes: RouteObject[] = [
         path: 'scenes/:sceneId',
         lazy: async () => ({
           Component: (await import('@/features/master/scenes/SceneEditorPage')).SceneEditorPage,
+        }),
+      },
+      {
+        path: 'effects',
+        lazy: async () => ({
+          Component: (await import('@/features/master/studio/EffectsPage')).EffectsPage,
+        }),
+      },
+      {
+        path: 'effects/:effectId',
+        lazy: async () => ({
+          Component: (await import('@/features/master/studio/EffectEditorPage')).EffectEditorPage,
         }),
       },
       {

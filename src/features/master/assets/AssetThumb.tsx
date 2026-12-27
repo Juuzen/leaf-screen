@@ -1,7 +1,7 @@
 import { Film, Image, Music, Type } from 'lucide-react'
 
 import type { AssetKind } from '@/domain'
-import { useAsset } from '@/infra/assets/assetResolver'
+import { useAsset } from '@/app/assets/assetResolver'
 
 const ICONS = { image: Image, video: Film, audio: Music, font: Type } as const
 
@@ -34,5 +34,5 @@ export function AssetThumb({
     )
   }
   const Icon = ICONS[asset?.kind ?? fallback]
-  return <Icon className="h-7 w-7 text-slate-400" aria-hidden="true" />
+  return <Icon className="h-7 w-7 text-muted" aria-hidden="true" />
 }

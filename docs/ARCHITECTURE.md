@@ -1,20 +1,20 @@
 # Architettura
 
-Web app React offline per il GM, su doppio schermo: scene a tutto schermo con musica e testi per i momenti fuori dal combattimento, e uno schermo di battaglia JRPG (Final Fantasy, Octopath Traveler) per Fabula Ultima. Il progetto si chiamava "Fabula Ultima Battle Screen" fino alla fase 9.
+Web app React offline per il GM, su doppio schermo: scene a tutto schermo con musica e testi per i momenti fuori dal combattimento, e uno schermo di battaglia JRPG per Fabula Ultima. Il progetto si chiamava "Fabula Ultima Battle Screen" fino alla fase 9.
 
 ## Decisioni di perimetro (v1)
 
-| Tema           | Decisione                                                                                                                                                                                                                                                                                                                                                |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Regole         | **PV** e soglia di **Crisi** (≤ metà PV max), **PM** tracciati e mostrati. Gli **status** (Lento, Confuso, Debole, Scosso, Furente, Avvelenato) sono **solo visivi**, senza effetti sul calcolo. **PI non gestiti.**                                                                                                                                     |
-| Turni          | Nessuna gestione dei turni: il GM sceglie chi agisce.                                                                                                                                                                                                                                                                                                    |
-| Asset          | Caricati dall'app e salvati in IndexedDB (disponibili offline).                                                                                                                                                                                                                                                                                          |
-| Audio          | Riprodotto dalla finestra **Display**.                                                                                                                                                                                                                                                                                                                   |
-| Sprite         | PNG statici o GIF animate, specchiati via CSS. **Ritratto separato** per lo slot del party.                                                                                                                                                                                                                                                              |
-| Info nemici    | Nome, status e Crisi/KO sempre visibili (targhetta sul campo) fino a fine battaglia. PV/PM solo se rivelati dal GM, per singolo nemico o tutti insieme. Finestra nemici manuale o automatica (compare quando cambia qualcosa e sparisce dopo X secondi).                                                                                                 |
-| Fase battaglia | **In preparazione**: i giocatori vedono una schermata di attesa ("In attesa della battaglia…") con sfondo configurabile, e non ricevono nessun combattente. **Inizia battaglia** → **In corso**: party e nemici. **Termina battaglia** → **Terminata**: il banner dell'esito, lo schermo resta com'è. **Termina scena**: tutti via, schermata di attesa. |
-| Lingue         | Codice in inglese, UI localizzata (it di default, en).                                                                                                                                                                                                                                                                                                   |
-| Browser        | Basati su Chromium (Chrome/Edge): necessari per i video `.webm` con canale alpha. In alternativa l'app desktop Electron (fase 10), che usa lo stesso motore.                                                                                                                                                                                             |
+| Tema           | Decisione                                                                                                                                                                                                                                                                                                                                                                                              |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Regole         | **PV** e soglia di **Crisi** (≤ metà PV max), **PM** tracciati e mostrati. Gli **status** (Lento, Confuso, Debole, Scosso, Furente, Avvelenato) sono **solo visivi**, senza effetti sul calcolo. **PI non gestiti.**                                                                                                                                                                                   |
+| Turni          | Nessuna gestione dei turni: il GM sceglie chi agisce.                                                                                                                                                                                                                                                                                                                                                  |
+| Asset          | Caricati dall'app e salvati in IndexedDB (disponibili offline).                                                                                                                                                                                                                                                                                                                                        |
+| Audio          | Riprodotto dalla finestra **Display**.                                                                                                                                                                                                                                                                                                                                                                 |
+| Sprite         | PNG statici o GIF animate, specchiati via CSS. **Ritratto separato** per lo slot del party.                                                                                                                                                                                                                                                                                                            |
+| Info nemici    | Nome, status e Crisi/KO sempre visibili (targhetta sul campo) fino a fine battaglia. PV/PM solo se rivelati dal GM, per singolo nemico o tutti insieme. Finestra nemici manuale o automatica (compare quando cambia qualcosa e sparisce dopo X secondi).                                                                                                                                               |
+| Fase battaglia | **In preparazione**: i giocatori vedono ancora la scena in onda (o il nero, se non ce n'è una) e non ricevono nessun combattente. **Inizia battaglia** → **Intro**, se l'incontro ne ha una: campo vuoto finché suona → **In corso**: party e nemici. **Termina battaglia** → **Terminata**: il banner dell'esito, lo schermo resta com'è. **Termina scena**: tutti via, si torna alla scena di prima. |
+| Lingue         | Codice in inglese, UI localizzata (it di default, en).                                                                                                                                                                                                                                                                                                                                                 |
+| Browser        | Basati su Chromium (Chrome/Edge): necessari per i video `.webm` con canale alpha. In alternativa l'app desktop Electron (fase 10), che usa lo stesso motore.                                                                                                                                                                                                                                           |
 
 ## Principi
 
@@ -37,6 +37,8 @@ src/
 
 Regola di dipendenza: `features → app → domain`; `infra` implementa le interfacce richieste da `app`. `domain` non importa nulla dagli altri livelli.
 
+Dalla fase 18 i confini di `domain`, `shared`, `infra` e `display` sono controllati da Oxlint (`overrides` in `.oxlintrc.json`): un import vietato fa fallire il lint.
+
 ## Dominio e store (fase 1)
 
 **Dominio (`src/domain`).** È TypeScript puro e gli schemi Zod sono l'unica fonte dei tipi.
@@ -53,7 +55,7 @@ Regola di dipendenza: `features → app → domain`; `infra` implementa le inter
 
 - `dispatch(command)` applica il comando e pubblica un `BattleChange` sul bus `battleStore.changes`, a cui si collega la sincronizzazione. I comandi senza effetto non pubblicano nulla.
 - Non c'è annullamento: le operazioni distruttive chiedono conferma (rimuovere un combattente, terminare la battaglia, sostituire il campo con una scena) e ogni valore si corregge con un'azione del GM.
-- Lo stato della battaglia viene salvato in `localStorage` (`fable-screen.battle`) ed è versionato: ora è alla v8, e `migrations.ts` aggiorna i salvataggi delle versioni precedenti (v2: PM e ritratti; v3: fase della battaglia; v4: sfondo della schermata di attesa; v5: scheda di provenienza dei combattenti; v6: musica, volumi e muto; v7: posizione e profondità dal layout della scena; v8: esito della battaglia). Al ricaricamento viene validato con Zod; se è corrotto viene scartato.
+- Lo stato della battaglia viene salvato in `localStorage` (`leaf-screen.battle`) ed è versionato: ora è alla v8, e `migrations.ts` aggiorna i salvataggi delle versioni precedenti (v2: PM e ritratti; v3: fase della battaglia; v4: sfondo della schermata di attesa; v5: scheda di provenienza dei combattenti; v6: musica, volumi e muto; v7: posizione e profondità dal layout della scena; v8: esito della battaglia). Al ricaricamento viene validato con Zod; se è corrotto viene scartato.
 - Gli hook per React sono `useBattleStore`, `useBattleActions`, `useCombatants(side)` e `useCombatant(id)`.
 
 ## Display statico (fase 2)
@@ -88,7 +90,8 @@ Regola di dipendenza: `features → app → domain`; `infra` implementa le inter
 - **Asset:** `useAsset(id)` / `useAssetUrl(id)` leggono da `AssetSourceContext` (vedi la fase 7).
 - **`useDisplayStore`:** contiene la battaglia mostrata, che non è lo stato autorevole; la alimenta la sincronizzazione.
 - **Anteprima:** `#/display?demo=1` carica un incontro di esempio che copre tutti gli stati visivi.
-- **Font:** Cinzel e Inter sono inclusi nel pacchetto (`@fontsource`), quindi funzionano anche offline.
+- **Font** (`index.css`, importati in `main.tsx`, inclusi nel pacchetto e quindi disponibili offline): `font-display` è Cinzel (nomi ed eventi), `font-heading` Antonio (titoli dell'interfaccia), `font-sans` PT Sans Narrow sotto il nome "Leaf Interface" (`src/fonts/interface.css`, ingrandito del 9%), `font-sidebar` Inter (solo il menu laterale), `font-symbols` i simboli di Fabula Ultima.
+- **Simboli di gioco** (`src/features/display/symbols`): `SYMBOLS` associa ogni elemento, tipo di abilità, PV, PM e Cura a uno o più segni e a un colore; `GameTerm` disegna simbolo e nome, `GameSymbol` il solo simbolo. Un segno è una lettera del font Fabula Ultima Icons, che fa parte del kit ufficiale della licenza ed è utilizzabile in ogni progetto (Style Guide, p. 11), oppure un'icona Lucide dove il font non ne ha. La lettera è generata dal CSS, quindi non entra nel testo della pagina. Le minuscole sono i disegni pieni, le maiuscole quelli con contorno e colori propri. Gli status restano in `hud/statusVisuals.ts`.
 
 ## Plancia del Master (fase 3)
 
@@ -101,8 +104,8 @@ Regola di dipendenza: `features → app → domain`; `infra` implementa le inter
   - nessuno selezionato: **Azione del GM**, senza attore (trappole, pozioni, correzioni);
   - combattente selezionato: intestazione con PV/PM, status e note del GM della scheda; elenco delle abilità salvate (tipo, effetto, promemoria) più "Azione libera";
   - scelta un'abilità, il **compositore**: nome, effetto (anche "Nessun effetto"), costo PM se l'attore ha PM, e la lista dei bersagli. Ogni bersaglio spuntato ha il suo esito: tipo (Danno PV, Cura PV, Danno PM, Recupero PM), valore facoltativo e status da aggiungere o togliere (un clic su un'icona aggiunge lo status, o lo toglie se il bersaglio lo ha già). "Agisci" esegue `PERFORM_ACTION`; Invio in un campo fa lo stesso; Esc torna indietro di un livello.
-- **Anteprima flottante** (`master/preview`): lo schermo dei giocatori in una finestra sopra la plancia, in tutte le sezioni. Si trascina dalla barra del titolo (o con le frecce), si ridimensiona dall'angolo in 16:9, si riduce alla sola barra. Aperta/chiusa, posizione e dimensione restano nel browser (`fable-screen.preview-window`); il pulsante "Anteprima" della barra in alto la mostra o la nasconde.
-- **Battaglia:** "Inizia battaglia" è disattivato se non ci sono nemici; "Termina battaglia" apre la scelta dell'esito (fase 8); "Termina scena" chiede una conferma in due passi. In preparazione i nemici mostrano l'etichetta "Nascosti ai giocatori".
+- **Anteprima flottante** (`master/preview`): lo schermo dei giocatori in una finestra sopra la plancia, in tutte le sezioni. Si trascina dalla barra del titolo (o con le frecce), si ridimensiona dall'angolo in 16:9, si riduce alla sola barra. Aperta/chiusa, posizione e dimensione restano nel browser (`leaf-screen.preview-window`); il pulsante "Anteprima" della barra in alto la mostra o la nasconde.
+- **Battaglia:** "Inizia battaglia" sta nell'anteprima della Regia; "Termina battaglia" apre la scelta dell'esito (fase 8); "Termina scena" chiede una conferma in due passi. In preparazione i nemici mostrano l'etichetta "Nascosti ai giocatori".
 - **Libreria in battaglia:** le schede Party e Nemici restano modificabili anche a battaglia in corso. Ogni salvataggio manda `SYNC_UNIT`, così chi è in campo da quella scheda si aggiorna subito. Per un personaggio in campo i PV/PM attuali sono in sola lettura nella scheda (si cambiano dalla plancia e tornano sulla scheda quando esce); una scheda in campo non si può eliminare.
 - **Errori di dominio:** compaiono in un banner localizzato in base al codice, che si può chiudere.
 - **Componenti UI condivisi** (`src/shared/ui`): `Button`, `TextField`, `NumberField`, `Toggle` (`role="switch"`), `Panel`, `Menu` e `Popover`.
@@ -140,7 +143,7 @@ Si usa l'hash routing, che funziona offline e su qualsiasi host statico:
 
 ## Sincronizzazione Master → Display (fase 4)
 
-- **Trasporto:** `SyncTransport` (`src/app/sync/transport.ts`). L'implementazione reale è su `BroadcastChannel('fable-screen.sync')` (`src/infra/sync`); ce n'è una in memoria per i test. Si può sostituire, per esempio con un WebSocket per un Display su un altro PC, senza toccare la logica.
+- **Trasporto:** `SyncTransport` (`src/app/sync/transport.ts`). L'implementazione reale è su `BroadcastChannel('leaf-screen.sync')` (`src/infra/sync`); ce n'è una in memoria per i test. Si può sostituire, per esempio con un WebSocket per un Display su un altro PC, senza toccare la logica.
 - **Protocollo** (`protocol.ts`, v2 dalla fase 11): ogni messaggio in arrivo è validato con Zod e quelli non validi vengono ignorati, compresi quelli di un'altra versione.
 
 ```ts
@@ -171,7 +174,7 @@ type SyncMessage =
 
 L'azione è applicata come catena di comandi base, tutto o niente, con PM sufficienti (`NOT_ENOUGH_MP`). Si può eseguire anche in preparazione: lo stato cambia, ma la proiezione non manda la sequenza ai giocatori. Gli eventi si aprono con `ACTION_PERFORMED` (attaccante o null, nome, effetto o null, bersagli), seguito dagli esiti: PM spesi, danni o cure, soglie, status aggiunti o tolti.
 
-Le abilità salvate (`Ability` sulla scheda) hanno `effect` e `kind` facoltativi: `kind: null` è un'abilità di soli status.
+Le abilità salvate (`Ability` sulla scheda) hanno un tipo facoltativo (`type`: mischia, distanza, incantesimo, incantesimo offensivo, altra azione), che serve solo al GM e non arriva al Display, e `effect` e `kind` facoltativi: `kind: null` è un'abilità di soli status.
 
 **Display: il regista** (`choreography/sequencer.ts`, indipendente da React). Ogni aggiornamento del Master passa da una coda:
 
@@ -202,22 +205,22 @@ Il passo corrente si trova in `useChoreoStore`.
 
 ## Libreria asset e audio (fase 7)
 
-**Dove stanno i file.** Tutto è nel database `fable-screen-library` (Dexie, versione 3: la v3 sposta lo specchia dalle schede al layout delle scene), accanto a schede e scene:
+**Dove stanno i file.** Tutto è nel database `leaf-screen-library` (Dexie, versione 3: la v3 sposta lo specchia dalle schede al layout delle scene), accanto a schede e scene:
 
 - `assets`: i metadati di ogni file (`AssetMeta`: nome, tipo, scaffale, MIME, dimensione, pixel, durata);
 - `assetBlobs`: i byte, come `ArrayBuffer` + MIME, separati dai metadati così gli elenchi non li caricano (e l'`ArrayBuffer` si clona in modo affidabile in ogni browser e nei test);
-- `effects`: gli effetti personalizzati (`CustomEffect`);
+- `effects`: gli effetti composti nello Studio (`StudioEffect`);
 - `settings`: i suoni di sistema e degli effetti (`SoundSettings`, chiave `sounds`).
 
 Il Display legge lo stesso database (stessa origine): i file **non passano mai** dal canale di sincronizzazione, che porta solo gli id. Al primo caricamento si chiede al browser l'archiviazione persistente (`navigator.storage.persist()`), così non svuota la libreria quando ha poco spazio.
 
 **Scaffali.** Ogni file ha un ruolo che decide dove viene offerto: `art` (sprite e ritratti, immagini), `background` (immagini o video), `effect` (video), `music`, `sfx` (audio). `addAsset` ricava il tipo dal MIME e rifiuta i file che non c'entrano (`AssetRejectedError`: `unsupported` o `wrongShelf`). Un file caricato da una scheda o da una scena va nello scaffale comune ed è riutilizzabile ovunque.
 
-**Eliminare un file** toglie ogni riferimento: sprite/ritratti e suoni delle abilità nelle schede, sfondo/musica delle scene, suoni degli effetti e di sistema. Gli effetti personalizzati fatti con quel video vengono eliminati, e le abilità che li usavano tornano a "nessun effetto". Prima di confermare la plancia dice in quanti punti il file è usato. Gli editor aperti seguono queste modifiche esterne, così un salvataggio automatico non rimette un id cancellato.
+**Eliminare un file** toglie ogni riferimento: sprite/ritratti e suoni delle abilità nelle schede, sfondo/musica delle scene, suoni degli effetti e di sistema. Gli effetti perdono le clip che lo usavano (fase 25). Prima di confermare la plancia dice in quanti punti il file è usato. Gli editor aperti seguono queste modifiche esterne, così un salvataggio automatico non rimette un id cancellato.
 
-**Dagli id agli URL** (`infra/assets/assetResolver.ts`). Un `AssetSource` è un piccolo store esterno (`peek`, `load`, `subscribe`) letto da `useAsset(id)` con `useSyncExternalStore`. `createBlobAssetSource` carica il Blob una volta sola e tiene un object URL per file per tutta la vita della finestra (i file non cambiano mai). L'app lo fornisce in `App`; i test usano `AssetResolverProvider` con un resolver sincrono. Senza fonte non si risolve nulla e si vedono i segnaposto.
+**Dagli id agli URL** (`app/assets/assetResolver.ts`). Un `AssetSource` è un piccolo store esterno (`peek`, `load`, `subscribe`) letto da `useAsset(id)` con `useSyncExternalStore`. `createBlobAssetSource` carica il Blob una volta sola e tiene un object URL per file per tutta la vita della finestra (i file non cambiano mai). L'app lo fornisce in `App`; i test usano `AssetResolverProvider` con un resolver sincrono. Senza fonte non si risolve nulla e si vedono i segnaposto.
 
-**Effetti personalizzati.** `EffectRef` è un effetto integrato (`EffectId`) o `custom:<id>`; lo usano `Action`, `Ability` e l'evento `ACTION_PERFORMED`. Un effetto personalizzato è un video con nome, durata (presa dal file), punto d'impatto (5–95%), scala rispetto al riquadro di 400 px e suono facoltativo. Il sequencer riceve la funzione `timing`: per un effetto personalizzato usa `durationMs × impactAt` della versione più recente (`useLibraryFeed`, alimentato da una live query); uno eliminato nel frattempo si comporta come "nessun effetto". `EffectLayer` mostra il video centrato sul bersaglio.
+**Effetti.** `EffectRef` è un effetto integrato (`EffectId`) o `custom:<id>`; lo usano `Action`, `Ability` e l'evento `ACTION_PERFORMED`. Vedi le fasi 25 e 26.
 
 **Suoni.** `soundCues(events, settings, customEffects)` è puro e decide cosa suona quando un aggiornamento "atterra" (all'impatto per le azioni, subito per il resto; il sequencer lo segnala con `onLand`):
 
@@ -232,7 +235,7 @@ Il Display legge lo stesso database (stessa origine): i file **non passano mai**
 **Plancia.**
 
 - `AssetPicker` (carica, scegli dalla libreria, togli; trascina un file sopra per caricarlo; ▶ per ascoltare l'audio sulle casse del GM) sostituisce i segnaposto: sprite e ritratto nelle schede, suono delle abilità, sfondo e musica delle scene, sfondo dell'attesa in ⚙ Impostazioni schermo.
-- **Video:** scaffali Sfondi, Video degli effetti, Immagini delle schede; editor degli effetti personalizzati con anteprima in loop e la linea del tempo con il punto d'impatto.
+- **Video:** scaffali Sfondi, Effetti delle abilità, Effetti d'ambiente, Immagini delle schede.
 - **Audio:** scaffali Musiche ed Effetti sonori; suoni di sistema; suoni degli effetti integrati.
 - **Barra di Controllo schermo:** popover Audio (brano dal vivo e i due volumi) e il pulsante Silenzia.
 - `EffectSelect` elenca gli effetti personalizzati dopo quelli integrati; `useEffectName` dà il nome di qualsiasi effetto.
@@ -272,6 +275,8 @@ I testi lunghi vanno a capo su due righe bilanciate. Con "Termina scena" il bann
 
 ## Nome e salvataggi (fase 9)
 
+_Superata dalla fase 29: nome cambiato di nuovo e migrazione dai vecchi nomi rimossa. Resta la regola di un solo posto per i nomi._
+
 Il progetto diventa **Fable Screen**: non più solo uno schermo di battaglia, ma lo schermo di gioco del GM (scene fuori dal combattimento, musica, testi, battaglie).
 
 - **Un solo posto per i nomi.** Tutti i nomi che l'app salva o condivide tra le finestre stanno in `src/shared/lib/storageKeys.ts`, con il prefisso `fable-screen`: le chiavi di `localStorage` (`fable-screen.battle`, `.lang`, `.preview-window`), il database `fable-screen-library`, il canale `fable-screen.sync` e il nome della finestra Display.
@@ -285,13 +290,13 @@ Il progetto diventa **Fable Screen**: non più solo uno schermo di battaglia, ma
 La stessa web app, impacchettata con Electron per Windows (installer NSIS e portable) e Linux (AppImage). La PWA resta: il codice delle pagine è identico, l'app desktop aggiunge solo ciò che il browser non può fare.
 
 - **Struttura.** `electron/` contiene il processo principale (`main.ts`, ESM), il preload (`preload.cts`, CommonJS perché gira in sandbox e può richiedere solo `electron`) e moduli puri testati con Vitest: `appProtocol.ts` (file serviti e CSP), `displayPlacement.ts` (scelta del monitor), `desktopSettings.ts` (preferenze in `userData`). Si compilano con `tsc` (`electron/tsconfig.build.json` → `dist-electron/`); `electron/tsconfig.json` è nel `tsc -b` della CI.
-- **Origine stabile.** Le pagine non si aprono da `file://` ma dal protocollo privilegiato `app://fable-screen/` (standard e sicuro), che serve `dist/` con una Content-Security-Policy restrittiva (`blob:` ammesso per i file della libreria). Master e schermo giocatori hanno così la stessa origine: IndexedDB, `localStorage` e BroadcastChannel funzionano come nel browser, senza cambiare nulla nella sincronizzazione.
+- **Origine stabile.** Le pagine non si aprono da `file://` ma dal protocollo privilegiato `app://leaf-screen/` (standard e sicuro), che serve `dist/` con una Content-Security-Policy restrittiva (`blob:` ammesso per i file della libreria). Master e schermo giocatori hanno così la stessa origine: IndexedDB, `localStorage` e BroadcastChannel funzionano come nel browser, senza cambiare nulla nella sincronizzazione.
 - **Build.** `vite build --mode electron` disattiva vite-plugin-pwa (niente service worker né manifest; `virtual:pwa-register` resta risolto e non fa nulla). Le librerie delle pagine sono `devDependencies`, perché Vite le mette già nel bundle; in `dependencies` resta solo ciò che serve al processo principale (`electron-updater`), così `electron-builder` non copia `node_modules` inutili nell'app.
-- **Ponte** (`electron/bridge.ts`, solo tipi). Il preload espone `window.fableScreen`: versione, monitor, monitor preferito, apri/chiudi schermo giocatori, stato degli aggiornamenti. Il processo principale accetta IPC solo dalle pagine dell'app. Nel renderer `src/app/platform/desktop.ts` lo legge (`null` nel browser) e `displayWindow.ts` (`openPlayerScreen`) decide: IPC nel desktop, `window.open` nel browser.
+- **Ponte** (`electron/bridge.ts`, solo tipi). Il preload espone `window.leafScreen`: versione, monitor, monitor preferito, apri/chiudi schermo giocatori, stato degli aggiornamenti. Il processo principale accetta IPC solo dalle pagine dell'app. Nel renderer `src/app/platform/desktop.ts` lo legge (`null` nel browser) e `displayWindow.ts` (`openPlayerScreen`) decide: IPC nel desktop, `window.open` nel browser.
 - **Schermo giocatori.** Senza bordi e a schermo intero sul monitor scelto (`chooseDisplay`: quello preferito se collegato, altrimenti il primo non principale); con un solo monitor si apre come finestra 1280×720. F11 alterna lo schermo intero, Esc lo lascia. Se un monitor viene scollegato la finestra torna visibile. La finestra ammette l'autoplay, quindi il Display salta "Premi per iniziare" e sblocca l'audio da solo. Il monitor si sceglie dalla barra dei comandi (`DesktopControls`, solo con più monitor) e resta in `desktop-settings.json`.
 - **Sicurezza.** `contextIsolation`, `sandbox`, niente `nodeIntegration`; nessuna nuova finestra né navigazione fuori dall'app; permessi negati tranne lo schermo intero; un'istanza sola (due Master si contenderebbero lo stesso schermo e la stessa libreria); menu nascosto fuori dallo sviluppo.
-- **Aggiornamenti.** `electron-updater` controlla le GitHub Release all'avvio e ogni 6 ore, solo nell'app installata e nell'AppImage (non nella portable né in sviluppo). Scarica in sottofondo; la barra dei comandi mostra il download e poi **Riavvia e aggiorna**: l'app non si riavvia mai da sola durante una sessione. Il workflow `release.yml` parte dai tag `v*`, verifica che il tag corrisponda a `package.json`, esegue i test e pubblica Windows e Linux.
-- **Dati separati.** Browser e app desktop hanno origini diverse, quindi librerie diverse: i dati si spostano con un backup `.fable` (fase 16).
+- **Aggiornamenti.** `electron-updater` controlla le GitHub Release all'avvio e ogni 6 ore, solo nell'app installata e nell'AppImage (non nella portable né in sviluppo). Scarica in sottofondo; la barra dei comandi mostra il download e poi **Riavvia e aggiorna**: l'app non si riavvia mai da sola durante una sessione. Il workflow `release.yml` parte a ogni push su `main`: se la versione di `package.json` non ha ancora un tag prepara una release in bozza, esegue i test, costruisce Windows e Linux e solo alla fine la pubblica, creando il tag. Una release incompleta non esiste mai. La CI rifiuta le PR verso `main` che non aumentano la versione.
+- **Dati separati.** Browser e app desktop hanno origini diverse, quindi librerie diverse: i dati si spostano con un backup `.leaf` (fase 16).
 
 ## Aree, scene e messa in onda (fase 11)
 
@@ -304,7 +309,7 @@ Il modello dati della Regia. In questa fase non cambia niente di visibile: le pa
 - **Default** (`domain/showDefaults.ts`): transizione 1 s, fade in e fade out 2 s, dissolvenza incrociata 2 s. Si salvano nelle impostazioni della libreria (chiave `show`).
 - **Testi** (`TextOverlay`): stile (font, grandezza, colore `#rrggbb`, allineamento, contorno, ombra), posizione sullo stage 1920×1080 con un punto di ancoraggio, `autoShow` e `autoHideSeconds`. Il font è `builtin:<nome>` oppure `asset:<id>`.
 - **Font nella libreria**: nuovo tipo e scaffale `font` (la pagina arriva nella fase 15). I file si riconoscono dall'estensione (.ttf, .otf, .woff, .woff2), perché i browser spesso danno un tipo vuoto, e si salvano con il tipo giusto (`font/ttf`…).
-- **In onda** (`domain/show.ts`): `ShowState` è lo stato autorevole del Master, in `showStore` (persistito in `fable-screen.show`, così una ricarica del Master non cambia lo schermo).
+- **In onda** (`domain/show.ts`): `ShowState` è lo stato autorevole del Master, in `showStore` (persistito in `leaf-screen.show`, così una ricarica del Master non cambia lo schermo).
   - `mode`: `scene` o `battle`. Durante la battaglia la scena narrativa resta in `live`, e `EXIT_BATTLE` ci torna.
   - `live`: lo snapshot della scena (`LiveScene`), con le durate già risolte sui default (`resolveLiveScene`): il Display non legge né la libreria delle scene né le impostazioni.
   - `cue`: cresce a ogni cambio di immagine (`GO_LIVE`, `ENTER_BATTLE`, `EXIT_BATTLE`) ed è la chiave della dissolvenza incrociata.
@@ -346,15 +351,15 @@ Il Display mostra quello che è in onda: la scena narrativa o la battaglia. Lo d
 La home del Master (`features/master/stage/`): tre colonne da 1024 px di contenuto (13,5 rem · scene · 21 rem; da 1280 px 15 rem · scene · 25 rem), alte quanto la finestra; sotto, si impilano. Il design è descritto in DESIGN.md e nel brief `.impeccable/surfaces/src-features-master-stage.md`.
 
 - **Aree** (`AreaColumn`): copertina, nome, numero di scene e un punto rosa dove c'è la scena in onda. Matita e maniglia compaiono al passaggio o al focus; la matita apre al posto della riga nome, copertina (vista solo dal GM) ed eliminazione in due passi. "Nuova" crea un'area e la apre.
-- **Scene** (`SceneCard`): miniatura, nome, tipo (battaglia, senza immagine, video) e nota se c'è musica. _Selezionata_ (indigo) e _in onda_ (cornice rosa ed etichetta IN ONDA) sono stati distinti: il clic seleziona soltanto. Doppio clic o Invio sulla card la mandano in onda; su una battaglia fanno quello che fa il pulsante dell'anteprima (prepara, poi inizia), conferma compresa. "Scena" e "Battaglia" creano una scena e aprono il suo editor.
-- **Anteprima** (`PreviewPanel`): lo stage della scena selezionata e l'unico comando primario, "Manda in onda" (`goLive`). Per una battaglia: "Prepara la battaglia" la carica in campo mentre la scena resta in onda, poi "Inizia battaglia". Nella Regia il pulsante d'inizio della barra in alto è secondario e compare solo con nemici in campo.
-- **In onda** (`OnAirPanel`): lo stesso `ProgramScreen` del Display in una cornice rosa, lo stato (scena, battaglia, schermo nero), il passaggio scena ↔ battaglia a battaglia iniziata e "Schermo nero" (`aria-pressed`, tasto B). L'anteprima flottante è nascosta nella Regia, che ha già il suo monitor. Le fasi 14 e 15 aggiungono qui audio e testi.
+- **Scene** (`SceneCard`): miniatura, nome, tipo (battaglia, senza immagine, video) e nota se c'è musica. _Selezionata_ (indigo) e _in onda_ (cornice rosa ed etichetta IN ONDA) sono stati distinti: il clic seleziona soltanto. Doppio clic o Invio sulla card la mandano in onda; su una battaglia fanno quello che fa il pulsante dell'anteprima (prepara, poi inizia), conferma compresa. "Scena" e "Battaglia" creano una scena e aprono il suo editor. Il menu "⋯" della card (`SceneMenu`) modifica, sposta in fondo a un'altra area, duplica (la copia resta nella Regia, selezionata) ed elimina con conferma.
+- **Anteprima** (`PreviewPanel`): lo stage della scena selezionata e l'unico comando primario, "Manda in onda" (`goLive`). Per una battaglia: "Prepara la battaglia" la carica in campo mentre la scena resta in onda, poi "Inizia battaglia". È l'unico pulsante d'inizio: la barra in alto non ne ha.
+- **In onda** (`OnAirPanel`): lo stesso `ProgramScreen` del Display in una cornice rosa, lo stato (scena, battaglia, schermo nero), il passaggio scena ↔ battaglia a battaglia iniziata e "Schermo nero" (icona in alto a destra, `aria-pressed`, tasto B). Sotto il monitor i "Comandi rapidi": Testi, Effetti, Audio e "Aggiungi al volo" (`QuickAdd`), ognuno con il suo popover. L'anteprima flottante è nascosta nella Regia, che ha già il suo monitor. Le fasi 14 e 15 aggiungono qui audio e testi.
 - **Stato della pagina** (`regiaStore`): area aperta e scena selezionata, in memoria. Tornando dall'editor la scena resta selezionata (`reveal`). Senza area aperta si mostra quella della scena in onda, poi la prima. Se il GM non ha scelto una scena dell'area, è selezionata quella dopo la scena in onda, o la prima non in onda (`defaultSelection`): "Manda in onda" è sempre a una pressione. Con l'area vuota il pulsante resta al suo posto, disattivato.
-- **Trascinamento** (`@dnd-kit`): si riordinano le aree e le scene dell'area; una scena lasciata su un'altra area va in fondo a quella. Col mouse si trascina tutta la riga o la card (dopo 6 px, così il clic seleziona ancora); da tastiera si usa la maniglia (Spazio, frecce, Spazio). `planDrop` (`regiaModel.ts`) traduce il rilascio in `reorderAreas` o `moveScene`.
-- **Scorciatoie**: le frecce scorrono la griglia (le colonne si leggono da `grid-template-columns`), Invio manda in onda la scena selezionata, B mette o toglie lo schermo nero. Sono spente mentre si scrive, in un menu o in un dialogo. Sono elencate nel popover "?".
-- **Editor** (`scenes/SceneEditorPage`): intestazione con "Torna alla Regia" e l'area della scena (cambiarla la sposta in fondo all'altra). Una scena narrativa ha nome, immagine o video e dissolvenza (predefinita o propria), salvati da soli, con l'anteprima e "Manda in onda" accanto. Le battaglie usano l'editor di sempre; "Carica in Battaglia" porta alla pagina Battaglia.
+- **Trascinamento** (`@dnd-kit`): si riordinano le aree e le scene dell'area. Ogni lista ha il suo contesto (`SortableList`) e l'elemento trascinato non esce dai suoi bordi (`keepInside`), altrimenti la lista si allungherebbe scorrendo all'infinito; per cambiare area a una scena c'è il menu della card. Col mouse si trascina tutta la riga o la card (dopo 6 px, così il clic seleziona ancora); da tastiera si usa la maniglia (Spazio, frecce, Spazio).
+- **Scorciatoie**: le frecce scorrono la griglia (le colonne si leggono da `grid-template-columns`), Invio manda in onda la scena selezionata, B mette o toglie lo schermo nero, A apre "Aggiungi al volo". Sono spente mentre si scrive, in un menu o in un dialogo. Sono elencate nel popover "?".
+- **Editor** (`scenes/SceneEditorPage`): intestazione con "Torna alla Regia", l'area della scena (cambiarla la sposta in fondo all'altra), Duplica ed Elimina. Sotto, nome, stato del salvataggio e comando principale (`EditorHeader`), poi le parti in schede (`EditorTabs`: quelle non scelte restano montate, nascoste). Tutto si salva da solo. Una scena narrativa ha l'anteprima accanto, o in un dialogo quando manca lo spazio; scegliere un testo lì apre la sua scheda. Per gli incontri, "Carica in Battaglia" porta alla pagina Battaglia.
 - **Impostazioni** (`settings/`): la dissolvenza predefinita delle scene e, nell'app desktop, il monitor dello schermo giocatori (con un solo monitor lo dice, invece di nascondere la scelta).
-- **Sidebar**: Dal vivo (Regia, Battaglia), Preparazione (Party, Nemici), Libreria (Audio, Immagini e video), Sistema (Impostazioni); Alt+1…7.
+- **Sidebar**: Dal vivo (Regia, Battaglia), Preparazione (Incontri, Party, Nemici, Effetti), Libreria (Audio, Immagini e video, Font), Sistema (Impostazioni); Alt+1…9 e Alt+0.
 
 ## Audio di scena (fase 14)
 
@@ -364,29 +369,150 @@ La musica segue ciò che è in onda, con le dissolvenze della scena.
 - **Cosa suona** (`display/audio/programMusic.ts`): una scena narrativa suona la sua traccia (nessuna: sfuma); lo schermo di battaglia la musica della battaglia (`musicFor`). I tempi sono sempre quelli della scena in onda, anche entrando e uscendo dalla battaglia; senza scena, quelli di sempre (1,5 s). `useProgramAudio` nel Display li applica, insieme a volumi, muto e schermo nero.
 - **Schermo nero con la musica**: `blackout.withAudio` porta a zero il canale musica in `BLACKOUT_FADE_SECONDS`; gli effetti restano.
 - **Suono dei video** (`display/audio/videoSound.ts`): una scena con `media.videoAudio` toglie il muto al suo video e lo collega al canale musica (`attachElement`), salendo nel `fadeIn` della scena; quando il suo strato inizia a uscire (`useIsPresent`) scende nel `fadeOut`. Il motore arriva da `VideoSoundContext`, che fornisce solo il Display: nelle anteprime del Master i video restano muti.
-- **Master**: nell'editor della scena la sezione Musica (traccia, suono del video se l'immagine è un video, Entrata, Incrocio e Uscita, predefinite o proprie; visibili solo se c'è qualcosa da sentire). In Impostazioni i valori predefiniti. Nella Regia l'anteprima dice la traccia della scena selezionata; il monitor In onda dice cosa si sente, con Silenzia, Volumi e "Anche la musica" accanto a Schermo nero.
+- **Master**: nell'editor della scena la sezione Musica (traccia, suono del video se l'immagine è un video, Entrata, Incrocio e Uscita, predefinite o proprie; visibili solo se c'è qualcosa da sentire). In Impostazioni i valori predefiniti. Nella Regia l'anteprima dice la traccia della scena selezionata; il monitor In onda dice cosa si sente, e il comando rapido Audio (`LiveSound`) riunisce Silenzia, "Musica spenta con lo schermo nero" e mixer.
 
 ## Testi in sovrimpressione (fase 15)
 
 I testi di una scena (`TextOverlay` in `domain/text.ts`): parole, stile (font, grandezza in px dello stage, colore, allineamento, contorno, ombra), punto d'ancoraggio in coordinate 1920×1080 con uno dei 9 ancoraggi, `autoShow` e `autoHideSeconds`.
 
-- **Font** (`display/text/fonts.ts`): sei font inclusi via @fontsource, sottoinsieme latin, licenza OFL (Cinzel, Cormorant Garamond, IM Fell English, Uncial Antiqua, MedievalSharp, Inter), importati in `main.tsx`. Un font caricato (`asset:<id>`) si registra con l'API `FontFace` sotto la famiglia `fs-font-<id>` la prima volta che serve, una volta per finestra (`infra/assets/fontRegistry.ts`, `useFontFamily`); finché non c'è, e se il file non esiste più, vale Cinzel.
+- **Font** (`display/text/fonts.ts`): nove font inclusi, importati in `main.tsx`. Otto vengono da @fontsource, sottoinsieme latin, licenza OFL (Cinzel, Cormorant Garamond, IM Fell English, Uncial Antiqua, MedievalSharp, Antonio, PT Sans Narrow, Inter). Credit Valley è in `src/fonts`: su npm non c'è, ed è CC0 solo la versione della raccolta di pubblico dominio di Typodermic (quella gratuita desktop non si può includere in un'app). Un font caricato (`asset:<id>`) si registra con l'API `FontFace` sotto la famiglia `fs-font-<id>` la prima volta che serve, una volta per finestra (`app/assets/fontRegistry.ts`, `useFontFamily`); finché non c'è, e se il file non esiste più, vale Cinzel.
 - **Display** (`display/text/TextOverlayLayer.tsx`): sopra i programmi e sotto lo schermo nero. Mostra i testi della scena in onda con `textVisibility[id] === true` (solo in modalità scena) e il testo rapido (in basso al centro, in qualunque modalità), in dissolvenza di 0,5 s (0,2 s con movimento ridotto). Un testo va a capo prima di uscire dallo stage.
 - **Visibilità**: `GO_LIVE` parte dagli `autoShow`. Lo `autoHide` lo fa il Master (`app/show/textAutoHide.ts`, montato nella shell): un timer per testo visibile, con chiave cue + testo + durata, quindi mostrare di nuovo un testo, rimandare in onda la scena o cambiare la durata fa ripartire il conto. I timer emettono `SET_TEXT_VISIBLE false`, così gli interruttori del Master dicono sempre il vero.
-- **Regia**: sotto Schermo nero, gli interruttori dei testi della scena in onda (1–9) e "Testi" (T: li nasconde tutti se ce n'è uno visibile, altrimenti li mostra). Il testo rapido sta in un popover accanto a Schermo nero (testo, font, tre grandezze, "Mostra ai giocatori"; Ctrl+Invio), salvato in `show.quickText` anche quando è nascosto. L'anteprima della Regia mostra i testi che compaiono con la scena.
+- **Regia**: il comando rapido "Testi" apre un popover con gli interruttori dei testi della scena in onda (1–9) e "Mostra o nascondi tutti" (T: li nasconde tutti se ce n'è uno visibile, altrimenti li mostra); i tasti valgono a popover chiuso. Sotto, il testo rapido (testo, font, tre grandezze, "Mostra ai giocatori"; Ctrl+Invio), salvato in `show.quickText` anche quando è nascosto. L'anteprima della Regia mostra i testi che compaiono con la scena.
 - **Editor** (`scenes/texts/`): lo stage accanto all'editor è dove si posizionano i testi. Trascinandoli, l'ancoraggio si aggancia al centro, ai terzi, ai margini di sicurezza (96 px) e agli altri testi (`snapPoint` con `lines` e `rows`); Alt li lascia liberi; le frecce li spostano di 1 px, 10 con Maiusc. Sotto il nome, l'elenco dei testi nell'ordine dei tasti e l'inspector. Cambiare allineamento sposta l'ancoraggio dallo stesso lato.
 - **Font** (`/master/fonts`): i font inclusi con un campione e lo scaffale dei font caricati, ciascuno col suo campione.
 - **Popover**: il pannello ora è `position: fixed`, sotto o sopra il pulsante, sempre dentro la finestra, così la colonna con lo scroll della Regia non lo taglia più.
 
 ## Import/export (fase 16)
 
-Un file `.fable` è uno zip (`fflate`): `manifest.json` e un file `assets/<id>` per ogni asset, salvati senza ricomprimere (immagini, video e audio sono già compressi). Codice in `app/library/transfer/`.
+Un file `.leaf` è uno zip (`fflate`): `manifest.json` e un file `assets/<id>` per ogni asset, salvati senza ricomprimere (immagini, video e audio sono già compressi). Codice in `app/library/transfer/`.
 
-- **Manifest** (`fableFile.ts`): `format: 'fable-screen'`, `version: 1`, `scope` (`areas` o `backup`), aree, scene, schede, effetti personalizzati, metadati dei file e, solo nei backup, le impostazioni (suoni e tempi delle scene; il monitor no, è del dispositivo). Validato con Zod; i problemi (`notFable`, `newer`, `invalid`, `missingFile`) diventano un `FableFileError`.
-- **Export** (`exportLibrary.ts`): un'area porta le sue scene, le schede usate dalle sue battaglie, gli effetti personalizzati delle loro abilità e ogni file che tutti questi mostrano o suonano (`references.ts`); il backup porta tutto. Nome del file: l'area in slug (`porto-di-nerea.fable`) o `fable-screen-backup-AAAA-MM-GG.fable`.
+- **Manifest** (`leafFile.ts`): `format: 'leaf-screen'`, `version: 1`, `scope` (`areas` o `backup`), aree, scene, schede, effetti personalizzati, metadati dei file e, solo nei backup, le impostazioni (suoni e tempi delle scene; il monitor no, è del dispositivo). Validato con Zod; i problemi (`notLeaf`, `newer`, `invalid`, `missingFile`) diventano un `LeafFileError`.
+- **Export** (`exportLibrary.ts`): un'area porta le sue scene, le schede usate dalle sue battaglie, gli effetti personalizzati delle loro abilità e ogni file che tutti questi mostrano o suonano (`references.ts`); il backup porta tutto. Nome del file: l'area in slug (`porto-di-nerea.leaf`) o `leaf-screen-backup-AAAA-MM-GG.leaf`.
 - **Import** (`importLibrary.ts`): ogni elemento prende un id nuovo, quindi nulla viene sovrascritto, e ogni riferimento lo segue: area delle scene, schede di party e nemici, chiavi del layout (`party:<id>`, `enemy:<id>:<n>`), effetti delle abilità, file di copertine, scene, testi (font), schede, effetti e suoni. Un riferimento a qualcosa che il file non porta cade (un'immagine diventa nessuna, un font torna Cinzel). I file si riconoscono dal contenuto (SHA-256 con `crypto.subtle`; si calcola solo per i file della libreria con la stessa dimensione), le schede e gli effetti identici dal contenuto: reimportare non duplica nulla tranne aree e scene. Le aree vanno in fondo. Tutto si scrive in una transazione Dexie, dopo aver calcolato gli hash (fuori dalla transazione, che non sopporta promesse non Dexie). Le impostazioni del backup si applicano solo se il master lo chiede.
-- **Dove**: "Esporta area" nel modulo di modifica dell'area (Regia); in Impostazioni → Backup e trasferimento "Esporta tutto" e "Importa un file .fable", che mostra cosa contiene prima di importare e poi porta alla prima area importata. La Regia vuota rimanda lì. Il salvataggio passa da `saveFableFile`: nell'app desktop il dialogo nativo (IPC `file:save-fable`, il main scrive il file), nel browser un download.
+- **Dove**: "Esporta area" nel modulo di modifica dell'area (Regia); in Impostazioni → Backup e trasferimento "Esporta tutto" e "Importa un file .leaf", che mostra cosa contiene prima di importare e poi porta alla prima area importata. La Regia vuota rimanda lì. Il salvataggio passa da `saveLeafFile`: nell'app desktop il dialogo nativo (IPC `file:save-leaf`, il main scrive il file), nel browser un download.
 - **Limiti**: lo zip si costruisce e si legge in memoria, nel thread della pagina. Va bene per librerie da qualche centinaio di MB; per video molto grandi servirebbe uno zip in streaming.
+
+## Libreria per entità e riferimenti ai file (fase 19)
+
+- **Un modulo per entità** in `app/library/`: `units`, `areas`, `scenes`, `assets`, `effects`, `settings`. `library.ts` li compone nello stesso oggetto `library` di prima.
+- **Riferimenti ai file** (`domain/assetRefs.ts`): una funzione per entità (`mapSceneAssets`, `mapUnitAssets`…) visita ogni riferimento a un file e dice cosa diventa. La usano il conteggio degli usi, la cancellazione, l'export e l'import: un riferimento nuovo si aggiunge solo lì.
+- **Hook dei file** in `app/assets/`. Le pagine non leggono mai il database direttamente: lo vieta il lint.
+
+## Incontri e dissolvenza unica (fase 20)
+
+- **Incontro** è il nome delle battaglie preparate (`Encounter`, `kind: 'battle'`): prima si chiamavano scene. Restano nella tabella `scenes`, perché condividono con le scene nome, area, ordine, export e riferimenti ai file.
+- **Area facoltativa.** `areaId` può essere `null` per scene e incontri. Le scene senza area stanno nella Regia sotto "Senza area" (la riga compare solo se ce ne sono); gli incontri senza area solo nella loro sezione. IndexedDB non indicizza `null`: `listScenes(null)` le cerca riga per riga.
+- **Sezione Incontri** (`master/encounters`): tutti gli incontri con la loro area, "Nuovo incontro" e "Prepara". Un incontro legato a un'area compare anche tra le sue scene.
+- **Richiamo rapido** (`stage/EncounterPicker`): dalla Regia, pulsante "Richiama incontro" o tasto I, qualche lettera, Invio. L'incontro è selezionato e preparato, da qualsiasi area; "Inizia battaglia" lo manda in onda.
+- **Eliminare un'area** chiede se eliminare anche le sue scene o tenerle senza area. I suoi incontri restano sempre.
+- **Una sola dissolvenza** per ogni cosa (`fadeSeconds`). In un cambio vale quella di chi entra; se non entra nulla, quella di chi esce. `ShowState.fadeSeconds` dice quanto dura il cambio in corso, quindi il Display non deve calcolarlo. Il motore audio riceve `playMusic(id, { loop, fade })`.
+- **Niente schermata di attesa.** Senza scena né battaglia lo schermo è nero (`programOf` → `black`); durante la preparazione resta la scena.
+- **Migrazioni** (`domain/legacy.ts`, condiviso): Dexie v5, battaglia v10 (la v9 è del branch `phase-17-side-hud`), show v2, protocollo v3, `.fable` v2 che legge anche la v1. Delle tre dissolvenze della musica si tiene l'incrocio, poi l'entrata, poi l'uscita.
+
+Le sezioni sopra che parlano di schermata di attesa, `LOAD_SCENE`/`END_SCENE` e tre dissolvenze descrivono le fasi in cui sono nate.
+
+## Inquadratura e titolo (fase 21)
+
+- **Inquadratura** (`domain/framing.ts`, dentro `SceneMedia`): spostamento, zoom, rotazione e ribaltamenti attorno al centro, partendo dall'immagine che copre lo schermo. Si regola in un editor a tutta finestra (`master/scenes/framing`). `BackgroundMedia` la applica con un `transform` e `overflow: visible`, così rimpicciolendo si rivede ciò che la copertura tagliava (richiede Chromium). Cambiare immagine la azzera. «Copri sempre lo schermo» (`coverFraming`) e la griglia sono aiuti dell'editor, non dati della scena: si salva solo l'inquadratura risultante.
+- **Blocco titolo** (`domain/heading.ts`): titolo e sottotitolo insieme, accanto ai testi liberi che restano. Nel suo aspetto `null` significa "come nelle Impostazioni" (`ShowDefaults.heading`); per l'allineamento significa "dal lato della posizione". `resolveLiveScene` risolve tutto prima della messa in onda.
+- **Visibilità**: sta in `textVisibility` sotto `HEADING_ID`, quindi `SET_TEXT_VISIBLE`, il tasto T e il timer dei testi valgono anche per lui; il tasto 0 agisce solo su di lui.
+- **Tempi**: il ritardo di comparsa lo applica il Display, una volta per messa in onda; quando un titolo temporizzato va via lo decide il Master (`textAutoHide`: ritardo + dissolvenza + permanenza). Al cambio di scena il titolo svanisce insieme al resto.
+- Scene e impostazioni precedenti si leggono senza migrazione: i campi nuovi hanno un valore predefinito nello schema.
+
+## Audio (fase 22)
+
+- **Tre livelli** (`domain/audio.ts`): la traccia nella libreria (`AssetMeta.track`: uso come musica o ambientale, etichette, volume, loop, dissolvenza) → il collegamento della scena o dell'incontro (`SceneAudio`, solo ciò che cambia) → ciò che suona adesso (`LiveAudio`). `resolveAudio` unisce i primi due in un `AudioPlan`, che viaggia con la scena in onda e con la battaglia.
+- **Stato autorevole**: `ShowState.audio` contiene la musica in corso e le istanze ambientali; il Display esegue e basta. Un nuovo `run` significa ripartire, anche con la stessa traccia.
+- **Cambi di contesto** (`enterPlan`, pura): restano la musica se è quella predefinita di entrambe le parti e gli ambientali collegati a entrambe, contando le copie. Tornando da un incontro la musica riparte sempre. `updatePlan` applica alla scena in onda solo ciò che è cambiato nella modifica, senza toccare le regolazioni dal vivo.
+- **Caso e tempo** arrivano da fuori (`AudioEnv`): lo sfasamento delle copie e il seme delle pause si decidono nel Master.
+- **Motore** (`infra/audio`): quattro canali; le tracce si decodificano in memoria (loop esatti al campione), quelle oltre 5 minuti si leggono in streaming, con un possibile minuscolo stacco al loop. Una musica nuova sfuma quella di prima solo quando è pronta.
+- **Mixer** (`master/audio/Mixer`), dalla Regia e dalla Battaglia. Accende, spegne e regola le tracce della scena o dell'incontro e quelle aggiunte al volo; le regolazioni valgono fino al cambio di scena.
+- **Aggiungi al volo** (`master/stage/QuickAdd`): qualunque file della libreria, o uno nuovo, su ciò che è in onda. Una traccia aggiunta ha `linkId: null` e finisce al cambio di contesto; un effetto aggiunto è uno che la scena non ha, e sta davanti ai suoi (`setLiveEffect`). Un file ancora in caricamento quando cambia il `cue` va solo in libreria.
+- **Tieni nella scena** (`app/show/keepInScene`): scrive nella scena in onda un solo elemento, com'è in quel momento, salvando solo ciò che differisce dalla libreria (`keepMusic`, `keepAmbient`). La musica prende la stella solo se la scena non ne aveva nessuna. Alla rilettura della scena `updatePlan` lega ciò che suona al nuovo collegamento, senza farlo ripartire. Gli incontri non cambiano mai dal vivo: la battaglia non sa da quale incontro viene.
+- La musica di fine battaglia la avvia il Master (`battleLink`), come ogni altra.
+- **Migrazioni**: Dexie v6, battaglia v11, show v3, protocollo v4, `.fable` v3 (legge v1 e v2).
+
+## Effetti d'ambiente e transizioni (fase 23)
+
+- **Modulo `src/effects`**: autonomo, il lint gli vieta ogni altro livello. Contiene PixelFx copiato in `pixelfx/` (commit fissato, licenze, modifiche dichiarate file per file) e i componenti che lo disegnano. Ogni effetto è un chunk a sé, caricato al primo uso e messo in cache dal service worker.
+- **Varianti**: gli effetti meteo originali scuriscono l'immagine e disegnano il terreno; i nostri no. Braci, polvere, luce di torcia e lampi sono nuovi; la vignetta è CSS.
+- **Disegno** (`PixelCanvas`): 320×180 ingrandito sei volte, a 30 fps sullo schermo giocatori e a 10 nelle anteprime del Master (`EffectsFpsContext`), perché le due finestre condividono il thread. Con "riduci movimento" gli effetti stanno fermi e le transizioni non ci sono.
+- **Stato** (`domain/ambience.ts`): un effetto è acceso o spento, con la sua opacità. `ShowState.effects` è ciò che si vede ora; `SET_EFFECTS` lo cambia dal vivo in 2 s, con quelli della scena nel loro ordine e quelli aggiunti al volo davanti (`setLiveEffect`). Al cambio di contesto gli effetti seguono la dissolvenza dell'immagine. L'ordine dell'elenco salvato va dal fondo al primo piano; l'editor della scena (`EffectsPickList`) lo mostra al contrario, col primo piano in cima.
+- **`AmbienceLayer`** sta sopra la dissolvenza tra i programmi: un effetto comune a due scene non si interrompe. Per lasciare i pannelli della battaglia sopra gli effetti, `BattleScene` è divisa in `BattleField` e `BattleHud`.
+- **Transizioni**: solo entrando in un incontro (dell'incontro, o predefinita nelle Impostazioni). Il contenuto cambia quando lo schermo è coperto, a un tempo misurato per ognuna (`TRANSITION_COVERED_AT`).
+- Lo scaffale `overlay` contiene i WEBM con trasparenza del GM.
+
+## Intro degli incontri (fase 24)
+
+- **Fase `intro`** della battaglia, tra preparazione e combattimento: esiste solo se l'incontro ha una traccia di intro di durata nota. La proiezione non manda combattenti e il dominio rifiuta ogni comando tranne fine dell'intro, volumi e "Termina incontro" (`INTRO_PLAYING`).
+- **Chi decide la fine** è il Master (`app/show/introTimer`), dalla durata del file: riprende dal punto giusto dopo un ricaricamento e non dipende dal Display.
+- **Suono**: `LiveAudio.intro` suona, `LiveAudio.music` è ciò che la seguirà. Il motore programma la musica sull'orologio di Web Audio per l'istante esatto in cui l'intro finisce, senza dissolvenza; una musica scelta nel frattempo prende il suo posto. La musica di prima svanisce nel tempo indicato dall'intro.
+- Durante la preparazione il Display decodifica in anticipo intro e musica (`preload`), così partono subito.
+- L'intro comincia insieme alla transizione d'ingresso. Il suono di "Inizio battaglia" si sente quando entrano i combattenti.
+
+## Motore degli effetti (fase 25)
+
+`src/effects` recita composizioni e non sa niente del gioco.
+
+- **`StudioEffect`** (`core/model.ts`): clip su una timeline, preparata con un solo chi agisce e un solo bersaglio. Un'immagine (`px:` pixel art, `svg:` disegno, `video:` file, `field:` lampo, oscuramento, terremoto) va su chi agisce, in transito, sul bersaglio o sul campo; anche movimenti e suoni sono clip. `impactMs` è quando arriva l'esito, `staggerMs` il tempo tra un bersaglio e l'altro.
+- **`planEffect`** (`core/plan.ts`) la stende su chi c'è davvero: specchiata se l'azione va a sinistra, ripetuta per ogni bersaglio. Display e Studio recitano lo stesso piano (`planOnStage`) con `EffectPlayer`, che segue l'orologio che riceve e può tornare indietro.
+- **Regista del Display** (`sequencer.ts`): percorre il piano, tra movimenti, suoni e impatti. Anche i disegni integrati e "nessun effetto" sono composizioni (`display/effects/effectOf.ts`); un effetto eliminato si comporta come "nessun effetto".
+- **Più colpi** (`Action.sequence`): un'abilità con `iterations` chiede un bersaglio per colpo, anche lo stesso. Il costo si paga una volta. `ACTION_PERFORMED.split` dice quanti degli eventi che seguono sono del costo e di ogni colpo; quello che resta (KO, status) arriva alla fine, e fino ad allora chi è a 0 PV si vede in piedi. Il Display copia soltanto i valori degli eventi (`patchBattle`): lì non ci sono regole.
+- **Suoni**: quello dell'azione sostituisce quelli della timeline; senza né l'uno né gli altri valgono le impostazioni.
+- **Dati vecchi**: un effetto da video diventa una composizione che si vede uguale (`core/legacy.ts`), in Dexie v7 e nei file `.fable` v4. Eliminare un file toglie le clip che lo usavano, mai l'effetto.
+- **Effetti esclusi**: 21 effetti di PixelFx ridisegnano il suo manichino e non si adattano agli sprite (vedi `pixelfx/README.md`).
+
+## Effect Studio (fase 26)
+
+Sezione Effetti (`#/master/effects`), in `features/master/studio`. Sta dentro la plancia e non in una rotta a parte: aprendolo durante una partita, il collegamento con lo schermo giocatori resta attivo.
+
+- **Libreria** (`EffectsPage`): elenco con filtro per tipo, duplica, elimina.
+- **Editor** (`EffectEditor`): salva da solo; anteprima, timeline e pannello della clip scelta.
+- **Anteprima** (`StudioStage`): stesso palco e stesso piano della battaglia. Chi agisce e i bersagli si trascinano; numero di bersagli, verso e immagini stanno in `previewCast` e non si salvano. Per gli effetti a più colpi si prova anche il numero di colpi.
+- **Orologio** (`studioClock.ts`): scorre, si ferma, va dove lo si trascina. Per questo i disegni SVG non usano Motion: `Timed` calcola i fotogrammi dal tempo ricevuto.
+- **Timeline**: una riga per clip, i movimenti in una sola. Clip, durata, impatto e momento mostrato si trascinano o si spostano con le frecce (Shift: 10 volte tanto).
+- **Catalogo** (`EffectBrowser`): 166 effetti di PixelFx per categoria, disegni, effetti di campo e video, ognuno in movimento. `clipFor` propone punto e durata; la prima immagine sistema anche impatto e ritorno.
+- **Colori**: la tinta gira tutta la palette, oppure si cambia un colore alla volta.
+- **Scelta nelle abilità**: `EffectSelect` mette prima gli effetti del tipo adatto e mostra quelli a più colpi solo alle abilità che colpiscono più volte.
+
+## Effetti pronti e condivisione (fase 27)
+
+- **Effetti pronti** (`src/effects/core/ready.ts`): 30 composizioni, almeno una per tipo, di cui tre a più colpi. Sono codice e non righe di libreria: le abilità li citano con `ready:<id>`, i nomi stanno nei testi (`readyEffects`). "Personalizza" ne crea una copia nella libreria.
+- **Scelta** (`EffectSelect`): prima quelli adatti all'abilità (tipo Cura se cura PV o recupera PM, altrimenti il suo elemento), poi quelli del GM, i pronti e i disegni.
+- **Colpi da mischia**: PixelFx li disegna da chi colpisce; `reach` dice quanto più avanti sta il bersaglio, e `planEffect` li arretra di altrettanto.
+- **Condivisione**: un `.leaf` con `scope: 'effects'` porta un effetto con i suoi file. Si importa dalle Impostazioni come gli altri.
+
+## Licenza e avvisi (fase 28)
+
+L'app segue la Fabula Ultima Third-Party Tabletop License 1.0 (copia in `docs/licenses/`) come opera "Compatible with".
+
+- **Avvisi** (`settings/LicenseBlock.tsx`): in fondo alle Impostazioni. Lo schermo giocatori non li mostra.
+- **Link alla licenza** (`electron/license.ts`): è l'unico indirizzo che l'app desktop apre nel browser di sistema.
+- **Licenze dei componenti**: `licenses/libraries.md` lo scrive la build (`build.license` di Vite) e comprende i font; `pixelfx.txt` e `credit-valley.txt`, in `public/licenses/`, sono scritti a mano, perché quei componenti sono copiati nel codice. Si leggono anche offline.
+
+## Leaf Screen (fase 29)
+
+Il progetto si chiama **Leaf Screen**: "Fable" era troppo vicino a "Fabula", che la licenza vieta nel titolo, e al marchio di un'altra serie di giochi.
+
+- **Nessuna compatibilità con i nomi di prima**, perché l'app non era ancora usata da nessuno. Chiavi, database, canale, `appId` e origine `app://leaf-screen` partono da zero, e i dati salvati come `fable-screen` o `fu-battle` non si leggono.
+- **File `.leaf`**: `format: 'leaf-screen'`, versione di nuovo 1. I `.fable` sono rifiutati.
+- **Aggiornamenti interni** (versioni Dexie, `app/store/migrations.ts`, `domain/legacy.ts`): restano come erano. Da qui in poi ogni cambio di formato richiede di nuovo la sua migrazione.
+
+## Temi (fasi 31–34)
+
+- **Colori per ruolo** (`src/styles/tokens.css`): i componenti usano classi come `bg-panel`, `text-ink` o `bg-command`, che dicono a cosa serve un colore. Il valore sta solo lì. `shared/theme/tokens.test.ts` fallisce se in `app`, `features` o `shared` ricompare una classe della tavolozza di Tailwind o un esadecimale; le poche eccezioni (demo, sagome, fondale) sono elencate nel test.
+- **Tema** (`shared/theme`): stile, finitura, tavolozza e modo (scuro, chiaro, come il computer), uno solo per tutta l'app, in `localStorage`. `startTheme()` lo scrive come `data-style`, `data-finish`, `data-palette` e `data-mode` su `<html>` prima del primo render. L'altra finestra lo segue con l'evento `storage`, come la lingua: il protocollo non cambia, ma uno schermo giocatori su un altro computer avrebbe un tema suo.
+- **Tavolozze** (`src/styles/palettes.css`): per ognuna i grigi della plancia, i colori del comando e quelli della finestra di gioco. `palettes.test.ts` controlla i contrasti in entrambi i modi e che il comando non somigli a un segnale (in onda, PV, Crisi, KO).
+- **Stili** (`src/styles/styles.css`): un blocco di variabili per stile (forma degli angoli, raggi, bordo e rilievo della finestra, motivo, fregi, font dei nomi), lette dalle superfici condivise. Niente selettori discendenti: così le miniature nelle Impostazioni hanno uno stile loro, purché lo stesso elemento porti `data-style`, `data-finish` e `data-palette`. Gli angoli usano `corner-shape`, che focus, bordi e ritagli seguono; dove manca (prima di Chrome 139) restano tondi. I fregi sono un `::before` con `mask`, nel colore della cornice: le finestre strette li rimpiccioliscono con `--ornament-zoom: var(--ornament-tight)`, quelle con comandi negli angoli li tolgono con `--ornaments: none`.
+- **Finitura** (`src/styles/finish.css`): morbida o pixel, per ogni stile. Come gli stili è fatta solo di variabili e viene dopo di loro: la finitura pixel ridisegna angoli, ombre, gradienti e fregi su una griglia di 3px, usa Jersey 10 per nomi e titoli e rende quadrate le forme tonde.
+- **Icone pixel** (`shared/ui/pixelIcons.ts`): sezioni del menu, status e cursore, un carattere per quadretto, disegnate da `PixelIcon`. Le icone Lucide restano e prendono solo tratti squadrati.
+- **Cambio di stile**: porta la tavolozza per cui lo stile è disegnato, a meno che il GM ne abbia scelta un'altra (`paletteWith`).
+- **Font degli stili** (`src/fonts/styles.css`): uno per stile e uno per la finitura pixel, ridimensionato perché un nome occupi circa lo spazio che ha in Cinzel. La build elenca solo le licenze dei pacchetti importati da JavaScript: quelle di questi font stanno in `public/licenses/style-fonts.txt`, e un test controlla che non ne manchi una.
+- **Chiaro e scuro**: ogni ruolo è `light-dark(chiaro, scuro)` e sceglie il browser secondo `color-scheme`. La classe `scheme-dark` tiene scura un'area qualunque sia il modo: stage, monitor, card del campo e finestre di gioco. La build non deve riscrivere `light-dark()` per i browser più vecchi (`cssTarget` in `vite.config.ts`): servono Chrome 123, Firefox 120 o Safari 17.5.
+- **Backup**: il tema viaggia con suoni e tempi, e si applica solo se il GM lo chiede. Nei file di prima manca, e il tema resta com'è.
+- **Superfici condivise** (`index.css`): `panel`, `card`, `floating`, `field` e `control` decidono come si disegna una superficie della plancia, `jrpg-window` la finestra di gioco. Le pagine aggiungono solo misure e spazi.
+- **Due colori sullo stesso elemento**: tra due classi dello stesso tipo vince quella che viene dopo nel CSS, non nel codice. Chi cambia il colore di un `Button` da fuori usa `!`.
 
 ## Roadmap
 
@@ -409,3 +535,20 @@ Un file `.fable` è uno zip (`fflate`): `manifest.json` e un file `assets/<id>` 
 | 14   | Audio di scena: fade in, fade out e dissolvenza incrociata configurabili, audio dei video                                                                                        | ✅    |
 | 15   | Testi in sovrimpressione: stile, font inclusi e caricati, posizione libera, comparsa e scomparsa automatiche o manuali, testo rapido                                             | ✅    |
 | 16   | Import/export di aree e backup completo                                                                                                                                          | ✅    |
+| 18   | Basi per i nuovi sviluppi: regole del progetto (`CLAUDE.md`), skill, confini tra i livelli nel lint, CI sui branch `feat/**`, test veloci (`vmThreads`)                          | ✅    |
+| 19   | Refactor: riferimenti ai file in un solo punto, libreria divisa per entità, hook dei file nel livello `app`, rimozione del codice morto                                          | ✅    |
+| 20   | Incontri con una sezione propria e area facoltativa, richiamo rapido dalla Regia, scene senza area, duplicazione, dissolvenza unica, via la schermata di attesa                  | ✅    |
+| 21   | Inquadratura dell'immagine con editor a tutta finestra, blocco titolo e sottotitolo con posizione, stile, ritardo e permanenza                                                   | ✅    |
+| 22   | Più musiche per scena, suoni ambientali con copie e pause casuali, punti di loop, mixer a quattro canali                                                                         | ✅    |
+| 23   | Effetti d'ambiente in pixel art su scene e incontri, WEBM propri, transizioni d'ingresso negli incontri                                                                          | ✅    |
+| 24   | Traccia di intro degli incontri: campo vuoto e azioni bloccate finché suona, passaggio alla musica senza stacchi                                                                 | ✅    |
+| 25   | Motore degli effetti: composizioni su timeline, elementi, abilità a più colpi risolte colpo per colpo                                                                            | ✅    |
+| 26   | Effect Studio: libreria, timeline, anteprima con posizioni libere, 166 effetti in pixel art, palette e suoni                                                                     | ✅    |
+| 27   | Effetti pronti per ogni tipo, proposte in base all'abilità, esportazione di un singolo effetto                                                                                   | ✅    |
+| 28   | Licenza di Fabula Ultima: avvisi, link alla licenza, licenze dei componenti                                                                                                      | ✅    |
+| 29   | Nuovo nome **Leaf Screen**, file `.leaf`, via il supporto ai nomi e ai file precedenti                                                                                           | ✅    |
+| 30   | Font del manuale (Antonio e PT Sans Narrow nell'interfaccia), simboli di Fabula Ultima accanto ai termini di gioco, tipo delle abilità                                           | ✅    |
+| 31   | Colori per ruolo e superfici condivise, senza cambi visibili: la base dei temi                                                                                                   | ✅    |
+| 32   | Temi: sei tavolozze, plancia chiara o scura, blocco "Aspetto" nelle Impostazioni                                                                                                 | ✅    |
+| 33   | Cinque stili (Classico, High, Techno e Natural Fantasy, Steampunk): angoli, cornici, motivi e font dei nomi                                                                      | ✅    |
+| 34   | Finitura pixel per ogni stile: angoli a gradini, ombre nette, barre squadrate, Jersey 10, icone 12×12 e 10×10                                                                    | ✅    |

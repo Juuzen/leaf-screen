@@ -1,32 +1,29 @@
 import { z } from 'zod'
 
-/** Longest crossfade between two scenes on the player screen. */
-export const MAX_TRANSITION_SECONDS = 10
-/** Longest fade of a scene's music. */
-export const MAX_FADE_SECONDS = 30
-
-export const TransitionSecondsSchema = z.number().min(0).max(MAX_TRANSITION_SECONDS)
-export const FadeSecondsSchema = z.number().min(0).max(MAX_FADE_SECONDS)
+import { TransitionSchema } from './ambience'
+import { FadeSecondsSchema, PictureFadeSchema } from './fades'
+import { DEFAULT_HEADING_LOOK, HeadingLookSchema } from './heading'
 
 /**
- * Timings every scene uses unless it sets its own. 0 means "no fade": a cut, or music that
- * starts and stops at once.
+ * The fades used by whatever sets none of its own. Everything has one fade: when it takes the
+ * place of something else the change lasts as long as its fade; when it leaves and nothing
+ * follows, it leaves with its own. 0 means a cut.
  */
 export const ShowDefaultsSchema = z.object({
-  /** Crossfade of the picture when a scene goes live. */
-  transitionSeconds: TransitionSecondsSchema,
-  /** Music of a scene rising from silence. */
-  fadeInSeconds: FadeSecondsSchema,
-  /** Music sinking into silence (the next scene has none). */
-  fadeOutSeconds: FadeSecondsSchema,
-  /** One track giving way to another. */
-  crossfadeSeconds: FadeSecondsSchema,
+  /** Scenes and encounters taking the screen. */
+  fadeSeconds: PictureFadeSchema,
+  /** Music and ambient sounds. */
+  musicFadeSeconds: FadeSecondsSchema,
+  /** How encounters take the screen; null = with their crossfade. */
+  transition: TransitionSchema.nullable().default(null),
+  /** Titles and subtitles of the scenes. Older settings have none. */
+  heading: HeadingLookSchema.default(DEFAULT_HEADING_LOOK),
 })
 export type ShowDefaults = z.infer<typeof ShowDefaultsSchema>
 
 export const DEFAULT_SHOW_DEFAULTS: ShowDefaults = {
-  transitionSeconds: 1,
-  fadeInSeconds: 2,
-  fadeOutSeconds: 2,
-  crossfadeSeconds: 2,
+  fadeSeconds: 1,
+  musicFadeSeconds: 2,
+  transition: null,
+  heading: DEFAULT_HEADING_LOOK,
 }

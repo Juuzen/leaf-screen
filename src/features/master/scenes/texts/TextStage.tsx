@@ -1,8 +1,21 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
-import type { LiveScene, TextOverlay } from '@/domain'
-import { NarrativeScene, OverlayText, STAGE_HEIGHT, STAGE_WIDTH } from '@/features/display'
+import { HEADING_ID, headingPosition, type LiveScene, type TextOverlay } from '@/domain'
+import {
+  AmbienceLayer,
+  HeadingText,
+  NarrativeScene,
+  OverlayText,
+  STAGE_HEIGHT,
+  STAGE_WIDTH,
+} from '@/features/display'
 
 import { NO_GUIDES, type Guides } from '../layout/snapping'
 import { nudge, SAFE_MARGIN, snapText } from './textPlacement'
@@ -10,15 +23,22 @@ import { nudge, SAFE_MARGIN, snapText } from './textPlacement'
 type Point = { x: number; y: number }
 
 type Props = {
-  /** The scene as it would go on air (its picture), without the texts. */
+  /** The scene as it would go on air: its picture and title block, without the texts. */
   scene: LiveScene
   texts: readonly TextOverlay[]
   selectedId: string | null
-  onSelect: (id: string | null) => void
+  /** Shows this one alone, null for none; without it, everything. */
+  only?: string | null
+  onSelect: (id: string) => void
   onMove: (id: string, position: Point) => void
 }
 
-type Drag = { id: string; pointer: Point; from: Point; others: TextOverlay[]; moved: boolean }
+/** Anything on the stage the GM can place: a text, or the title block. */
+type Placed = Pick<TextOverlay, 'id' | 'position'>
+
+type Drag = { id: string; pointer: Point; from: Point; others: Placed[]; moved: boolean }
+
+const PREVIEW_TIMING = { seconds: 0.3, delay: 0 }
 
 /** Screen px the pointer travels before a press becomes a drag. */
 const DRAG_START_PX = 3
@@ -45,7 +65,7 @@ function useStageZoom() {
  * (it snaps to the centre, the thirds, the safe margins and the other texts; Alt places it
  * freely), or focus it and use the arrows. Texts that start hidden are drawn fainter.
  */
-export function TextStage({ scene, texts, selectedId, onSelect, onMove }: Props) {
+export function TextStage({ scene, texts, selectedId, only, onSelect, onMove }: Props) {
   const { t } = useTranslation()
   const { box, zoom } = useStageZoom()
   const drag = useRef<Drag | null>(null)
@@ -53,16 +73,23 @@ export function TextStage({ scene, texts, selectedId, onSelect, onMove }: Props)
   const [guides, setGuides] = useState<Guides>(NO_GUIDES)
   const hairline = 1 / Math.max(zoom, 0.01)
 
-  const start = (text: TextOverlay) => (e: ReactPointerEvent<HTMLDivElement>) => {
+  const shown = (id: string) => only === undefined || id === only
+  const heading = shown(HEADING_ID) ? scene.heading : null
+  const placedHeading: Placed | null = heading && {
+    id: HEADING_ID,
+    position: headingPosition(heading.place),
+  }
+  const placed = [...texts.filter((x) => shown(x.id)), ...(placedHeading ? [placedHeading] : [])]
+
+  const start = (text: Placed) => (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return
-    e.stopPropagation()
     onSelect(text.id)
     e.currentTarget.setPointerCapture(e.pointerId)
     drag.current = {
       id: text.id,
       pointer: { x: e.clientX, y: e.clientY },
       from: text.position,
-      others: texts.filter((o) => o.id !== text.id),
+      others: placed.filter((o) => o.id !== text.id),
       moved: false,
     }
   }
@@ -86,15 +113,40 @@ export function TextStage({ scene, texts, selectedId, onSelect, onMove }: Props)
     setGuides(NO_GUIDES)
   }
 
+  /** What makes a text on the stage draggable, by pointer and by keyboard. */
+  const handle = (item: Placed) => ({
+    role: 'button',
+    tabIndex: 0,
+    'aria-pressed': item.id === selectedId,
+    'aria-keyshortcuts': 'ArrowLeft ArrowRight ArrowUp ArrowDown',
+    'data-testid': `stage-text-${item.id}`,
+    className: 'cursor-move focus-visible:outline-none',
+    onFocus: () => onSelect(item.id),
+    onPointerDown: start(item),
+    onPointerMove: move,
+    onPointerUp: end,
+    onPointerCancel: end,
+    onKeyDown: (e: ReactKeyboardEvent) => {
+      const next = nudge(item.position, e.key, e.shiftKey)
+      if (!next) return
+      e.preventDefault()
+      onMove(item.id, next)
+    },
+  })
+  const outline = (id: string) => ({
+    outline:
+      id === selectedId
+        ? `${2 * hairline}px solid var(--color-focus)`
+        : `${hairline}px dashed rgba(255,255,255,0.35)`,
+    outlineOffset: 6 * hairline,
+  })
+
   return (
     <div
       ref={box}
       data-testid="text-stage"
-      className="relative w-full touch-none overflow-hidden rounded-lg bg-black ring-1 ring-slate-700 select-none"
+      className="relative w-full touch-none overflow-hidden rounded-lg bg-black scheme-dark ring-1 ring-edge select-none"
       style={{ aspectRatio: `${STAGE_WIDTH} / ${STAGE_HEIGHT}` }}
-      onPointerDown={(e) => {
-        if (e.button === 0) onSelect(null)
-      }}
     >
       <div
         className="absolute top-0 left-0 origin-top-left"
@@ -102,6 +154,7 @@ export function TextStage({ scene, texts, selectedId, onSelect, onMove }: Props)
       >
         <div aria-hidden="true" className="pointer-events-none absolute inset-0">
           <NarrativeScene scene={scene} />
+          <AmbienceLayer effects={scene.effects} timing={PREVIEW_TIMING} />
         </div>
         {/* The title-safe area: texts inside it are never cut by a screen's edges. */}
         <div
@@ -109,41 +162,34 @@ export function TextStage({ scene, texts, selectedId, onSelect, onMove }: Props)
           className="pointer-events-none absolute border-dashed border-white/20"
           style={{ inset: SAFE_MARGIN, borderWidth: hairline }}
         />
+        {heading && placedHeading && (
+          <HeadingText
+            {...handle(placedHeading)}
+            aria-label={t('heading.handle', { text: heading.title || heading.subtitle })}
+            heading={
+              live?.id === HEADING_ID
+                ? { ...heading, place: { ...heading.place, position: live.at } }
+                : heading
+            }
+            style={outline(HEADING_ID)}
+          />
+        )}
         {texts.map((text, i) => {
-          const selected = text.id === selectedId
+          if (!shown(text.id)) return null
           const empty = text.text.trim() === ''
           const label = empty ? t('texts.untitled') : text.text
           return (
             <OverlayText
               key={text.id}
-              role="button"
-              tabIndex={0}
+              {...handle(text)}
               aria-label={t('texts.editor.handle', { number: i + 1, text: label })}
-              aria-pressed={selected}
-              aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown"
-              data-testid={`stage-text-${text.id}`}
               text={label}
               textStyle={text.style}
               position={live?.id === text.id ? live.at : text.position}
               anchor={text.anchor}
-              className="cursor-move focus-visible:outline-none"
               style={{
                 opacity: text.autoShow ? (empty ? 0.5 : 1) : 0.55,
-                outline: selected
-                  ? `${2 * hairline}px solid #818cf8`
-                  : `${hairline}px dashed rgba(255,255,255,0.35)`,
-                outlineOffset: 6 * hairline,
-              }}
-              onFocus={() => onSelect(text.id)}
-              onPointerDown={start(text)}
-              onPointerMove={move}
-              onPointerUp={end}
-              onPointerCancel={end}
-              onKeyDown={(e) => {
-                const next = nudge(text.position, e.key, e.shiftKey)
-                if (!next) return
-                e.preventDefault()
-                onMove(text.id, next)
+                ...outline(text.id),
               }}
             />
           )
@@ -152,7 +198,7 @@ export function TextStage({ scene, texts, selectedId, onSelect, onMove }: Props)
           <div
             key={`v${x}`}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 bg-indigo-300"
+            className="pointer-events-none absolute inset-y-0 bg-accent-ink"
             style={{ left: x, width: 1.5 * hairline }}
           />
         ))}
@@ -160,7 +206,7 @@ export function TextStage({ scene, texts, selectedId, onSelect, onMove }: Props)
           <div
             key={`h${y}`}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bg-indigo-300"
+            className="pointer-events-none absolute inset-x-0 bg-accent-ink"
             style={{ top: y, height: 1.5 * hairline }}
           />
         ))}

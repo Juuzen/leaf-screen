@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useAssets } from '@/app/library/assetHooks'
@@ -10,10 +10,12 @@ type Props = {
   value: FontId
   onChange: (fontId: FontId) => void
   className?: string
+  /** Beside the label, e.g. a link to the fonts. */
+  action?: ReactNode
 }
 
 /** The fonts shipped with the app, then those the GM uploaded to the library. */
-export function FontSelect({ label, value, onChange, className = '' }: Props) {
+export function FontSelect({ label, value, onChange, className = '', action }: Props) {
   const { t } = useTranslation()
   const id = useId()
   const uploaded = useAssets('font') ?? []
@@ -22,14 +24,17 @@ export function FontSelect({ label, value, onChange, className = '' }: Props) {
 
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
-      <label htmlFor={id} className="text-xs font-medium tracking-wide text-slate-400 uppercase">
-        {label}
-      </label>
+      <div className="flex items-baseline justify-between gap-3">
+        <label htmlFor={id} className="text-xs font-medium tracking-wide text-muted uppercase">
+          {label}
+        </label>
+        {action}
+      </div>
       <select
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-10 w-full rounded-md border border-slate-600 bg-slate-950 px-2 text-sm text-slate-100 focus:border-indigo-400 focus:outline-none"
+        className="field h-10 w-full px-2 text-sm"
       >
         {!known && <option value={value}>{t('texts.font.missing')}</option>}
         <optgroup label={t('texts.font.builtin')}>

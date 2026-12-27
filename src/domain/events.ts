@@ -29,6 +29,9 @@ export type BattleEvent =
   | { type: 'BACKGROUND_CHANGED'; assetId: string | null }
   | { type: 'BATTLE_RENAMED'; name: string }
   | { type: 'BATTLE_LOADED'; state: BattleState }
+  /** The battle takes the screen, its field still empty. */
+  | { type: 'INTRO_STARTED' }
+  /** The fighters are on the screen. */
   | { type: 'BATTLE_STARTED' }
   /**
    * Opens an action's sequence. The events that follow (MP spent, damage, statuses…) are its
@@ -42,11 +45,17 @@ export type BattleEvent =
       /** null = no visual effect, only the impact. */
       effect: EffectRef | null
       soundAssetId: string | null
+      /** In order; in a sequence of blows the same one may come up again. */
       targetIds: CombatantId[]
+      /**
+       * How the events that follow are shared out: first the cost, then what lands on each
+       * target, in order; whatever is left comes when it is all over.
+       */
+      split: { cost: number; hits: number[] }
     }
   | { type: 'BATTLE_ENDED'; outcome: Outcome }
   | { type: 'BATTLE_RESUMED' }
-  /** The scene is over: everyone leaves the field and the players see the waiting screen. */
-  | { type: 'SCENE_ENDED'; removedIds: CombatantId[] }
+  /** The scene is over: everyone leaves the field and the players go back to the scene. */
+  | { type: 'ENCOUNTER_ENDED'; removedIds: CombatantId[] }
 
 export type BattleEventType = BattleEvent['type']

@@ -3,13 +3,16 @@ import { Dexie, type Table } from 'dexie'
 import {
   enemyLayoutKey,
   partyLayoutKey,
+  upgradeScene,
+  upgradeSceneAudio,
+  upgradeShowDefaults,
   type Area,
   type AssetMeta,
-  type CustomEffect,
   type Scene,
   type SceneSprite,
   type Unit,
 } from '@/domain'
+import { upgradeVideoEffect, type StudioEffect } from '@/effects'
 import { LIBRARY_DB_NAME } from '@/shared/lib/storageKeys'
 
 export { LIBRARY_DB_NAME }
@@ -42,7 +45,7 @@ export class LibraryDb extends Dexie {
   scenes!: Table<Scene, string>
   assets!: Table<AssetMeta, string>
   assetBlobs!: Table<AssetBlobRow, string>
-  effects!: Table<CustomEffect, string>
+  effects!: Table<StudioEffect, string>
   settings!: Table<SettingRow, string>
 
   constructor(name = LIBRARY_DB_NAME) {
@@ -103,6 +106,25 @@ export class LibraryDb extends Dexie {
               .map((scene, order) => ({ ...scene, kind: 'battle', areaId, order })),
           )
       })
+    // v5: one fade for the picture and one for the music, in scenes and in the defaults.
+    this.version(5).upgrade(async (tx) => {
+      const scenes: unknown[] = await tx.table('scenes').toArray()
+      await tx.table('scenes').bulkPut(scenes.map(upgradeScene))
+      const defaults: SettingRow | undefined = await tx.table('settings').get('show')
+      if (defaults) {
+        await tx.table('settings').put({ ...defaults, value: upgradeShowDefaults(defaults.value) })
+      }
+    })
+    // v6: scenes and encounters get several tracks and ambient sounds.
+    this.version(6).upgrade(async (tx) => {
+      const scenes: unknown[] = await tx.table('scenes').toArray()
+      await tx.table('scenes').bulkPut(scenes.map(upgradeSceneAudio))
+    })
+    // v7: video effects become compositions of the Effect Studio.
+    this.version(7).upgrade(async (tx) => {
+      const effects: unknown[] = await tx.table('effects').toArray()
+      await tx.table('effects').bulkPut(effects.map(upgradeVideoEffect))
+    })
   }
 }
 

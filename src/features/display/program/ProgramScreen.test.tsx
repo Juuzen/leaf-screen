@@ -1,10 +1,14 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   applyShowCommand,
   createEmptyBattle,
   createEmptyShow,
+  AMBIENT_EFFECTS,
+  TRANSITIONS,
+  DEFAULT_FRAMING,
+  EMPTY_HEADING,
   createNarrativeScene,
   createTextOverlay,
   DEFAULT_SHOW_DEFAULTS,
@@ -15,11 +19,13 @@ import {
   type ShowCommand,
   type ShowState,
 } from '@/domain'
-import { AssetResolverProvider } from '@/infra/assets/AssetResolverProvider'
-import type { ResolvedAsset } from '@/infra/assets/assetResolver'
+import { AssetResolverProvider } from '@/app/assets/AssetResolverProvider'
+import type { ResolvedAsset } from '@/app/assets/assetResolver'
+
+import { ambienceLoader, TRANSITION_COVERED_AT, transitionLoader } from '@/effects'
 
 import { demoBattle } from '../demo/demoBattle'
-import { programOf, transitionSecondsOf } from './program'
+import { changeDelayOf, fadeSecondsOf, programOf, REDUCED_MOTION_MAX_SECONDS } from './program'
 import { ProgramScreen, READY_TIMEOUT_MS } from './ProgramScreen'
 
 function scene(id: string, patch: Partial<NarrativeScene> = {}): LiveScene {
@@ -30,10 +36,11 @@ function scene(id: string, patch: Partial<NarrativeScene> = {}): LiveScene {
   )
 }
 
-const pictured = (id: string) => scene(id, { media: { assetId: `${id}.png`, videoAudio: false } })
+const pictured = (id: string) =>
+  scene(id, { media: { assetId: `${id}.png`, videoAudio: false, framing: DEFAULT_FRAMING } })
 
 const play = (...commands: ShowCommand[]): ShowState =>
-  commands.reduce(applyShowCommand, createEmptyShow())
+  commands.reduce((show, command) => applyShowCommand(show, command), createEmptyShow())
 
 const files = (id: string): ResolvedAsset | null =>
   id === 'gone.png' ? null : { url: `blob:${id}`, kind: id.endsWith('.mp4') ? 'video' : 'image' }
@@ -53,16 +60,16 @@ afterEach(() => {
 })
 
 describe('programOf', () => {
-  it('shows the battle screen until a scene goes on air, and while a battle holds the screen', () => {
-    expect(programOf(null).kind).toBe('battle')
-    expect(programOf(createEmptyShow()).kind).toBe('battle')
+  it('is black until something goes on air, then the scene or the battle', () => {
+    expect(programOf(null).kind).toBe('black')
+    expect(programOf(createEmptyShow()).kind).toBe('black')
     expect(programOf(play({ type: 'GO_LIVE', scene: scene('molo') }))).toMatchObject({
       kind: 'scene',
       key: 'scene:1',
     })
     expect(
       programOf(play({ type: 'GO_LIVE', scene: scene('molo') }, { type: 'ENTER_BATTLE' })),
-    ).toEqual({ kind: 'battle', key: 'battle' })
+    ).toEqual({ kind: 'battle', key: 'battle:2' })
   })
 
   it('gives every cue its own key, so the same scene sent again crossfades too', () => {
@@ -72,21 +79,20 @@ describe('programOf', () => {
   })
 })
 
-describe('transitionSecondsOf', () => {
-  it("uses the live scene's transition, kept short with reduced motion", () => {
-    const show = play({ type: 'GO_LIVE', scene: scene('molo', { transitionSeconds: 4 }) })
-    expect(transitionSecondsOf(show, false)).toBe(4)
-    expect(transitionSecondsOf(show, true)).toBe(0.2)
-    expect(transitionSecondsOf(null, false)).toBe(0)
+describe('fadeSecondsOf', () => {
+  it('is the fade of what came in, kept short with reduced motion', () => {
+    const show = play({ type: 'GO_LIVE', scene: scene('molo', { fadeSeconds: 4 }) })
+    expect(fadeSecondsOf(show, false)).toBe(4)
+    expect(fadeSecondsOf(show, true)).toBe(0.2)
+    expect(fadeSecondsOf(null, false)).toBe(0)
   })
 })
 
 describe('ProgramScreen', () => {
-  it('shows the battle screen as before while no scene was ever on air', () => {
-    renderProgram(createEmptyShow())
-    expect(screen.getByTestId('program-battle')).toBeInTheDocument()
-    expect(screen.getByTestId('waiting-screen')).toBeInTheDocument()
-    expect(screen.queryByTestId('narrative-scene')).not.toBeInTheDocument()
+  it('is black while nothing is on air, whatever the battle holds', () => {
+    renderProgram(createEmptyShow(), demoBattle)
+    expect(screen.getByTestId('program-black')).toBeEmptyDOMElement()
+    expect(screen.queryByTestId('program-battle')).not.toBeInTheDocument()
   })
 
   it('shows the picture of the scene on air once it has loaded', () => {
@@ -104,7 +110,9 @@ describe('ProgramScreen', () => {
     renderProgram(
       play({
         type: 'GO_LIVE',
-        scene: scene('mare', { media: { assetId: 'mare.mp4', videoAudio: false } }),
+        scene: scene('mare', {
+          media: { assetId: 'mare.mp4', videoAudio: false, framing: DEFAULT_FRAMING },
+        }),
       }),
     )
     const video = screen.getByTestId('background-video') as HTMLVideoElement
@@ -142,11 +150,9 @@ describe('ProgramScreen', () => {
   })
 
   it('the outgoing picture leaves once the crossfade is over', async () => {
-    const first = play({ type: 'GO_LIVE', scene: scene('molo', { transitionSeconds: 0 }) })
+    const first = play({ type: 'GO_LIVE', scene: scene('molo', { fadeSeconds: 0 }) })
     const { update } = renderProgram(first)
-    update(
-      applyShowCommand(first, { type: 'GO_LIVE', scene: scene('faro', { transitionSeconds: 0 }) }),
-    )
+    update(applyShowCommand(first, { type: 'GO_LIVE', scene: scene('faro', { fadeSeconds: 0 }) }))
     await waitFor(() => expect(screen.getAllByTestId('program-scene')).toHaveLength(1), {
       timeout: READY_TIMEOUT_MS + 1000,
     })
@@ -159,7 +165,7 @@ describe('ProgramScreen', () => {
     const fighting = applyShowCommand(onAir, { type: 'ENTER_BATTLE' })
     update(fighting, demoBattle)
     expect(screen.getByTestId('program-battle')).toBeInTheDocument()
-    expect(screen.getByTestId('screen-battle')).toBeInTheDocument()
+    expect(screen.getAllByTestId(/^nameplate-/).length).toBeGreaterThan(0)
 
     update(applyShowCommand(fighting, { type: 'EXIT_BATTLE' }), demoBattle)
     const scenes = screen.getAllByTestId('program-scene')
@@ -236,5 +242,58 @@ describe('texts over the picture', () => {
     expect(layer.compareDocumentPosition(screen.getByTestId('blackout'))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     )
+  })
+})
+
+describe('a scene with a title and a framing', () => {
+  it('shows title and subtitle as one block, and lets it go with the scene', async () => {
+    const heading = { ...EMPTY_HEADING, title: 'Porto di Nerea', subtitle: 'Alba' }
+    const enter = { type: 'GO_LIVE', scene: scene('porto', { heading }) } as const
+    const { update } = renderProgram(play(enter))
+    expect(screen.getByTestId('heading')).toHaveTextContent('Porto di NereaAlba')
+    const cut = { ...scene('faro'), fadeSeconds: 0 }
+    update(play(enter, { type: 'GO_LIVE', scene: cut }))
+    await waitFor(() => expect(screen.queryByTestId('heading')).not.toBeInTheDocument())
+  })
+
+  it('places the picture as framed, and lets what covered the screen show', () => {
+    const framing = { ...DEFAULT_FRAMING, x: 40, scale: 0.5, rotation: 90, flipX: true }
+    const media = { assetId: 'a.png', videoAudio: false, framing }
+    const { container } = renderProgram(play({ type: 'GO_LIVE', scene: scene('a', { media }) }))
+    expect(container.querySelector('img')).toHaveStyle({
+      overflow: 'visible',
+      transform: 'translate(40px, 0px) rotate(90deg) scale(-0.5, 0.5)',
+    })
+  })
+})
+
+describe('ambient effects and transitions', () => {
+  const rain = { effect: 'fx:rain', opacity: 100 } as const
+  const fog = { effect: 'asset:fog.mp4', opacity: 40 } as const
+
+  it('an effect of both scenes is never taken down', () => {
+    const first = { type: 'GO_LIVE', scene: scene('molo', { effects: [rain, fog] }) } as const
+    const { update } = renderProgram(play(first))
+    const drops = screen.getByTestId('effect-fx:rain')
+    expect(
+      within(screen.getByTestId('effect-asset:fog.mp4')).getByTestId('background-video'),
+    ).toBeTruthy()
+    update(play(first, { type: 'GO_LIVE', scene: scene('faro', { effects: [rain] }) }))
+    expect(screen.getByTestId('effect-fx:rain')).toBe(drops)
+  })
+
+  it('a transition hides the change instead of a crossfade, unless motion is reduced', () => {
+    const show = play({ type: 'ENTER_BATTLE', fadeSeconds: 4, transition: 'iris' })
+    expect(fadeSecondsOf(show, false)).toBe(0)
+    expect(changeDelayOf(show, false)).toBe(TRANSITION_COVERED_AT.iris)
+    expect(changeDelayOf(show, true)).toBe(0)
+    expect(fadeSecondsOf(show, true)).toBe(REDUCED_MOTION_MAX_SECONDS)
+  })
+
+  it('every effect and transition offered to the GM exists', () => {
+    const drawn = AMBIENT_EFFECTS.filter((name) => name !== 'vignette')
+    expect(drawn.filter((name) => !ambienceLoader(name))).toEqual([])
+    expect(TRANSITIONS.filter((name) => !transitionLoader(name))).toEqual([])
+    expect(TRANSITIONS.filter((name) => !TRANSITION_COVERED_AT[name])).toEqual([])
   })
 })

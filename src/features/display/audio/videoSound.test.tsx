@@ -5,14 +5,15 @@ import {
   applyShowCommand,
   createEmptyBattle,
   createEmptyShow,
+  DEFAULT_FRAMING,
   createNarrativeScene,
   DEFAULT_SHOW_DEFAULTS,
   resolveLiveScene,
   type NarrativeScene,
   type ShowState,
 } from '@/domain'
-import { AssetResolverProvider } from '@/infra/assets/AssetResolverProvider'
-import type { ResolvedAsset } from '@/infra/assets/assetResolver'
+import { AssetResolverProvider } from '@/app/assets/AssetResolverProvider'
+import type { ResolvedAsset } from '@/app/assets/assetResolver'
 import type { AudioEngine } from '@/infra/audio/audioEngine'
 
 import { ProgramScreen } from '../program/ProgramScreen'
@@ -31,8 +32,8 @@ function videoScene(id: string, videoAudio: boolean) {
       areaId: 'a',
       order: 0,
       updatedAt: 0,
-      media: { assetId: `${id}.mp4`, videoAudio },
-      audio: { ...base.audio, fadeInSeconds: 3, fadeOutSeconds: 5 },
+      media: { assetId: `${id}.mp4`, videoAudio, framing: DEFAULT_FRAMING },
+      fadeSeconds: 3,
     },
     DEFAULT_SHOW_DEFAULTS,
   )
@@ -73,7 +74,7 @@ describe('scene video sound', () => {
     act(() =>
       update(applyShowCommand(onAir, { type: 'GO_LIVE', scene: videoScene('bosco', false) })),
     )
-    expect(release).toHaveBeenCalledWith(5)
+    expect(release).toHaveBeenCalledWith(3)
   })
 
   it('stays muted when the scene does not ask for it, and in the Master previews', () => {

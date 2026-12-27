@@ -4,7 +4,11 @@ import { createStore, type StoreApi } from 'zustand/vanilla'
 import {
   applyShowCommand,
   createEmptyShow,
+  enterPlan,
   ShowStateSchema,
+  SILENCE,
+  upgradeAudioPlan,
+  upgradeScene,
   type ShowCommand,
   type ShowState,
 } from '@/domain'
@@ -12,7 +16,7 @@ import { createEventBus, type EventBus } from '@/shared/lib/eventBus'
 import { STORAGE_KEYS } from '@/shared/lib/storageKeys'
 
 export const SHOW_STORAGE_KEY = STORAGE_KEYS.show
-export const SHOW_STORAGE_VERSION = 1
+export const SHOW_STORAGE_VERSION = 3
 
 export type ShowStoreState = {
   show: ShowState
@@ -28,6 +32,27 @@ export type ShowStoreOptions = {
 }
 
 type PersistedShow = { show: ShowState }
+
+/** Bump SHOW_STORAGE_VERSION and extend this when the shape changes. */
+function migratePersistedShow(persisted: unknown, version: number): PersistedShow {
+  const data = persisted as { show?: Record<string, unknown> } | undefined
+  let show = data?.show
+  if (!show) return persisted as PersistedShow
+  if (version < 2) {
+    // v2: one fade for the picture and one for the music; the show says how long a change lasts.
+    const { fadeSeconds } = createEmptyShow()
+    show = { fadeSeconds, ...show, live: upgradeScene(show.live) }
+  }
+  if (version < 3) {
+    // v3: the sound playing is part of the show. The scene on air goes on with its track.
+    const live = show.live as { audio?: { assetId?: unknown; fadeSeconds?: unknown } } | null
+    const plan = upgradeAudioPlan(live?.audio?.assetId, live?.audio?.fadeSeconds)
+    const env = { random: Math.random, now: Date.now }
+    const audio = show.mode === 'scene' ? enterPlan(SILENCE, plan, 'v3', env) : SILENCE
+    show = { ...show, live: live && { ...live, audio: plan }, audio }
+  }
+  return { show } as unknown as PersistedShow
+}
 
 /** Validates whatever was found in storage; corrupt data falls back to an empty screen. */
 function mergePersisted(persisted: unknown, current: ShowStoreState): ShowStoreState {
@@ -75,8 +100,7 @@ export function createShowStore(options: ShowStoreOptions = {}): ShowStore {
             storage: createJSONStorage<PersistedShow>(() => storage),
             partialize: (s): PersistedShow => ({ show: s.show }),
             merge: mergePersisted,
-            // Bump SHOW_STORAGE_VERSION and add a migration here when the shape changes.
-            migrate: (persisted) => persisted as PersistedShow,
+            migrate: migratePersistedShow,
           }),
         )
 

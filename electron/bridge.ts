@@ -1,6 +1,6 @@
 /**
  * Contract between the desktop shell and the web app: what the preload script exposes as
- * `window.fableScreen`. Types only, so the main process, the (sandboxed, self-contained)
+ * `window.leafScreen`. Types only, so the main process, the (sandboxed, self-contained)
  * preload and the renderer can all import it without sharing any runtime code.
  */
 
@@ -22,7 +22,7 @@ export type UpdateStatus =
   | { state: 'ready'; version: string }
   | { state: 'error'; message: string }
 
-export type FableScreenBridge = {
+export type LeafScreenBridge = {
   isDesktop: true
   /** Version of the installed app (package.json). */
   getVersion: () => Promise<string>
@@ -44,10 +44,10 @@ export type FableScreenBridge = {
   /** Restarts the app to install a downloaded update. */
   installUpdate: () => Promise<void>
   /**
-   * Asks where to save an exported .fable file (native dialog) and writes it there.
+   * Asks where to save an exported .leaf file (native dialog) and writes it there.
    * Resolves false when the GM cancels.
    */
-  saveFableFile: (suggestedName: string, data: Uint8Array) => Promise<boolean>
+  saveLeafFile: (suggestedName: string, data: Uint8Array) => Promise<boolean>
 }
 
 /** IPC channels between preload and main. */
@@ -61,4 +61,4 @@ export type IpcChannel =
   | 'update:status'
   | 'update:get-status'
   | 'update:install'
-  | 'file:save-fable'
+  | 'file:save-leaf'

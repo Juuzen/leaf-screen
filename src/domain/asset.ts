@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { FadeSecondsSchema } from './fades'
 import { BUILTIN_EFFECTS, type EffectId } from './effect'
 
 /** What a file is, decided by its MIME type (or, for fonts, its extension) when it is uploaded. */
@@ -9,9 +10,18 @@ export type AssetKind = z.infer<typeof AssetKindSchema>
 
 /**
  * Which shelf of the library a file sits on. It decides where the file is offered:
- * sheet art (sprites and portraits), backgrounds, effect videos, music, sound effects, fonts.
+ * sheet art (sprites and portraits), backgrounds, effect videos, videos to lay over a scene,
+ * music, sound effects, fonts.
  */
-export const ASSET_ROLES = ['art', 'background', 'effect', 'music', 'sfx', 'font'] as const
+export const ASSET_ROLES = [
+  'art',
+  'background',
+  'effect',
+  'overlay',
+  'music',
+  'sfx',
+  'font',
+] as const
 export const AssetRoleSchema = z.enum(ASSET_ROLES)
 export type AssetRole = z.infer<typeof AssetRoleSchema>
 
@@ -20,6 +30,7 @@ export const ROLE_KINDS: Record<AssetRole, readonly AssetKind[]> = {
   art: ['image'],
   background: ['image', 'video'],
   effect: ['video'],
+  overlay: ['video'],
   music: ['audio'],
   sfx: ['audio'],
   font: ['font'],
@@ -27,6 +38,33 @@ export const ROLE_KINDS: Record<AssetRole, readonly AssetKind[]> = {
 
 export const AssetIdSchema = z.string().min(1)
 export type AssetId = z.infer<typeof AssetIdSchema>
+
+export const MAX_TRACK_TAGS = 12
+
+/** Background sound: what a track is offered as, and how it plays unless a scene says otherwise. */
+export const TrackInfoSchema = z.object({
+  music: z.boolean(),
+  ambient: z.boolean(),
+  tags: z.array(z.string().trim().min(1).max(30)).max(MAX_TRACK_TAGS),
+  volume: z.int().min(0).max(100),
+  loop: z.boolean(),
+  loopStart: z.number().min(0),
+  loopEnd: z.number().min(0).nullable(),
+  /** null = the default of the settings. */
+  fadeSeconds: FadeSecondsSchema.nullable(),
+})
+export type TrackInfo = z.infer<typeof TrackInfoSchema>
+
+export const DEFAULT_TRACK_INFO: TrackInfo = {
+  music: true,
+  ambient: false,
+  tags: [],
+  volume: 100,
+  loop: true,
+  loopStart: 0,
+  loopEnd: null,
+  fadeSeconds: null,
+}
 
 /** A file in the library. The bytes are stored separately; this is what lists and pickers read. */
 export const AssetMetaSchema = z.object({
@@ -42,6 +80,8 @@ export const AssetMetaSchema = z.object({
   /** Length of videos and audio, in milliseconds; null for images or when unknown. */
   durationMs: z.int().min(0).nullable(),
   createdAt: z.number(),
+  /** Only read on the music shelf, which holds ambient sounds too. Older files have none. */
+  track: TrackInfoSchema.default(DEFAULT_TRACK_INFO),
 })
 export type AssetMeta = z.infer<typeof AssetMetaSchema>
 
@@ -88,28 +128,6 @@ export function classifyFile(
 export function fitsRole(kind: AssetKind, role: AssetRole): boolean {
   return ROLE_KINDS[role].includes(kind)
 }
-
-// ── Custom effects ───────────────────────────────────────────────────────────
-
-export const MIN_EFFECT_SCALE = 0.25
-export const MAX_EFFECT_SCALE = 3
-
-/** A video effect made by the GM, e.g. "Fiamma nera": a .webm, when it hits, how big it is. */
-export const CustomEffectSchema = z.object({
-  id: z.string().min(1),
-  name: z.string().trim().min(1).max(40),
-  videoAssetId: AssetIdSchema,
-  /** Length of the video, copied from the asset when it is chosen. */
-  durationMs: z.int().min(100).max(20_000),
-  /** When the hit lands, as a fraction of the video (bars and numbers update then). */
-  impactAt: z.number().min(0.05).max(0.95),
-  /** Size relative to the built-in effects' 400 px box. */
-  scale: z.number().min(MIN_EFFECT_SCALE).max(MAX_EFFECT_SCALE),
-  /** Sound played on impact; null = the defaults (see SoundSettings). */
-  soundAssetId: AssetIdSchema.nullable(),
-  updatedAt: z.number(),
-})
-export type CustomEffect = z.infer<typeof CustomEffectSchema>
 
 // ── Sounds ───────────────────────────────────────────────────────────────────
 

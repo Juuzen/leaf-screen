@@ -31,6 +31,9 @@ const maga = createUnit({
       name: 'Palla di fuoco',
       effect: 'fire',
       soundAssetId: null,
+      type: 'offensiveSpell',
+      element: 'fire',
+      iterations: null,
       kind: 'damage',
       statuses: ['shaken'],
       mpCostHint: 10,
@@ -41,6 +44,9 @@ const maga = createUnit({
       name: 'Calma',
       effect: null,
       soundAssetId: null,
+      type: null,
+      element: null,
+      iterations: null,
       kind: null,
       statuses: [],
       mpCostHint: null,
@@ -84,6 +90,9 @@ async function select(name: string) {
   return user
 }
 
+const symbolsIn = (element: HTMLElement) =>
+  [...element.querySelectorAll('[data-symbol]')].map((s) => s.getAttribute('data-symbol'))
+
 describe('action composer', () => {
   beforeEach(async () => {
     localStorage.clear()
@@ -97,7 +106,10 @@ describe('action composer', () => {
   it('lists the saved abilities of the selected combatant, its notes and a free action', async () => {
     const user = await select('Maga')
     const fire = await within(detail()).findByRole('button', { name: /Palla di fuoco/ })
-    expect(fire).toHaveTextContent('Danno PV · Fuoco · ~10 PM · ~25')
+    expect(fire).toHaveTextContent(
+      'Incantesimo offensivo · Fuoco · Danno PV · Fuoco · ~10 PM · ~25',
+    )
+    expect(symbolsIn(fire)).toEqual(['offensiveSpell', 'fire', 'hp', 'mp'])
     expect(within(detail()).getByRole('button', { name: /Calma/ })).toHaveTextContent(
       'Solo status · Nessun effetto',
     )
@@ -110,6 +122,7 @@ describe('action composer', () => {
     await user.click(await within(detail()).findByRole('button', { name: /Palla di fuoco/ }))
 
     expect(within(detail()).getByLabelText('Nome azione')).toHaveValue('Palla di fuoco')
+    expect(within(detail()).getByText('Incantesimo offensivo')).toBeVisible()
     expect(within(detail()).getByLabelText('Effetto')).toHaveValue('fire')
     const mpCost = within(detail()).getByLabelText(/Costo PM/)
     expect(mpCost).toHaveValue(null)
@@ -212,5 +225,31 @@ describe('action composer', () => {
     ).toBeInTheDocument()
     await user.keyboard('{Escape}')
     expect(within(detail()).getByRole('heading', { name: 'Azione del GM' })).toBeInTheDocument()
+  })
+
+  it('an ability that strikes several times asks for a target each time', async () => {
+    const [fire] = maga.abilities
+    await library.saveUnit({ ...maga, abilities: [{ ...fire!, iterations: 3 }] })
+    const user = await select('Maga')
+    await user.click(await within(detail()).findByRole('button', { name: /Palla di fuoco/ }))
+    const act = within(detail()).getByRole('button', { name: 'Agisci' })
+    expect(act).toBeDisabled()
+    for (const [n, who] of [
+      [1, 'Lupo'],
+      [2, 'Goblin'],
+      [3, 'Lupo'],
+    ] as const) {
+      const row = within(detail()).getByLabelText(`Bersaglio del colpo ${n}`)
+      await user.selectOptions(row, who)
+    }
+    await user.type(within(detail()).getByLabelText('Quantità di ogni colpo'), '6')
+    await user.click(act)
+    expect(find('wolf')).toMatchObject({ hp: 38, statuses: ['poisoned', 'shaken'] })
+    expect(find('gob').hp).toBe(14)
+
+    // Or each blow with its own amount.
+    await user.click(await within(detail()).findByRole('button', { name: /Palla di fuoco/ }))
+    await user.click(within(detail()).getByRole('switch', { name: 'Stessa quantità per tutti' }))
+    expect(within(detail()).getByLabelText('Quantità del colpo 3')).toBeInTheDocument()
   })
 })

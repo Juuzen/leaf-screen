@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  SILENT_PLAN,
   createCombatant,
   createEmptyBattle,
   createEmptyShow,
@@ -157,14 +158,16 @@ describe('Master ↔ Display sync', () => {
     expect(screen.received).toEqual([])
   })
 
-  describe('show (protocol v2)', () => {
+  describe('show (since protocol v2)', () => {
     const scene: LiveScene = {
       sceneId: 'porto',
       name: 'Porto',
       media: null,
+      heading: null,
       texts: [],
-      audio: { assetId: null, fadeInSeconds: 2, fadeOutSeconds: 2, crossfadeSeconds: 2 },
-      transitionSeconds: 1,
+      audio: SILENT_PLAN,
+      effects: [],
+      fadeSeconds: 1,
     }
 
     it('sends what is on air with every snapshot, and every change of it', () => {

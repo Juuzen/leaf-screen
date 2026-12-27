@@ -6,19 +6,21 @@ import type { TFunction } from 'i18next'
 import type { CombatantId } from '@/domain'
 
 import type { Fx } from './fx'
+import { StatusIcon } from '../hud/StatusIcons'
 import { STATUS_VISUALS } from '../hud/statusVisuals'
+import { GameSymbol } from '../symbols/GameTerm'
 import { useFx } from './fxContext'
 
 export type Anchor = { x: number; y: number }
 
 const STYLE: Record<Fx['kind'], string> = {
-  damage: 'text-white text-7xl',
-  heal: 'text-emerald-300 text-7xl',
-  mpLoss: 'text-sky-300 text-5xl',
-  mpGain: 'text-cyan-200 text-5xl',
-  crisis: 'text-amber-300 text-5xl tracking-widest uppercase',
-  ko: 'text-red-500 text-6xl tracking-widest',
-  revive: 'text-yellow-200 text-5xl tracking-widest uppercase',
+  damage: 'text-ink-strong text-7xl',
+  heal: 'text-heal-ink text-7xl',
+  mpLoss: 'text-mp-ink text-5xl',
+  mpGain: 'text-mp-gain-ink text-5xl',
+  crisis: 'text-crisis-ink text-5xl tracking-widest uppercase',
+  ko: 'text-ko-glint text-6xl tracking-widest',
+  revive: 'text-revive-ink text-5xl tracking-widest uppercase',
   status: 'text-5xl', // colour: the status badge's (see className below)
 }
 
@@ -43,6 +45,15 @@ function labelOf(fx: Fx, t: TFunction): string | null {
   }
 }
 
+/** What the text names: the badge of a status, the symbol of MP. */
+function FloatingSymbol({ fx }: { fx: Fx }) {
+  if (fx.kind === 'status' && fx.status) return <StatusIcon status={fx.status} size={48} />
+  if (fx.kind === 'mpLoss' || fx.kind === 'mpGain') {
+    return <GameSymbol id="mp" className="drop-shadow-[0_0_3px_rgba(10,10,25,.9)]" />
+  }
+  return null
+}
+
 function FloatingText({
   fx,
   label,
@@ -58,7 +69,7 @@ function FloatingText({
   return (
     <motion.div
       data-testid={`fx-${fx.kind}`}
-      className={`font-display absolute -translate-x-1/2 -translate-y-full font-black whitespace-nowrap [-webkit-text-stroke:6px_rgba(10,10,25,.9)] [paint-order:stroke_fill] ${STYLE[fx.kind]} ${colour}`}
+      className={`absolute flex -translate-x-1/2 -translate-y-full items-center gap-3 font-display font-black whitespace-nowrap [-webkit-text-stroke:6px_rgba(10,10,25,.9)] [paint-order:stroke_fill] ${STYLE[fx.kind]} ${colour}`}
       style={{ left: anchor.x, top: anchor.y }}
       // Stays in place: fades in, holds, fades out.
       initial={{ opacity: 0 }}
@@ -66,6 +77,7 @@ function FloatingText({
       transition={{ duration: 1.4, times: [0, 0.15, 0.7, 1], ease: 'easeInOut' }}
       onAnimationComplete={onDone}
     >
+      <FloatingSymbol fx={fx} />
       {label}
     </motion.div>
   )

@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { ActionKindSchema } from './action'
 import { EffectRefSchema } from './effect'
+import { ElementSchema } from './element'
 import type { NewCombatant } from './combatant'
 import { StatusIdSchema } from './status'
 
@@ -13,9 +14,17 @@ export type UnitKind = z.infer<typeof UnitKindSchema>
 export const UnitIdSchema = z.string().min(1)
 export type UnitId = z.infer<typeof UnitIdSchema>
 
+export const MIN_ITERATIONS = 2
+export const MAX_ITERATIONS = 10
+
 const uniqueStatuses = z
   .array(StatusIdSchema)
   .refine((s) => new Set(s).size === s.length, { message: 'statuses must be unique' })
+
+/** What an ability is in the rules. An offensive spell has a mark of its own. */
+export const ABILITY_TYPES = ['melee', 'ranged', 'spell', 'offensiveSpell', 'other'] as const
+export const AbilityTypeSchema = z.enum(ABILITY_TYPES)
+export type AbilityType = z.infer<typeof AbilityTypeSchema>
 
 /**
  * A saved ability. Name, effect, kind and statuses prefill the action panel. MP cost and
@@ -28,11 +37,17 @@ export const AbilitySchema = z.object({
   effect: EffectRefSchema.nullable(),
   /** The ability's own sound; null = the effect's. Older sheets have none. */
   soundAssetId: z.string().min(1).nullable().default(null),
+  /** null = not said. Older sheets have none. */
+  type: AbilityTypeSchema.nullable().default(null),
   /** null = statuses only, no PV/PM change. */
   kind: ActionKindSchema.nullable(),
   statuses: uniqueStatuses,
   mpCostHint: z.int().min(0).nullable(),
   amountHint: z.int().min(0).nullable(),
+  /** Damage type; null = none, which is not the same as non-elemental. Older sheets have none. */
+  element: ElementSchema.nullable().default(null),
+  /** How many times it strikes, choosing a target each time; null = once, on every target. */
+  iterations: z.int().min(MIN_ITERATIONS).max(MAX_ITERATIONS).nullable().default(null),
 })
 export type Ability = z.infer<typeof AbilitySchema>
 

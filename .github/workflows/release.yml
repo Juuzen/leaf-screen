@@ -1,16 +1,47 @@
 name: Release
 
-# Pushing a tag like v0.2.0 builds the desktop app and publishes it as a GitHub Release.
-# The installed Windows app and the Linux AppImage update themselves from these releases.
+# When main gets a new version in package.json, builds the desktop app and publishes it as a
+# GitHub Release. The installed Windows app and the Linux AppImage update themselves from there.
+# The release stays a draft, and the tag does not exist, until every build has succeeded: after a
+# failure, "Re-run failed jobs" picks up from the same draft.
 on:
   push:
-    tags: ['v*']
+    branches: [main]
 
 permissions:
   contents: write
 
+concurrency: release
+
+env:
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.draft.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Draft the release, unless this version is already out
+        id: draft
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          if [ -n "$(git ls-remote --tags origin "refs/tags/$tag")" ]; then
+            echo "$tag is already released: nothing to do."
+            exit 0
+          fi
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release edit "$tag" --target "$GITHUB_SHA"
+          else
+            gh release create "$tag" --draft --target "$GITHUB_SHA" --title "Leaf Screen ${tag#v}" \
+              --notes-file .github/release-notice.md --generate-notes
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
   desktop:
+    needs: prepare
+    if: needs.prepare.outputs.tag
     strategy:
       fail-fast: false
       matrix:
@@ -27,16 +58,14 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - name: Check that the tag matches package.json
-        shell: bash
-        run: |
-          version="$(node -p "require('./package.json').version")"
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "Tag $GITHUB_REF_NAME does not match package.json version $version" >&2
-            exit 1
-          fi
       - run: npm test
-      - name: Build and publish
+      - name: Build and add to the draft
         run: npm run electron:build -- ${{ matrix.target }} --publish always
+
+  publish:
+    needs: [prepare, desktop]
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh release edit "$TAG" --draft=false --latest --repo "$GITHUB_REPOSITORY"
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}

@@ -2,7 +2,10 @@ import { Dexie } from 'dexie'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import {
-  createBattleScene,
+  singleTrack,
+  NO_AUDIO,
+  DEFAULT_FRAMING,
+  createEncounter,
   createNarrativeScene,
   createTextOverlay,
   DEFAULT_FONT_ID,
@@ -54,14 +57,18 @@ describe('areas', () => {
     await expect(lib.createArea('')).rejects.toBeInstanceOf(Error)
   })
 
-  it('take their scenes with them when deleted', async () => {
+  it.each([
+    ['delete', ['Agguato']],
+    ['keep', ['Agguato', 'Molo']],
+  ] as const)('deleted with "%s": encounters always stay, in no area', async (scenes, left) => {
     const porto = await lib.createArea('Porto')
-    const foresta = await lib.createArea('Foresta')
     await addNarrative('Molo', porto.id)
-    await addNarrative('Radura', foresta.id)
-    await lib.deleteArea(porto.id)
-    expect(names(await lib.listAreas())).toEqual(['Foresta'])
-    expect(names(await lib.listScenes())).toEqual(['Radura'])
+    await lib.addScene(createEncounter('agguato', 'Agguato'), porto.id)
+    await lib.deleteArea(porto.id, scenes)
+    expect(await lib.listAreas()).toEqual([])
+    const kept = await lib.listScenes(null)
+    expect(names(kept).sort()).toEqual(left)
+    expect(kept.every((s) => s.areaId === null)).toBe(true)
   })
 
   it('ensureArea gives the first area, creating one only when there is none', async () => {
@@ -114,12 +121,33 @@ describe('scenes in areas', () => {
     expect((await lib.getScene(faro.id))?.areaId).toBe(foresta.id)
   })
 
-  it('battle scenes are still listed apart, by name, for loading on the field', async () => {
+  it('can leave every area, and come back', async () => {
+    const porto = await lib.createArea('Porto')
+    const molo = await addNarrative('Molo', porto.id)
+    const faro = await addNarrative('Faro', porto.id)
+    await lib.moveScene(molo.id, null, 0)
+    expect(names(await lib.listScenes(null))).toEqual(['Molo'])
+    expect((await lib.listScenes(porto.id)).map((s) => [s.id, s.order])).toEqual([[faro.id, 0]])
+    expect(await lib.sceneCounts()).toEqual({ [porto.id]: 1 })
+    await lib.moveScene(molo.id, porto.id, 0)
+    expect(names(await lib.listScenes(porto.id))).toEqual(['Molo', 'Faro'])
+  })
+
+  it('duplicate right after the original, everything but the id', async () => {
+    const porto = await lib.createArea('Porto')
+    const molo = await addNarrative('Molo', porto.id)
+    await addNarrative('Faro', porto.id)
+    const copy = await lib.duplicateScene(molo.id, 'Molo (copia)')
+    expect(copy?.id).not.toBe(molo.id)
+    expect(names(await lib.listScenes(porto.id))).toEqual(['Molo', 'Molo (copia)', 'Faro'])
+  })
+
+  it('encounters are still listed apart, by name, for loading on the field', async () => {
     const area = await lib.createArea('Porto')
-    await lib.addScene(createBattleScene('b', 'Zuffa'), area.id)
-    await lib.addScene(createBattleScene('a', 'Agguato'), area.id)
+    await lib.addScene(createEncounter('b', 'Zuffa'), area.id)
+    await lib.addScene(createEncounter('a', 'Agguato'), area.id)
     await addNarrative('Molo', area.id)
-    expect(names(await lib.listBattleScenes())).toEqual(['Agguato', 'Zuffa'])
+    expect(names(await lib.listEncounters())).toEqual(['Agguato', 'Zuffa'])
   })
 
   it('skips corrupt rows', async () => {
@@ -164,8 +192,8 @@ describe('files used by areas and scenes', () => {
     )) as NarrativeScene
     await lib.saveScene({
       ...scene,
-      media: { assetId: picture.id, videoAudio: false },
-      audio: { ...scene.audio, assetId: theme.id },
+      media: { assetId: picture.id, videoAudio: false, framing: DEFAULT_FRAMING },
+      audio: singleTrack(theme.id),
       texts: [text],
     })
 
@@ -177,7 +205,7 @@ describe('files used by areas and scenes', () => {
     expect((await lib.getArea(area.id))?.coverAssetId).toBeNull()
     const cleared = (await lib.getScene('molo')) as NarrativeScene
     expect(cleared.media).toBeNull()
-    expect(cleared.audio.assetId).toBeNull()
+    expect(cleared.audio).toEqual(NO_AUDIO)
     // The text stays, in the default font.
     expect(cleared.texts[0]).toMatchObject({
       text: 'Porto di Nerea',
@@ -189,17 +217,17 @@ describe('files used by areas and scenes', () => {
 describe('show defaults', () => {
   it('start from the app defaults and are saved', async () => {
     expect(await lib.getShowDefaults()).toEqual(DEFAULT_SHOW_DEFAULTS)
-    await lib.saveShowDefaults({ ...DEFAULT_SHOW_DEFAULTS, crossfadeSeconds: 4 })
-    expect((await lib.getShowDefaults()).crossfadeSeconds).toBe(4)
+    await lib.saveShowDefaults({ ...DEFAULT_SHOW_DEFAULTS, musicFadeSeconds: 4 })
+    expect((await lib.getShowDefaults()).musicFadeSeconds).toBe(4)
     await expect(
-      lib.saveShowDefaults({ ...DEFAULT_SHOW_DEFAULTS, transitionSeconds: -1 }),
+      lib.saveShowDefaults({ ...DEFAULT_SHOW_DEFAULTS, fadeSeconds: -1 }),
     ).rejects.toBeInstanceOf(Error)
   })
 
   it('fill what a stored value lacks, and ignore a corrupt one', async () => {
-    await lib.db.settings.put({ key: 'show', value: { fadeInSeconds: 7 } })
-    expect(await lib.getShowDefaults()).toEqual({ ...DEFAULT_SHOW_DEFAULTS, fadeInSeconds: 7 })
-    await lib.db.settings.put({ key: 'show', value: { fadeInSeconds: 'slow' } })
+    await lib.db.settings.put({ key: 'show', value: { musicFadeSeconds: 7 } })
+    expect(await lib.getShowDefaults()).toEqual({ ...DEFAULT_SHOW_DEFAULTS, musicFadeSeconds: 7 })
+    await lib.db.settings.put({ key: 'show', value: { musicFadeSeconds: 'slow' } })
     expect(await lib.getShowDefaults()).toEqual(DEFAULT_SHOW_DEFAULTS)
   })
 })
@@ -225,7 +253,7 @@ describe('library database upgrade to v4', () => {
     partyUnitIds: [],
     enemies: [],
     backgroundAssetId: null,
-    musicAssetId: null,
+    audio: NO_AUDIO,
     layout: {},
     updatedAt: 0,
   })
@@ -250,6 +278,101 @@ describe('library database upgrade to v4', () => {
     await v3Database(name, [])
     const upgraded = createLibrary(new LibraryDb(name))
     expect(await upgraded.listAreas()).toEqual([])
+    await upgraded.db.delete()
+  })
+})
+
+describe('library database upgrade to v5', () => {
+  it('turns the old fades into one per picture and one per track', async () => {
+    const name = `test-fades-upgrade-${++dbCount}`
+    const v4 = new Dexie(name)
+    v4.version(4).stores({
+      units: 'id, kind, name',
+      areas: 'id, order',
+      scenes: 'id, areaId, [areaId+order], name',
+      assets: 'id, role, kind, name',
+      assetBlobs: 'id',
+      effects: 'id, name',
+      settings: 'key',
+    })
+    const base = { areaId: 'porto', updatedAt: 0 }
+    const old = (id: string, order: number, audio: object, transitionSeconds: number | null) => ({
+      ...base,
+      id,
+      order,
+      name: id,
+      kind: 'narrative',
+      media: null,
+      texts: [],
+      audio,
+      transitionSeconds,
+    })
+    const none = { fadeInSeconds: null, fadeOutSeconds: null, crossfadeSeconds: null }
+    await v4.table('scenes').bulkPut([
+      old('molo', 0, { ...none, assetId: 'sea', fadeInSeconds: 9, crossfadeSeconds: 4 }, 3),
+      old('faro', 1, { ...none, assetId: null, fadeOutSeconds: 0 }, null),
+      {
+        ...base,
+        id: 'agguato',
+        order: 2,
+        name: 'agguato',
+        kind: 'battle',
+        partyUnitIds: [],
+        enemies: [],
+        backgroundAssetId: null,
+        musicAssetId: 'war',
+        layout: {},
+      },
+    ])
+    await v4.table('settings').put({
+      key: 'show',
+      value: { transitionSeconds: 2, fadeInSeconds: 1, fadeOutSeconds: 1, crossfadeSeconds: 6 },
+    })
+    v4.close()
+
+    const upgraded = createLibrary(new LibraryDb(name))
+    const [molo, faro, agguato] = await upgraded.listScenes('porto')
+    expect(molo).toMatchObject({ fadeSeconds: 3, audio: singleTrack('sea', { fadeSeconds: 4 }) })
+    expect(faro).toMatchObject({ fadeSeconds: null, audio: NO_AUDIO })
+    expect(agguato).toMatchObject({ areaId: 'porto', audio: singleTrack('war'), fadeSeconds: null })
+    expect(await upgraded.getShowDefaults()).toMatchObject({ fadeSeconds: 2, musicFadeSeconds: 6 })
+    await upgraded.db.delete()
+  })
+
+  it('turns the video effects into compositions', async () => {
+    const name = `test-effects-upgrade-${++dbCount}`
+    const v6 = new Dexie(name)
+    v6.version(6).stores({
+      units: 'id, kind, name',
+      areas: 'id, order',
+      scenes: 'id, areaId, [areaId+order], name, kind',
+      assets: 'id, role, kind, name',
+      assetBlobs: 'id',
+      effects: 'id, name',
+      settings: 'key',
+    })
+    await v6.table('effects').put({
+      id: 'black',
+      name: 'Fiamma nera',
+      videoAssetId: 'vid',
+      durationMs: 1200,
+      impactAt: 0.4,
+      scale: 1.5,
+      soundAssetId: 'boom',
+      updatedAt: 7,
+    })
+    v6.close()
+
+    const upgraded = createLibrary(new LibraryDb(name))
+    const [effect] = await upgraded.listEffects()
+    expect(effect).toMatchObject({ id: 'black', name: 'Fiamma nera', impactMs: 1000 })
+    expect(effect?.clips.map((c) => c.id)).toEqual([
+      'advance',
+      'cast',
+      'retreat',
+      'visual',
+      'sound',
+    ])
     await upgraded.db.delete()
   })
 })

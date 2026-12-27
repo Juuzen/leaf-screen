@@ -4,7 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createLibrary, type Library } from '@/app/library/library'
 import { createShowStore, SHOW_STORAGE_KEY, type ShowStore } from '@/app/store/showStore'
 import {
-  createBattleScene,
+  createEmptyShow,
+  singleTrack,
+  DEFAULT_FRAMING,
+  createEncounter,
   createNarrativeScene,
   createTextOverlay,
   DEFAULT_SHOW_DEFAULTS,
@@ -29,6 +32,8 @@ afterEach(async () => {
 })
 
 async function addMolo(): Promise<NarrativeScene> {
+  const blob = new Blob(['x'], { type: 'audio/ogg' })
+  const tema = await lib.addAsset({ name: 'tema', blob, role: 'music' })
   const area = await lib.createArea('Porto')
   const scene = (await lib.addScene(
     createNarrativeScene('molo', 'Il molo'),
@@ -36,30 +41,31 @@ async function addMolo(): Promise<NarrativeScene> {
   )) as NarrativeScene
   return lib.saveScene({
     ...scene,
-    media: { assetId: 'molo.png', videoAudio: false },
+    media: { assetId: 'molo.png', videoAudio: false, framing: DEFAULT_FRAMING },
     texts: [{ ...createTextOverlay('title', 'Porto di Nerea'), autoShow: true }],
-    audio: { ...scene.audio, assetId: 'tema', fadeInSeconds: 0 },
+    audio: singleTrack(tema.id, { fadeSeconds: 0 }),
   })
 }
 
 describe('goLive', () => {
   it('sends a narrative scene on air with its timings resolved', async () => {
     await addMolo()
-    await lib.saveShowDefaults({ ...DEFAULT_SHOW_DEFAULTS, transitionSeconds: 3 })
+    await lib.saveShowDefaults({ ...DEFAULT_SHOW_DEFAULTS, fadeSeconds: 3 })
     expect(await goLive('molo', { library: lib, store })).toBe(true)
     const { show } = store.getState()
+    expect(show.audio.music).toMatchObject({ byDefault: true, fadeSeconds: 0 })
     expect(show).toMatchObject({ mode: 'scene', cue: 1, textVisibility: { title: true } })
     expect(show.live).toMatchObject({
       sceneId: 'molo',
       media: { assetId: 'molo.png' },
-      audio: { assetId: 'tema', fadeInSeconds: 0, fadeOutSeconds: 2 },
-      transitionSeconds: 3,
+      audio: { music: [{ volume: 100, loop: true, fadeSeconds: 0 }] },
+      fadeSeconds: 3,
     })
   })
 
   it('refuses battle scenes and missing ones', async () => {
     const area = await lib.createArea('Porto')
-    await lib.addScene(createBattleScene('agguato', 'Agguato'), area.id)
+    await lib.addScene(createEncounter('agguato', 'Agguato'), area.id)
     expect(await goLive('agguato', { library: lib, store })).toBe(false)
     expect(await goLive('nope', { library: lib, store })).toBe(false)
     expect(store.getState().show.cue).toBe(0)
@@ -72,11 +78,11 @@ describe('keeping the live scene up to date', () => {
     await goLive('molo', { library: lib, store })
 
     await lib.saveScene({ ...molo, name: 'Il molo, di notte' })
-    await lib.saveShowDefaults({ ...DEFAULT_SHOW_DEFAULTS, fadeOutSeconds: 9 })
+    await lib.saveShowDefaults({ ...DEFAULT_SHOW_DEFAULTS, fadeSeconds: 9 })
     await refreshLive({ library: lib, store })
     expect(store.getState().show).toMatchObject({
       cue: 1,
-      live: { name: 'Il molo, di notte', audio: { fadeOutSeconds: 9 } },
+      live: { name: 'Il molo, di notte', fadeSeconds: 9 },
     })
   })
 
@@ -124,6 +130,25 @@ describe('show store', () => {
 
     const reloaded = createShowStore({ storage })
     expect(reloaded.getState().show).toEqual(first.getState().show)
+  })
+
+  it('reads a show of phase 21: the track of the scene on air goes on', () => {
+    const storage = memoryStorage()
+    const { audio: _audio, ...show } = createEmptyShow()
+    const live = {
+      sceneId: 'molo',
+      name: 'Il molo',
+      media: null,
+      texts: [],
+      audio: { assetId: 'tema', fadeSeconds: 4 },
+      fadeSeconds: 1,
+    }
+    const state = { show: { ...show, live } }
+    storage.setItem(SHOW_STORAGE_KEY, JSON.stringify({ state, version: 2 }))
+    expect(createShowStore({ storage }).getState().show).toMatchObject({
+      live: { audio: { defaultMusicId: 'music' } },
+      audio: { music: { assetId: 'tema', fadeSeconds: 4 } },
+    })
   })
 
   it('starts empty when the stored value is corrupt', () => {

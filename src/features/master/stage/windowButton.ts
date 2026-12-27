@@ -4,4 +4,11 @@ export const KBD =
 
 /** A command inside the JRPG window (the on-air monitor). */
 export const WINDOW_BUTTON =
-  'inline-flex h-9 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-semibold [text-shadow:none] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
+  'control inline-flex h-9 items-center justify-center gap-1.5 px-3 text-sm font-semibold [text-shadow:none] focus-visible:outline-window-strong'
+
+/** A window command that is on, or off. */
+export const WINDOW_ON = 'bg-window-frame text-window-mid'
+export const WINDOW_OFF = 'bg-black/25 text-window-ink hover:bg-black/40'
+
+/** One of the quick commands under the monitor: icon and word, all as wide. */
+export const QUICK_COMMAND = `${WINDOW_BUTTON} w-full px-2! disabled:cursor-not-allowed disabled:opacity-40`

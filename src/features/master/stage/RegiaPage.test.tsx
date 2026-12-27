@@ -1,11 +1,13 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { library } from '@/app/library/library'
+import { enterBattle } from '@/app/show/battleLink'
 import { battleStore, showStore } from '@/app/store'
 import {
-  createBattleScene,
+  singleTrack,
+  createEncounter,
   createEmptyBattle,
   createEmptyShow,
   createNarrativeScene,
@@ -16,6 +18,16 @@ import {
 
 import { renderMaster } from '../renderMaster.test-utils'
 import { useRegia } from './regiaStore'
+import { WINDOW_ON } from './windowButton'
+
+// jsdom cannot decode media; a test may hold a file back while it is being read.
+const probe = vi.hoisted(() => ({ wait: Promise.resolve() }))
+vi.mock('../assets/probeMedia', () => ({
+  probeMedia: async () => {
+    await probe.wait
+    return { width: null, height: null, durationMs: null }
+  },
+}))
 
 const goblin = createUnit({ id: 'gob', kind: 'enemy', name: 'Goblin', maxHp: 20 })
 
@@ -27,7 +39,7 @@ async function seed() {
   foresta = await library.createArea('Foresta')
   await library.addScene(createNarrativeScene('molo', 'Molo'), porto.id)
   await library.addScene(createNarrativeScene('taverna', 'Taverna'), porto.id)
-  const agguato = createBattleScene('agguato', 'Agguato')
+  const agguato = createEncounter('agguato', 'Agguato')
   if (agguato.kind === 'battle') agguato.enemies = [{ unitId: 'gob', count: 2 }]
   await library.addScene(agguato, porto.id)
   await library.addScene(createNarrativeScene('radura', 'Radura'), foresta.id)
@@ -60,7 +72,7 @@ describe('Regia', () => {
       'true',
     )
     expect(within(areas).getByRole('button', { name: /^Foresta.*1 scena/ })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Porto' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Porto' })).toBeInTheDocument()
     expect(within(await sceneList()).getAllByRole('listitem')).toHaveLength(3)
 
     await userEvent.setup().click(within(areas).getByRole('button', { name: /^Foresta/ }))
@@ -183,9 +195,39 @@ describe('Regia', () => {
 
     await user.click(within(areas).getByRole('button', { name: 'Modifica Foresta' }))
     await user.click(within(areas).getByRole('button', { name: 'Elimina area' }))
-    await user.click(within(areas).getByRole('button', { name: 'Conferma: elimina' }))
+    await user.click(within(areas).getByRole('button', { name: 'Elimina anche le scene' }))
     await waitFor(async () => expect(await library.listAreas()).toHaveLength(1))
     expect(await library.getScene('radura')).toBeUndefined()
+  })
+
+  it('keeps the scenes of a deleted area under "Senza area"', async () => {
+    const user = userEvent.setup()
+    renderMaster('/master/stage')
+    const areas = await screen.findByRole('navigation', { name: 'Aree' })
+    expect(within(areas).queryByRole('button', { name: /^Senza area/ })).not.toBeInTheDocument()
+    await user.click(await within(areas).findByRole('button', { name: 'Modifica Foresta' }))
+    await user.click(within(areas).getByRole('button', { name: 'Elimina area' }))
+    await user.click(within(areas).getByRole('button', { name: 'Tieni le scene' }))
+    await user.click(await within(areas).findByRole('button', { name: /^Senza area.*1 scena/ }))
+    expect(await card('Radura')).toBeInTheDocument()
+  })
+
+  it('recalls an encounter that is in no area: I, a few letters, Enter, and it is prepared', async () => {
+    await library.moveScene('agguato', null, 0)
+    const user = userEvent.setup()
+    renderMaster('/master/stage')
+    await card('Molo')
+    expect(within(await sceneList()).queryByRole('button', { name: 'Agguato' })).toBeNull()
+
+    await user.keyboard('i')
+    const picker = await screen.findByRole('dialog', { name: 'Richiama incontro' })
+    await user.type(within(picker).getByLabelText('Cerca un incontro'), 'agg{Enter}')
+    await waitFor(() => expect(battleStore.getState().battle.combatants).toHaveLength(2))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    const preview = screen.getByRole('region', { name: 'Anteprima' })
+    await user.click(await within(preview).findByRole('button', { name: 'Inizia battaglia' }))
+    expect(live().mode).toBe('battle')
   })
 
   it('a new scene opens in its editor', async () => {
@@ -201,6 +243,58 @@ describe('Regia', () => {
       'Agguato',
       'Nuova scena',
     ])
+  })
+
+  describe('the menu of a card', () => {
+    const openMenu = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+      renderMaster('/master/stage')
+      await user.click(await card(`Azioni per ${name}`))
+      return screen.getByRole('menu')
+    }
+    const names = async (areaId: string) => (await library.listScenes(areaId)).map((s) => s.name)
+
+    it('opens the editor', async () => {
+      const user = userEvent.setup()
+      const router = renderMaster('/master/stage')
+      await user.click(await card('Azioni per Agguato'))
+      await user.click(screen.getByRole('menuitem', { name: 'Modifica incontro' }))
+      expect(router.state.location.pathname).toBe('/master/scenes/agguato')
+    })
+
+    it('moves to another area, at its end', async () => {
+      const user = userEvent.setup()
+      await openMenu(user, 'Molo')
+      await user.click(screen.getByRole('menuitem', { name: "Sposta in un'altra area" }))
+      expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Foresta'])
+      await user.click(screen.getByRole('menuitem', { name: 'Foresta' }))
+      await waitFor(async () => expect(await names(foresta.id)).toEqual(['Radura', 'Molo']))
+      expect(await names(porto.id)).toEqual(['Taverna', 'Agguato'])
+    })
+
+    it('duplicates right after the original and selects the copy', async () => {
+      const user = userEvent.setup()
+      await openMenu(user, 'Molo')
+      await user.click(screen.getByRole('menuitem', { name: 'Duplica scena' }))
+      await waitFor(async () =>
+        expect(await card('Molo (copia)')).toHaveAttribute('aria-current', 'true'),
+      )
+      expect(await names(porto.id)).toEqual(['Molo', 'Molo (copia)', 'Taverna', 'Agguato'])
+    })
+
+    it('deletes only once confirmed, and never touches the player screen', async () => {
+      const user = userEvent.setup()
+      await openMenu(user, 'Taverna')
+      await user.click(screen.getByRole('menuitem', { name: 'Elimina scena' }))
+      await user.click(screen.getByRole('menuitem', { name: 'Annulla' }))
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+      expect(await card('Azioni per Taverna')).toHaveFocus()
+      expect(await names(porto.id)).toContain('Taverna')
+
+      // With the keyboard: down to "Elimina scena", then its confirmation.
+      await user.keyboard('{Enter}{ArrowUp}{Enter}{Enter}')
+      await waitFor(async () => expect(await names(porto.id)).toEqual(['Molo', 'Agguato']))
+      expect(live().live).toBeNull()
+    })
   })
 
   it('prepares a battle while the scene stays on air, then starts it', async () => {
@@ -244,6 +338,214 @@ describe('Regia', () => {
     await waitFor(() => expect(battleStore.getState().battle.phase).toBe('active'))
   })
 
+  it('shows and hides the effects of the scene, and only those', async () => {
+    const molo = await library.getScene('molo')
+    if (molo?.kind === 'narrative') {
+      await library.saveScene({
+        ...molo,
+        effects: [
+          { effect: 'fx:rain', opacity: 70 },
+          { effect: 'fx:fog', opacity: 50 },
+        ],
+      })
+    }
+    const user = userEvent.setup()
+    renderMaster('/master/stage')
+    await user.dblClick(await card('Molo'))
+    await waitFor(() => expect(live().effects).toHaveLength(2))
+    const onAir = screen.getByRole('region', { name: /^In onda/ })
+    await user.click(within(onAir).getByRole('button', { name: 'Effetti di scena' }))
+    const panel = await screen.findByRole('dialog', { name: 'Effetti di scena' })
+    expect(
+      within(panel)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Pioggia', 'Nebbia'])
+    fireEvent.change(within(panel).getByRole('slider', { name: 'Nebbia' }), {
+      target: { value: '30' },
+    })
+    const rain = within(panel).getByRole('button', { name: 'Pioggia' })
+    await user.click(rain)
+    expect(live().effects).toEqual([{ effect: 'fx:fog', opacity: 30 }])
+    expect(rain).toHaveAttribute('aria-pressed', 'false')
+    // Shown again, it goes back behind the fog, as in the scene.
+    await user.click(rain)
+    expect(live().effects).toEqual([
+      { effect: 'fx:rain', opacity: 70 },
+      { effect: 'fx:fog', opacity: 30 },
+    ])
+  })
+
+  it('a scene without effects or sound has their commands off', async () => {
+    const user = userEvent.setup()
+    renderMaster('/master/stage')
+    await user.dblClick(await card('Molo'))
+    await waitFor(() => expect(live().live?.sceneId).toBe('molo'))
+    const quick = screen.getByRole('region', { name: 'Comandi rapidi' })
+    expect(within(quick).getByRole('button', { name: 'Testi' })).toBeEnabled()
+    expect(within(quick).getByRole('button', { name: 'Effetti di scena' })).toBeDisabled()
+    const sound = within(quick).getByRole('button', { name: 'Audio' })
+    expect(sound).toBeDisabled()
+    // Muted from the battle: it can always be undone here.
+    act(() =>
+      battleStore
+        .getState()
+        .dispatch({ type: 'SET_PRESENTATION', changes: { audio: { muted: true } } }),
+    )
+    expect(sound).toBeEnabled()
+  })
+
+  describe('adding on the fly', () => {
+    const ogg = (name: string) => new File([new Uint8Array(8)], name, { type: 'audio/ogg' })
+    const track = { music: false, ambient: true }
+    const newRain = () =>
+      library.addAsset({ name: 'Pioggia', blob: ogg('p.ogg'), role: 'music', track })
+    const openPanel = async (user: ReturnType<typeof userEvent.setup>) => {
+      await user.click(await screen.findByRole('button', { name: 'Aggiungi al volo' }))
+      return screen.getByRole('dialog', { name: 'Aggiungi al volo' })
+    }
+    const goLiveWith = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+      await user.dblClick(await card(name))
+      await waitFor(() => expect(live().live?.name).toBe(name))
+    }
+
+    beforeEach(async () => {
+      probe.wait = Promise.resolve()
+      await library.db.assets.clear()
+    })
+
+    it('works with nothing on air, from the keyboard too, and has nowhere to keep it', async () => {
+      const theme = await library.addAsset({ name: 'Tema', blob: ogg('t.ogg'), role: 'music' })
+      const user = userEvent.setup()
+      renderMaster('/master/stage')
+      await card('Molo')
+      await user.keyboard('a')
+      const panel = screen.getByRole('dialog', { name: 'Aggiungi al volo' })
+      const row = await within(panel).findByRole('button', { name: 'Tema' })
+      await user.click(row)
+      expect(live().audio.music).toMatchObject({ assetId: theme.id, linkId: null })
+      expect(row).toHaveAttribute('aria-pressed', 'true')
+      const added = within(panel).getByRole('region', { name: 'Aggiunti al volo' })
+      expect(within(added).getByRole('listitem', { name: 'Tema' })).toBeInTheDocument()
+      expect(within(added).queryByRole('button', { name: /^Tieni/ })).not.toBeInTheDocument()
+      // Pressed again, silence.
+      await user.click(row)
+      expect(live().audio.music).toBeNull()
+      expect(added).not.toBeInTheDocument()
+    })
+
+    it('adds a sound and an effect, keeps one in the scene, and the other goes', async () => {
+      await newRain()
+      const user = userEvent.setup()
+      renderMaster('/master/stage')
+      await goLiveWith(user, 'Molo')
+      const panel = await openPanel(user)
+      await user.click(within(panel).getByRole('tab', { name: 'Suoni' }))
+      const sounds = within(panel).getByRole('tabpanel', { name: 'Suoni' })
+      await user.click(await within(sounds).findByRole('button', { name: 'Pioggia' }))
+      await user.click(within(panel).getByRole('tab', { name: 'Effetti' }))
+      await user.click(within(panel).getByRole('button', { name: 'Nebbia' }))
+      expect(live().effects).toEqual([{ effect: 'fx:fog', opacity: 100 }])
+
+      await user.click(within(panel).getByRole('button', { name: 'Tieni nella scena: Nebbia' }))
+      expect(within(panel).getByRole('tab', { name: 'Effetti' })).toHaveFocus()
+      expect(await within(panel).findByText('«Nebbia» ora fa parte di «Molo».')).toBeInTheDocument()
+      // Part of the scene now: only the sound is left among the additions.
+      await waitFor(() =>
+        expect(
+          within(within(panel).getByRole('region', { name: 'Aggiunti al volo' }))
+            .getAllByRole('listitem')
+            .map((row) => row.getAttribute('aria-label')),
+        ).toEqual(['Pioggia']),
+      )
+      expect(await library.getScene('molo')).toMatchObject({
+        effects: [{ effect: 'fx:fog', opacity: 100 }],
+        audio: { ambient: [] },
+      })
+
+      await user.keyboard('{Escape}')
+      await goLiveWith(user, 'Taverna')
+      expect(live().effects).toEqual([])
+      expect(live().audio.ambient).toEqual([])
+      await goLiveWith(user, 'Molo')
+      expect(live().effects).toEqual([{ effect: 'fx:fog', opacity: 100 }])
+    })
+
+    it('what was added is adjusted with the rest, which leaves it alone', async () => {
+      await newRain()
+      const molo = await library.getScene('molo')
+      if (molo?.kind === 'narrative') {
+        await library.saveScene({ ...molo, effects: [{ effect: 'fx:rain', opacity: 70 }] })
+      }
+      const user = userEvent.setup()
+      renderMaster('/master/stage')
+      await goLiveWith(user, 'Molo')
+      const add = await openPanel(user)
+      await user.click(within(add).getByRole('tab', { name: 'Effetti' }))
+      await user.click(within(add).getByRole('button', { name: 'Nebbia' }))
+      await user.click(within(add).getByRole('tab', { name: 'Suoni' }))
+      const sounds = within(add).getByRole('tabpanel', { name: 'Suoni' })
+      await user.click(await within(sounds).findByRole('button', { name: 'Pioggia' }))
+      await user.keyboard('{Escape}')
+
+      await user.click(screen.getByRole('button', { name: 'Effetti di scena' }))
+      const effects = screen.getByRole('dialog', { name: 'Effetti di scena' })
+      await user.click(within(effects).getByRole('button', { name: 'Pioggia' }))
+      expect(live().effects).toEqual([{ effect: 'fx:fog', opacity: 100 }])
+      // Hidden here, one added on the fly can still be shown again.
+      const fog = within(effects).getByRole('button', { name: 'Nebbia' })
+      await user.click(fog)
+      expect(live().effects).toEqual([])
+      await user.click(fog)
+      expect(live().effects).toEqual([{ effect: 'fx:fog', opacity: 100 }])
+      await user.keyboard('{Escape}')
+
+      await user.click(screen.getByRole('button', { name: 'Audio' }))
+      const sound = screen.getByRole('dialog', { name: 'Audio' })
+      const rain = await within(sound).findByRole('switch', { name: 'Pioggia' })
+      await user.click(rain)
+      expect(live().audio.ambient).toEqual([])
+      await user.click(rain)
+      expect(live().audio.ambient).toMatchObject([{ linkId: null }])
+    })
+
+    it('adds to a battle, without keeping it in the encounter', async () => {
+      const user = userEvent.setup()
+      renderMaster('/master/stage')
+      await goLiveWith(user, 'Molo')
+      act(() => showStore.getState().dispatch(enterBattle(createEmptyBattle())))
+      const panel = await openPanel(user)
+      await user.click(within(panel).getByRole('tab', { name: 'Effetti' }))
+      await user.click(within(panel).getByRole('button', { name: 'Braci' }))
+      expect(live()).toMatchObject({ mode: 'battle', effects: [{ effect: 'fx:embers' }] })
+      expect(within(panel).queryByRole('button', { name: /^Tieni/ })).not.toBeInTheDocument()
+      await user.click(within(panel).getByRole('button', { name: 'Togli Braci' }))
+      expect(live().effects).toEqual([])
+    })
+
+    it('a new file goes to the library and on air, unless the scene changed meanwhile', async () => {
+      const user = userEvent.setup()
+      renderMaster('/master/stage')
+      await goLiveWith(user, 'Molo')
+      const panel = await openPanel(user)
+      const input = within(panel).getByLabelText('Aggiungi musica: Carica')
+      await user.upload(input, ogg('assalto.ogg'))
+      await waitFor(async () => {
+        const [asset] = await library.listAssets('music')
+        expect(asset?.name).toBe('assalto')
+        expect(live().audio.music?.assetId).toBe(asset?.id)
+      })
+
+      let read = () => {}
+      probe.wait = new Promise((resolve) => (read = resolve))
+      await user.upload(input, ogg('calma.ogg'))
+      act(() => showStore.getState().dispatch({ type: 'GO_LIVE', scene: live().live! }))
+      await act(async () => read())
+      expect(await within(panel).findByText(/«calma» è in libreria/)).toBeInTheDocument()
+      expect(live().audio.music).toBeNull()
+    })
+  })
+
   it('says what the players hear, mutes, and lets the blackout take the music', async () => {
     const theme = await library.addAsset({
       name: 'Tema del porto',
@@ -252,7 +554,7 @@ describe('Regia', () => {
     })
     const molo = await library.getScene('molo')
     if (molo?.kind === 'narrative') {
-      await library.saveScene({ ...molo, audio: { ...molo.audio, assetId: theme.id } })
+      await library.saveScene({ ...molo, audio: singleTrack(theme.id) })
     }
     const user = userEvent.setup()
     renderMaster('/master/stage')
@@ -266,11 +568,30 @@ describe('Regia', () => {
     await user.click(within(preview).getByRole('button', { name: /^Manda in onda/ }))
     expect(await within(onAir).findByText('Tema del porto')).toBeInTheDocument()
 
-    await user.click(within(onAir).getByRole('button', { name: 'Silenzia' }))
+    // The whole sound is behind one button of the quick commands.
+    const quick = within(onAir).getByRole('region', { name: 'Comandi rapidi' })
+    expect(
+      within(quick)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Testi', 'Effetti', 'Audio', 'Aggiungi al voloA'])
+    // Lit while a track plays, like the effects; off again once it stops.
+    const audio = within(quick).getByRole('button', { name: 'Audio' })
+    expect(audio).toHaveClass(WINDOW_ON)
+    const { music } = live().audio
+    act(() => showStore.getState().dispatch({ type: 'PLAY_MUSIC', track: null }))
+    expect(audio).not.toHaveClass(WINDOW_ON)
+    act(() => showStore.getState().dispatch({ type: 'PLAY_MUSIC', track: music }))
+    await user.click(audio)
+    const sound = screen.getByRole('dialog', { name: 'Audio' })
+    expect(within(sound).getByRole('slider', { name: 'Principale' })).toBeInTheDocument()
+    await user.click(within(sound).getByRole('switch', { name: /^Silenzia/ }))
     expect(battleStore.getState().battle.presentation.audio.muted).toBe(true)
 
-    await user.click(within(onAir).getByRole('button', { name: 'Anche la musica' }))
+    await user.click(within(sound).getByRole('switch', { name: /^Musica spenta con lo schermo/ }))
     expect(live().blackout).toEqual({ on: false, withAudio: true })
+    await user.keyboard('{Escape}')
+    ;(document.activeElement as HTMLElement).blur()
     await user.keyboard('b')
     expect(live().blackout).toEqual({ on: true, withAudio: true })
   })
@@ -289,11 +610,15 @@ describe('Regia', () => {
     const user = userEvent.setup()
     renderMaster('/master/stage')
     const onAir = await screen.findByRole('region', { name: /^In onda/ })
-    expect(within(onAir).queryByRole('group', { name: 'Testi della scena in onda' })).toBeNull()
+    await user.click(within(onAir).getByRole('button', { name: 'Testi' }))
+    expect(screen.getByText('La scena in onda non ha titolo né testi.')).toBeInTheDocument()
+    await user.keyboard('{Escape}')
 
     await card('Molo')
     await user.click(screen.getByRole('button', { name: /^Manda in onda/ }))
-    const texts = await within(onAir).findByRole('group', { name: 'Testi della scena in onda' })
+    await waitFor(() => expect(live().live?.sceneId).toBe('molo'))
+    await user.click(within(onAir).getByRole('button', { name: 'Testi' }))
+    const texts = screen.getByRole('group', { name: 'Testi della scena in onda' })
     const title = within(texts).getByRole('button', { name: 'Porto di Nerea' })
     const date = within(texts).getByRole('button', { name: /^Anno 1012/ })
     expect(title).toHaveAttribute('aria-pressed', 'true')
@@ -301,15 +626,12 @@ describe('Regia', () => {
 
     await user.click(date)
     expect(live().textVisibility).toEqual({ title: true, date: true })
-    await user.keyboard('1')
+    // The keys work with the panel closed: in it, they belong to the quick text.
+    await user.keyboard('{Escape}1')
     expect(live().textVisibility).toEqual({ title: false, date: true })
     // T hides every text while any is on screen, then shows them all.
     await user.keyboard('t')
     expect(live().textVisibility).toEqual({ title: false, date: false })
-    expect(within(texts).getByRole('button', { name: /^Testi/ })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    )
     await user.keyboard('T')
     expect(live().textVisibility).toEqual({ title: true, date: true })
     // No third text: the key does nothing.
@@ -321,8 +643,8 @@ describe('Regia', () => {
     const user = userEvent.setup()
     renderMaster('/master/stage')
     const onAir = await screen.findByRole('region', { name: /^In onda/ })
-    await user.click(within(onAir).getByRole('button', { name: 'Testo rapido' }))
-    const panel = screen.getByRole('dialog', { name: 'Testo rapido' })
+    await user.click(within(onAir).getByRole('button', { name: 'Testi' }))
+    const panel = screen.getByRole('dialog', { name: 'Testi' })
     const show = within(panel).getByRole('button', { name: 'Mostra ai giocatori' })
     expect(show).toBeDisabled()
 

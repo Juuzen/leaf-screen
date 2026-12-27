@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
-import { classifyFile, fitsRole } from './asset'
-import { createBattleScene, createNarrativeScene, SceneSchema, type NarrativeScene } from './scene'
+import { classifyFile, DEFAULT_TRACK_INFO, fitsRole } from './asset'
+import { singleTrack } from './audio'
+import {
+  DEFAULT_HEADING_LOOK,
+  EMPTY_HEADING,
+  HEADING_ID,
+  headingAlign,
+  HeadingSchema,
+  headingPosition,
+  type Heading,
+} from './heading'
+import { createEncounter, createNarrativeScene, SceneSchema, type NarrativeScene } from './scene'
 import {
   applyShowCommand,
   createEmptyShow,
@@ -31,14 +41,14 @@ const onAir = (scene = live()): ShowState =>
 describe('scenes', () => {
   it('are narrative or battle, told apart by kind', () => {
     expect(SceneSchema.parse(narrative()).kind).toBe('narrative')
-    expect(SceneSchema.parse({ ...createBattleScene('agguato', 'Agguato'), ...placed }).kind).toBe(
+    expect(SceneSchema.parse({ ...createEncounter('agguato', 'Agguato'), ...placed }).kind).toBe(
       'battle',
     )
     expect(SceneSchema.safeParse({ ...narrative(), kind: 'cutscene' }).success).toBe(false)
   })
 
   it('keep their rules: a party member joins a battle once, text ids are unique', () => {
-    const battle = { ...createBattleScene('agguato', 'Agguato'), ...placed }
+    const battle = { ...createEncounter('agguato', 'Agguato'), ...placed }
     expect(SceneSchema.safeParse({ ...battle, partyUnitIds: ['lyra', 'lyra'] }).success).toBe(false)
     expect(SceneSchema.safeParse(narrative({ texts: [title, title] })).success).toBe(false)
   })
@@ -53,18 +63,20 @@ describe('scenes', () => {
 
 describe('resolveLiveScene', () => {
   it('fills the timings the scene leaves to the defaults', () => {
+    const tracks = new Map([['tema', { durationMs: null, track: DEFAULT_TRACK_INFO }]])
     const scene = narrative({
-      audio: { assetId: 'tema', fadeInSeconds: 0, fadeOutSeconds: null, crossfadeSeconds: 5 },
-      transitionSeconds: null,
+      audio: singleTrack('tema', { fadeSeconds: 0 }),
+      fadeSeconds: null,
     })
-    expect(resolveLiveScene(scene, DEFAULT_SHOW_DEFAULTS)).toEqual({
+    expect(resolveLiveScene(scene, DEFAULT_SHOW_DEFAULTS, tracks)).toMatchObject({
       sceneId: 'molo',
       name: 'Il molo',
       media: null,
+      heading: null,
       texts: [],
       // 0 is the scene's own choice (no fade), not a missing value.
-      audio: { assetId: 'tema', fadeInSeconds: 0, fadeOutSeconds: 2, crossfadeSeconds: 5 },
-      transitionSeconds: 1,
+      audio: { defaultMusicId: 'music', music: [{ assetId: 'tema', fadeSeconds: 0 }] },
+      fadeSeconds: 1,
     })
   })
 })
@@ -192,5 +204,94 @@ describe('fonts', () => {
     expect(fitsRole('font', 'font')).toBe(true)
     expect(fitsRole('font', 'art')).toBe(false)
     expect(fitsRole('image', 'font')).toBe(false)
+  })
+})
+
+describe('how long a change of picture lasts', () => {
+  it('is the fade of what comes in, both ways', () => {
+    const scene = { ...onAir().live!, fadeSeconds: 4 }
+    const shown = applyShowCommand(createEmptyShow(), { type: 'GO_LIVE', scene })
+    expect(shown.fadeSeconds).toBe(4)
+    const fighting = applyShowCommand(shown, { type: 'ENTER_BATTLE', fadeSeconds: 0.5 })
+    expect(fighting.fadeSeconds).toBe(0.5)
+    expect(applyShowCommand(fighting, { type: 'EXIT_BATTLE' }).fadeSeconds).toBe(4)
+  })
+
+  it('is the fade of the battle itself when nothing follows it', () => {
+    const fighting = applyShowCommand(createEmptyShow(), { type: 'ENTER_BATTLE', fadeSeconds: 3 })
+    expect(applyShowCommand(fighting, { type: 'EXIT_BATTLE' })).toMatchObject({
+      live: null,
+      fadeSeconds: 3,
+    })
+  })
+})
+
+describe('the title block', () => {
+  const heading = { ...EMPTY_HEADING, title: 'Porto di Nerea' }
+
+  it('of older scenes follows the position in its alignment', () => {
+    const { align: _, ...old } = heading
+    const parsed = HeadingSchema.parse(old)
+    expect(parsed.align).toBeNull()
+    const place = { anchor: 'top-right', position: null } as const
+    expect(headingAlign({ ...parsed, place })).toBe('right')
+    expect(headingAlign({ ...parsed, place, align: 'left' })).toBe('left')
+  })
+  const withHeading = (patch: Partial<Heading> = {}) =>
+    resolveLiveScene(
+      {
+        ...(createNarrativeScene('porto', 'Porto') as NarrativeScene),
+        areaId: null,
+        order: 0,
+        updatedAt: 0,
+        heading: { ...heading, ...patch },
+      },
+      DEFAULT_SHOW_DEFAULTS,
+    )
+  const enter = (patch?: Partial<Heading>) =>
+    applyShowCommand(createEmptyShow(), { type: 'GO_LIVE', scene: withHeading(patch) })
+
+  it('is null with nothing to read, else takes from the defaults what it does not set', () => {
+    expect(withHeading({ title: '  ' }).heading).toBeNull()
+    expect(withHeading({ title: '', subtitle: 'Alba' }).heading).not.toBeNull()
+    expect(withHeading({ color: '#ff0000' }).heading).toMatchObject({
+      color: '#ff0000',
+      sizePx: DEFAULT_HEADING_LOOK.sizePx,
+      place: DEFAULT_HEADING_LOOK.place,
+    })
+  })
+
+  it('comes in with the scene, unless the GM shows it by hand', () => {
+    expect(enter({ stay: 'timed' }).textVisibility).toEqual({ [HEADING_ID]: true })
+    expect(enter({ stay: 'fixed' }).textVisibility).toEqual({ [HEADING_ID]: true })
+    const manual = enter({ stay: 'manual', delaySeconds: 5 })
+    expect(manual.live?.heading?.delaySeconds).toBe(0)
+    expect(manual.textVisibility).toEqual({ [HEADING_ID]: false })
+    const command = { type: 'SET_TEXT_VISIBLE', textId: HEADING_ID, visible: true } as const
+    expect(applyShowCommand(manual, command).textVisibility).toEqual({ [HEADING_ID]: true })
+    // Without a title block the command does nothing.
+    const none = enter({ title: '' })
+    expect(applyShowCommand(none, command)).toBe(none)
+  })
+
+  it('written while the scene is on air, it shows; hidden, it stays hidden', () => {
+    const none = enter({ title: '' })
+    const written = applyShowCommand(none, { type: 'REFRESH_LIVE', scene: withHeading() })
+    expect(written.textVisibility).toEqual({ [HEADING_ID]: true })
+    const hidden = applyShowCommand(written, {
+      type: 'SET_TEXT_VISIBLE',
+      textId: HEADING_ID,
+      visible: false,
+    })
+    const edited = withHeading({ title: 'Porto' })
+    expect(
+      applyShowCommand(hidden, { type: 'REFRESH_LIVE', scene: edited }).textVisibility,
+    ).toEqual({ [HEADING_ID]: false })
+  })
+
+  it('sits on one of nine spots, or where it was dragged', () => {
+    expect(headingPosition({ anchor: 'top-right', position: null })).toEqual({ x: 1824, y: 96 })
+    expect(headingPosition({ anchor: 'center', position: null })).toEqual({ x: 960, y: 540 })
+    expect(headingPosition({ anchor: 'top', position: { x: 5, y: 6 } })).toEqual({ x: 5, y: 6 })
   })
 })

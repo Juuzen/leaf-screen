@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { StateStorage } from 'zustand/middleware'
 
-import { createCombatant, createEmptyBattle, type BattleState } from '@/domain'
+import { createDefaultAudio, createCombatant, createEmptyBattle, type BattleState } from '@/domain'
 
 import { BATTLE_STORAGE_KEY, createBattleStore, type BattleChange } from './battleStore'
 
@@ -142,14 +142,18 @@ describe('battle store', () => {
       expect(createBattleStore({ storage }).getState().battle.phase).toBe('active')
     })
 
-    it('upgrades a v3 save with the default waiting background', () => {
-      const v3 = structuredClone(createEmptyBattle()) as BattleState
-      delete (v3.presentation as Partial<BattleState['presentation']>).waitingBackgroundAssetId
+    it('upgrades a v8 save: no fade of its own, and no waiting background any more', () => {
+      const { fadeSeconds: _dropped, ...v8 } = createEmptyBattle()
+      const presentation = { ...v8.presentation, waitingBackgroundAssetId: 'tavern' }
       const storage = memoryStorage({
-        [BATTLE_STORAGE_KEY]: JSON.stringify({ state: { battle: v3 }, version: 3 }),
+        [BATTLE_STORAGE_KEY]: JSON.stringify({
+          state: { battle: { ...v8, name: 'Agguato', presentation } },
+          version: 8,
+        }),
       })
-      const presentation = createBattleStore({ storage }).getState().battle.presentation
-      expect(presentation.waitingBackgroundAssetId).toBeNull()
+      const { battle } = createBattleStore({ storage }).getState()
+      expect(battle).toMatchObject({ name: 'Agguato', fadeSeconds: null })
+      expect(battle.presentation).not.toHaveProperty('waitingBackgroundAssetId')
     })
 
     it('upgrades a v4 save: combatants come from no library sheet', () => {
@@ -174,7 +178,24 @@ describe('battle store', () => {
         }),
       })
       const { audio } = createBattleStore({ storage }).getState().battle.presentation
-      expect(audio).toEqual({ musicAssetId: null, musicVolume: 70, sfxVolume: 80, muted: false })
+      expect(audio).toEqual(createDefaultAudio())
+    })
+
+    it('upgrades a v10 save: the track becomes the sound of the encounter', () => {
+      const { audio: _audio, ...battle } = createEmptyBattle()
+      const audio = { musicAssetId: 'war', musicVolume: 35, sfxVolume: 10, muted: true }
+      const v10 = { ...battle, presentation: { ...battle.presentation, audio } }
+      const storage = memoryStorage({
+        [BATTLE_STORAGE_KEY]: JSON.stringify({ state: { battle: v10 }, version: 10 }),
+      })
+      const upgraded = createBattleStore({ storage }).getState().battle
+      expect(upgraded.audio.music).toMatchObject([{ assetId: 'war', loop: true }])
+      expect(upgraded.presentation.audio).toEqual({
+        ...createDefaultAudio(),
+        musicVolume: 35,
+        sfxVolume: 10,
+        muted: true,
+      })
     })
 
     it('upgrades a v6 save: combatants keep the automatic formation', () => {

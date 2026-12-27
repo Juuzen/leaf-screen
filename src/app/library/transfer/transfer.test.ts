@@ -2,25 +2,31 @@ import { zipSync, strToU8 } from 'fflate'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import {
-  createBattleScene,
+  singleTrack,
+  DEFAULT_FRAMING,
+  createEncounter,
   createDefaultSoundSettings,
   createNarrativeScene,
   createTextOverlay,
   createUnit,
+  assetsIn,
   customEffectRef,
   DEFAULT_SHOW_DEFAULTS,
   enemyLayoutKey,
   fontAssetRef,
   partyLayoutKey,
-  type BattleScene,
+  type Encounter,
   type NarrativeScene,
 } from '@/domain'
+import { mapEffectAssets, simpleEffect } from '@/effects'
 import { LibraryDb } from '@/infra/library/libraryDb'
+import { DEFAULT_THEME } from '@/shared/theme/theme'
+import { setTheme, useTheme } from '@/shared/theme/themeStore'
 
 import { createLibrary, type Library } from '../library'
 import { exportLibrary, slugify } from './exportLibrary'
-import { FableFileError, unpackFable } from './fableFile'
-import { importFable, previewImport } from './importLibrary'
+import { LeafFileError, packLeaf, unpackLeaf } from './leafFile'
+import { importLeaf, previewImport } from './importLibrary'
 
 let dbCount = 0
 const open = () => createLibrary(new LibraryDb(`test-transfer-${++dbCount}`), () => 5000)
@@ -64,16 +70,9 @@ async function seedPorto(lib: Library) {
     role: 'art',
   })
 
-  await lib.saveEffect({
-    id: 'fiamma',
-    name: 'Fiamma nera',
-    videoAssetId: flame.id,
-    durationMs: 1000,
-    impactAt: 0.5,
-    scale: 1,
-    soundAssetId: null,
-    updatedAt: 0,
-  })
+  await lib.saveEffect(
+    simpleEffect('fiamma', 'Fiamma nera', `video:${flame.id}`, { durationMs: 1000, impactAt: 0.5 }),
+  )
   const goblin = createUnit({
     id: 'gob',
     kind: 'enemy',
@@ -86,6 +85,9 @@ async function seedPorto(lib: Library) {
         name: 'Fuoco',
         effect: customEffectRef('fiamma'),
         soundAssetId: null,
+        type: 'melee',
+        element: null,
+        iterations: null,
         kind: 'damage',
         statuses: [],
         mpCostHint: null,
@@ -103,8 +105,8 @@ async function seedPorto(lib: Library) {
   await lib.addScene(
     {
       ...molo,
-      media: { assetId: dawn.id, videoAudio: false },
-      audio: { ...molo.audio, assetId: theme.id },
+      media: { assetId: dawn.id, videoAudio: false, framing: DEFAULT_FRAMING },
+      audio: singleTrack(theme.id),
       texts: [
         {
           ...createTextOverlay('title', 'Porto di Nerea'),
@@ -114,7 +116,7 @@ async function seedPorto(lib: Library) {
     },
     porto.id,
   )
-  const ambush = createBattleScene('agguato', 'Agguato') as BattleScene
+  const ambush = createEncounter('agguato', 'Agguato') as Encounter
   await lib.addScene(
     {
       ...ambush,
@@ -147,7 +149,7 @@ describe('export', () => {
       { kind: 'areas', areaIds: [porto.id] },
       { library: source, now: () => Date.UTC(2026, 11, 7) },
     )
-    expect(fileName).toBe('porto-di-nerea.fable')
+    expect(fileName).toBe('porto-di-nerea.leaf')
     expect(manifest.areas.map((a) => a.name)).toEqual(['Porto di Nerea'])
     expect(manifest.scenes.map((s) => s.name).sort()).toEqual(['Agguato', 'Il molo'])
     expect(manifest.units.map((u) => u.name).sort()).toEqual(['Goblin', 'Lyra'])
@@ -162,22 +164,22 @@ describe('export', () => {
     ])
     expect(manifest.assets.some((a) => a.id === unused.id)).toBe(false)
     expect(manifest.settings).toBeNull()
-    expect(unpackFable(bytes).files.size).toBe(6)
+    expect(unpackLeaf(bytes).files.size).toBe(6)
   })
 
   it('a backup brings everything, with the settings', async () => {
     await seedPorto(source)
-    await source.saveShowDefaults({ ...DEFAULT_SHOW_DEFAULTS, transitionSeconds: 3 })
+    await source.saveShowDefaults({ ...DEFAULT_SHOW_DEFAULTS, fadeSeconds: 3 })
     const { manifest, fileName } = await exportLibrary(
       { kind: 'backup' },
       { library: source, now: () => Date.UTC(2026, 11, 7) },
     )
-    expect(fileName).toBe('fable-screen-backup-2026-12-07.fable')
+    expect(fileName).toBe('leaf-screen-backup-2026-12-07.leaf')
     expect(manifest.areas).toHaveLength(2)
     expect(manifest.scenes).toHaveLength(3)
     expect(manifest.units).toHaveLength(3)
     expect(manifest.assets).toHaveLength(7)
-    expect(manifest.settings?.show.transitionSeconds).toBe(3)
+    expect(manifest.settings?.show.fadeSeconds).toBe(3)
   })
 
   it('names files without accents or symbols', () => {
@@ -194,7 +196,7 @@ describe('import', () => {
       { library: source },
     )
     const existing = await target.createArea('Già qui')
-    const contents = unpackFable(bytes)
+    const contents = unpackLeaf(bytes)
     expect(previewImport(contents)).toMatchObject({
       scope: 'areas',
       areas: ['Porto di Nerea'],
@@ -204,7 +206,7 @@ describe('import', () => {
       hasSettings: false,
     })
 
-    const result = await importFable(contents, {}, { library: target })
+    const result = await importLeaf(contents, {}, { library: target })
     expect(result).toMatchObject({
       scenes: 2,
       units: { added: 2, reused: 0 },
@@ -224,11 +226,11 @@ describe('import', () => {
     const scenes = await target.listScenes(area.id)
     const molo = scenes.find((s) => s.name === 'Il molo') as NarrativeScene
     expect((await target.getAsset(molo.media!.assetId))?.name).toBe('Alba')
-    expect((await target.getAsset(molo.audio.assetId!))?.name).toBe('Tema')
+    expect((await target.getAsset(molo.audio.music[0]!.assetId))?.name).toBe('Tema')
     const fontRef = molo.texts[0]!.style.fontId
     expect((await target.getAsset(fontRef.slice('asset:'.length)))?.name).toBe('Pergamena')
 
-    const battle = scenes.find((s) => s.name === 'Agguato') as BattleScene
+    const battle = scenes.find((s) => s.name === 'Agguato') as Encounter
     const enemies = await target.listUnits('enemy')
     const party = await target.listUnits('party')
     const goblin = enemies[0]!
@@ -241,7 +243,9 @@ describe('import', () => {
     expect((await target.getAsset(goblin.spriteAssetId!))?.name).toBe('Goblin')
     const [effect] = await target.listEffects()
     expect(goblin.abilities[0]?.effect).toBe(customEffectRef(effect!.id))
-    expect((await target.getAsset(effect!.videoAssetId))?.name).toBe('Fiamma')
+    expect(goblin.abilities[0]?.type).toBe('melee')
+    const [videoId] = assetsIn(mapEffectAssets, effect!)
+    expect((await target.getAsset(videoId!))?.name).toBe('Fiamma')
   })
 
   it('importing the same area again stores no file, sheet or effect twice', async () => {
@@ -250,8 +254,8 @@ describe('import', () => {
       { kind: 'areas', areaIds: [seeded.porto.id] },
       { library: source },
     )
-    await importFable(unpackFable(bytes), {}, { library: target })
-    const again = await importFable(unpackFable(bytes), {}, { library: target })
+    await importLeaf(unpackLeaf(bytes), {}, { library: target })
+    const again = await importLeaf(unpackLeaf(bytes), {}, { library: target })
 
     expect(again).toMatchObject({
       units: { added: 0, reused: 2 },
@@ -262,6 +266,27 @@ describe('import', () => {
     expect(await target.listEffects()).toHaveLength(1)
     // The areas and scenes come twice: the GM asked for them twice.
     expect(await target.listAreas()).toHaveLength(2)
+  })
+
+  it('takes one effect, with its files and nothing else, to another library', async () => {
+    await seedPorto(source)
+    const [effect] = await source.listEffects()
+    const { bytes, fileName } = await exportLibrary(
+      { kind: 'effects', effectIds: [effect!.id] },
+      { library: source },
+    )
+    expect(fileName).toBe('fiamma-nera.leaf')
+    const result = await importLeaf(unpackLeaf(bytes), {}, { library: target })
+    expect(result).toMatchObject({
+      areaIds: [],
+      scenes: 0,
+      effects: { added: 1 },
+      assets: { added: 1 },
+    })
+    const [copy] = await target.listEffects()
+    expect(copy).toMatchObject({ name: 'Fiamma nera', impactMs: effect!.impactMs })
+    const [videoId] = assetsIn(mapEffectAssets, copy!)
+    expect((await target.getAsset(videoId!))?.name).toBe('Fiamma')
   })
 
   it('reuses files the library already has, by their content', async () => {
@@ -275,7 +300,7 @@ describe('import', () => {
       { kind: 'areas', areaIds: [seeded.porto.id] },
       { library: source },
     )
-    const result = await importFable(unpackFable(bytes), {}, { library: target })
+    const result = await importLeaf(unpackLeaf(bytes), {}, { library: target })
     expect(result.assets).toEqual({ added: 5, reused: 1 })
     const [area] = await target.listAreas()
     const molo = (await target.listScenes(area!.id)).find(
@@ -293,40 +318,63 @@ describe('import', () => {
         defeat: { assetId: null, loop: true },
       },
     })
-    await source.saveShowDefaults({ ...DEFAULT_SHOW_DEFAULTS, transitionSeconds: 4 })
+    await source.saveShowDefaults({ ...DEFAULT_SHOW_DEFAULTS, fadeSeconds: 4 })
     const { bytes } = await exportLibrary({ kind: 'backup' }, { library: source })
 
-    await importFable(unpackFable(bytes), {}, { library: target })
-    expect((await target.getShowDefaults()).transitionSeconds).toBe(
-      DEFAULT_SHOW_DEFAULTS.transitionSeconds,
-    )
+    await importLeaf(unpackLeaf(bytes), {}, { library: target })
+    expect((await target.getShowDefaults()).fadeSeconds).toBe(DEFAULT_SHOW_DEFAULTS.fadeSeconds)
 
-    const result = await importFable(unpackFable(bytes), { settings: true }, { library: target })
+    const result = await importLeaf(unpackLeaf(bytes), { settings: true }, { library: target })
     expect(result.settings).toBe(true)
-    expect((await target.getShowDefaults()).transitionSeconds).toBe(4)
+    expect((await target.getShowDefaults()).fadeSeconds).toBe(4)
     const victory = (await target.getSoundSettings()).outcomes.victory.assetId
     expect((await target.getAsset(victory!))?.name).toBe('Tema')
   })
+
+  it('a backup brings the look of the app, with the settings', async () => {
+    setTheme({ style: 'natural', finish: 'pixel', palette: 'teal', mode: 'light' })
+    const { bytes } = await exportLibrary({ kind: 'backup' }, { library: source })
+    setTheme(DEFAULT_THEME)
+
+    await importLeaf(unpackLeaf(bytes), {}, { library: target })
+    expect(useTheme.getState()).toEqual(DEFAULT_THEME)
+    await importLeaf(unpackLeaf(bytes), { settings: true }, { library: target })
+    expect(useTheme.getState()).toEqual({
+      style: 'natural',
+      finish: 'pixel',
+      palette: 'teal',
+      mode: 'light',
+    })
+  })
+
+  it('a backup from before the themes leaves the look as it is', async () => {
+    const { manifest } = await exportLibrary({ kind: 'backup' }, { library: source })
+    const { theme: _, ...settings } = manifest.settings!
+    const bytes = packLeaf({ ...manifest, settings }, new Map())
+    setTheme({ palette: 'brass', mode: 'dark' })
+    await importLeaf(unpackLeaf(bytes), { settings: true }, { library: target })
+    expect(useTheme.getState()).toMatchObject({ palette: 'brass', mode: 'dark' })
+  })
 })
 
-describe('reading a .fable file', () => {
+describe('reading a .leaf file', () => {
   it('refuses what is not one', () => {
     const problem = (bytes: Uint8Array) => {
       try {
-        unpackFable(bytes)
+        unpackLeaf(bytes)
       } catch (error) {
-        return error instanceof FableFileError ? error.problem : 'other'
+        return error instanceof LeafFileError ? error.problem : 'other'
       }
       return null
     }
-    expect(problem(strToU8('not a zip at all'))).toBe('notFable')
-    expect(problem(zipSync({ 'readme.txt': strToU8('hi') }))).toBe('notFable')
+    expect(problem(strToU8('not a zip at all'))).toBe('notLeaf')
+    expect(problem(zipSync({ 'readme.txt': strToU8('hi') }))).toBe('notLeaf')
     expect(problem(zipSync({ 'manifest.json': strToU8('{oops') }))).toBe('invalid')
     const manifest = (patch: object) =>
       zipSync({
         'manifest.json': strToU8(
           JSON.stringify({
-            format: 'fable-screen',
+            format: 'leaf-screen',
             version: 1,
             scope: 'areas',
             exportedAt: 0,
@@ -341,7 +389,8 @@ describe('reading a .fable file', () => {
         ),
       })
     expect(problem(manifest({}))).toBeNull()
-    expect(problem(manifest({ version: 2 }))).toBe('newer')
+    expect(problem(manifest({ format: 'fable-screen' }))).toBe('notLeaf')
+    expect(problem(manifest({ version: 99 }))).toBe('newer')
     expect(problem(manifest({ areas: [{ id: 'x' }] }))).toBe('invalid')
     expect(
       problem(

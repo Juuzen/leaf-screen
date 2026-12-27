@@ -6,3 +6,5 @@ package-lock.json
 public
 dist-electron
 release
+.claude/skills
+src/effects/pixelfx

@@ -1,15 +1,7 @@
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
 import { useDismiss } from './useDismiss'
+import { useFloating } from './useFloating'
 
 type Props = {
   /** What the trigger shows (icon and/or text). */
@@ -20,6 +12,7 @@ type Props = {
   title?: string
   /** Trigger look; defaults to the secondary button. */
   triggerClassName?: string
+  disabled?: boolean
   /** Which trigger edge the panel lines up with. */
   align?: 'start' | 'end'
   panelClassName?: string
@@ -28,28 +21,7 @@ type Props = {
 }
 
 const TRIGGER =
-  'inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-md bg-slate-800 px-4 text-sm font-medium text-slate-100 ring-1 ring-slate-600 transition-colors hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-400 aria-expanded:bg-slate-700'
-
-const GAP = 8
-const MARGIN = 8
-
-/**
- * Where the panel goes: under the trigger, or above it when there is more room there, kept
- * inside the window. Fixed, so a scrolling column around the trigger never cuts it.
- */
-function placePanel(trigger: DOMRect, panel: HTMLElement, align: 'start' | 'end'): CSSProperties {
-  const width = panel.offsetWidth
-  const viewport = { width: window.innerWidth, height: window.innerHeight }
-  const wanted = align === 'end' ? trigger.right - width : trigger.left
-  const left = Math.max(MARGIN, Math.min(wanted, viewport.width - width - MARGIN))
-  const height = Math.min(panel.scrollHeight, viewport.height - 2 * MARGIN)
-  const below = viewport.height - trigger.bottom - GAP - MARGIN
-  const above = trigger.top - GAP - MARGIN
-  const wantedTop =
-    height <= below || below >= above ? trigger.bottom + GAP : trigger.top - GAP - height
-  const top = Math.max(MARGIN, Math.min(wantedTop, viewport.height - height - MARGIN))
-  return { left, top, maxHeight: viewport.height - 2 * MARGIN }
-}
+  'control relief inline-flex h-10 shrink-0 items-center justify-center gap-1.5 bg-raised px-4 text-sm font-medium text-ink ring-1 ring-stroke hover:bg-hover focus-visible:outline-muted aria-expanded:bg-hover'
 
 /**
  * A panel of controls anchored to a button (non-modal dialog). Opening moves focus inside;
@@ -60,6 +32,7 @@ export function Popover({
   label,
   title,
   triggerClassName = TRIGGER,
+  disabled,
   align = 'end',
   panelClassName = 'w-80',
   children,
@@ -70,24 +43,8 @@ export function Popover({
   const button = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const close = useCallback(() => setOpen(false), [])
-  const [place, setPlace] = useState<CSSProperties | null>(null)
+  const style = useFloating(open, button, panel, align)
   useDismiss(open, container, close, button)
-
-  useLayoutEffect(() => {
-    if (!open) return
-    const update = () => {
-      if (button.current && panel.current) {
-        setPlace(placePanel(button.current.getBoundingClientRect(), panel.current, align))
-      }
-    }
-    update()
-    window.addEventListener('resize', update)
-    window.addEventListener('scroll', update, true)
-    return () => {
-      window.removeEventListener('resize', update)
-      window.removeEventListener('scroll', update, true)
-    }
-  }, [open, align])
 
   useEffect(() => {
     if (!open) return
@@ -104,6 +61,7 @@ export function Popover({
         type="button"
         aria-label={label}
         title={title ?? label}
+        disabled={disabled}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? `${id}-panel` : undefined}
@@ -119,8 +77,8 @@ export function Popover({
           role="dialog"
           aria-label={label}
           tabIndex={-1}
-          style={{ position: 'fixed', ...(place ?? { visibility: 'hidden' }) }}
-          className={`z-50 overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-4 shadow-[0_10px_30px_rgba(0,0,0,0.55)] focus:outline-none ${panelClassName}`}
+          style={style}
+          className={`floating z-50 overflow-y-auto p-4 focus:outline-none ${panelClassName}`}
         >
           {typeof children === 'function' ? children(close) : children}
         </div>

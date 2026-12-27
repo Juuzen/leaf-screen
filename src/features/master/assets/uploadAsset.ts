@@ -1,5 +1,5 @@
 import { AssetRejectedError, library, type AssetRejection } from '@/app/library/library'
-import type { AssetMeta, AssetRole } from '@/domain'
+import type { AssetMeta, AssetRole, TrackInfo } from '@/domain'
 
 import { probeMedia } from './probeMedia'
 
@@ -21,14 +21,21 @@ function askForPersistence() {
 export const baseName = (fileName: string) => fileName.replace(/\.[^.]+$/, '') || fileName
 
 /** Stores a file on a shelf of the library, with what the browser could read of it. */
-export async function uploadAsset(file: File, role: AssetRole): Promise<UploadResult> {
+export async function uploadAsset(
+  file: File,
+  role: AssetRole,
+  track?: Partial<TrackInfo>,
+  /** Shown everywhere in place of the file's own name, when given. */
+  name = '',
+): Promise<UploadResult> {
   try {
     const info = await probeMedia(file)
     const asset = await library.addAsset({
-      name: baseName(file.name),
+      name: name.trim() || baseName(file.name),
       fileName: file.name,
       blob: file,
       role,
+      track,
       ...info,
     })
     askForPersistence()
@@ -45,6 +52,7 @@ export const ACCEPT: Record<AssetRole, string> = {
   art: 'image/*',
   background: 'image/*,video/*',
   effect: 'video/*',
+  overlay: 'video/*',
   music: 'audio/*',
   sfx: 'audio/*',
   font: '.ttf,.otf,.woff,.woff2,font/*',

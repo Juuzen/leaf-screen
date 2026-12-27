@@ -14,12 +14,13 @@ async function snapshotOf(sceneId: string, library: Library): Promise<LiveScene 
     library.getScene(sceneId),
     library.getShowDefaults(),
   ])
-  return scene && isNarrativeScene(scene) ? resolveLiveScene(scene, defaults) : null
+  if (!scene || !isNarrativeScene(scene)) return null
+  return resolveLiveScene(scene, defaults, await library.audioSources(scene.audio))
 }
 
 /**
  * "Manda in onda": the scene replaces what the players see, with a crossfade. Battle scenes
- * go on the field instead (see loadSceneIntoBattle). Returns whether the scene went live.
+ * go on the field instead (see loadEncounter). Returns whether the scene went live.
  */
 export async function goLive(
   sceneId: string,

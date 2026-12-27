@@ -1,7 +1,6 @@
-import { Music, Pencil, Radio, Swords } from 'lucide-react'
+import { Music, Radio, Swords } from 'lucide-react'
 import { useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
 
 import { useAssetMeta } from '@/app/library/assetHooks'
 import { useShowDefaults, useUnits } from '@/app/library/hooks'
@@ -10,7 +9,7 @@ import { useBattleActions, useBattleStore, useShowStore } from '@/app/store'
 import {
   DEFAULT_SHOW_DEFAULTS,
   resolveLiveScene,
-  type BattleScene,
+  type Encounter,
   type NarrativeScene as NarrativeSceneData,
   type Scene,
   type Unit,
@@ -19,6 +18,8 @@ import {
 import {
   BattleScene as BattleStage,
   NarrativeScene,
+  AmbienceLayer,
+  HeadingText,
   OverlayText,
   SceneEditingContext,
   ScaledStage,
@@ -27,11 +28,12 @@ import { Button } from '@/shared/ui/Button'
 
 import { previewBattle } from '../scenes/layout/previewBattle'
 import { LoadSceneButton } from '../scenes/LoadSceneButton'
-import { scenePath } from '../shell/sections'
 import { useRegia } from './regiaStore'
 
+const PREVIEW_TIMING = { seconds: 0.3, delay: 0 }
+
 const KBD =
-  'rounded bg-indigo-950/60 px-1.5 py-0.5 font-sans text-xs font-semibold text-indigo-100 shadow-[inset_0_-1px_0_rgba(255,255,255,0.15)]'
+  'rounded bg-command-deep/60 px-1.5 py-0.5 font-sans text-xs font-semibold text-command-deep-ink shadow-[inset_0_-1px_0_rgba(255,255,255,0.15)]'
 
 /** The selected narrative scene as the players would see it, timings resolved. */
 function NarrativePreview({ scene }: { scene: NarrativeSceneData }) {
@@ -42,9 +44,13 @@ function NarrativePreview({ scene }: { scene: NarrativeSceneData }) {
 
   return (
     <>
-      <div aria-hidden="true" className="pointer-events-none rounded-lg ring-2 ring-indigo-500/70">
+      <div aria-hidden="true" className="pointer-events-none rounded-lg ring-2 ring-accent/70">
         <ScaledStage>
           <NarrativeScene scene={snapshot} />
+          <AmbienceLayer key={scene.id} effects={scene.effects} timing={PREVIEW_TIMING} />
+          {snapshot.heading && snapshot.heading.stay !== 'manual' && (
+            <HeadingText heading={snapshot.heading} />
+          )}
           {/* The texts that appear with the scene, as the players will first see them. */}
           {snapshot.texts
             .filter((text) => text.autoShow)
@@ -60,9 +66,9 @@ function NarrativePreview({ scene }: { scene: NarrativeSceneData }) {
         </ScaledStage>
       </div>
       <SceneFacts scene={scene}>
-        {snapshot.transitionSeconds === 0
+        {snapshot.fadeSeconds === 0
           ? t('stage.preview.cut')
-          : t('stage.preview.transition', { seconds: snapshot.transitionSeconds })}
+          : t('stage.preview.transition', { seconds: snapshot.fadeSeconds })}
       </SceneFacts>
       <Button
         variant="primary"
@@ -82,8 +88,8 @@ function NarrativePreview({ scene }: { scene: NarrativeSceneData }) {
   )
 }
 
-/** A battle scene: its field as it will look once it starts, and the way to prepare it. */
-function BattlePreview({ scene }: { scene: BattleScene }) {
+/** An encounter: its field as it will look once it starts, and the way to prepare it. */
+function BattlePreview({ scene }: { scene: Encounter }) {
   const { t } = useTranslation()
   const party = useUnits('party')
   const bestiary = useUnits('enemy')
@@ -114,11 +120,12 @@ function BattlePreview({ scene }: { scene: BattleScene }) {
 
   return (
     <>
-      <div aria-hidden="true" className="pointer-events-none rounded-lg ring-2 ring-indigo-500/70">
+      <div aria-hidden="true" className="pointer-events-none rounded-lg ring-2 ring-accent/70">
         <ScaledStage>
           <SceneEditingContext.Provider value={true}>
             <BattleStage battle={battle} />
           </SceneEditingContext.Provider>
+          <AmbienceLayer key={scene.id} effects={scene.effects} timing={PREVIEW_TIMING} />
         </ScaledStage>
       </div>
       <SceneFacts scene={scene}>
@@ -140,40 +147,35 @@ function BattlePreview({ scene }: { scene: BattleScene }) {
           </div>
         )}
       </div>
-      <p className="text-xs text-slate-400">
+      <p className="text-xs text-muted">
         {prepared ? t('stage.preview.preparedHint') : t('stage.preview.prepareHint')}
       </p>
     </>
   )
 }
 
-/** Name, one fact (timing or line-up) and the way to the editor. */
+/** Name, one fact (timing or line-up) and the sound. */
 function SceneFacts({ scene, children }: { scene: Scene; children: string }) {
   const { t } = useTranslation()
-  const trackId = scene.kind === 'narrative' ? scene.audio.assetId : scene.musicAssetId
-  const track = useAssetMeta(trackId)?.name
+  const { music, defaultMusicId, ambient } = scene.audio
+  const track = useAssetMeta(music.find((m) => m.id === defaultMusicId)?.assetId ?? null)?.name
   const videoSound = scene.kind === 'narrative' && (scene.media?.videoAudio ?? false)
-  const sound = [track, videoSound ? t('stage.onAir.videoSound') : null].filter(Boolean)
+  const sound = [
+    track,
+    ambient.length > 0 ? t('stage.onAir.ambient', { count: ambient.length }) : null,
+    videoSound ? t('stage.onAir.videoSound') : null,
+  ].filter(Boolean)
   return (
     <div className="flex min-w-0 flex-col">
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="font-display min-w-0 truncate text-lg font-semibold tracking-wide text-slate-50">
-          {scene.name}
-        </h3>
-        <Link
-          to={scenePath(scene.id)}
-          className="-mt-0.5 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-sm text-slate-300 transition-colors hover:bg-slate-800 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
-        >
-          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-          {t('stage.preview.edit')}
-        </Link>
-      </div>
-      <p className="flex min-w-0 items-center gap-1.5 text-sm text-slate-400">
+      <h3 className="truncate font-display text-lg font-semibold tracking-wide text-ink-bright">
+        {scene.name}
+      </h3>
+      <p className="flex min-w-0 items-center gap-1.5 text-sm text-muted">
         <span className="shrink-0 tabular-nums">{children}</span>
         <span aria-hidden="true">·</span>
         <Music className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span className="sr-only">{t('stage.onAir.music')}:</span>
-        <span className={`truncate ${sound.length > 0 ? 'text-slate-200' : ''}`}>
+        <span className={`truncate ${sound.length > 0 ? 'text-ink-soft' : ''}`}>
           {sound.length > 0 ? sound.join(' · ') : t('stage.onAir.noMusic')}
         </span>
       </p>
@@ -189,15 +191,12 @@ export function PreviewPanel({ scene }: { scene: Scene | null }) {
   const { t } = useTranslation()
   return (
     <section aria-labelledby="regia-preview" className="flex flex-col gap-3">
-      <h2
-        id="regia-preview"
-        className="text-xs font-semibold tracking-wider text-slate-400 uppercase"
-      >
+      <h2 id="regia-preview" className="text-xs font-semibold tracking-wider text-muted uppercase">
         {t('stage.preview.title')}
       </h2>
       {scene === null ? (
         <>
-          <div className="flex aspect-video items-center justify-center rounded-lg bg-slate-900/60 px-8 text-center text-sm text-slate-400 ring-1 ring-slate-800">
+          <div className="flex aspect-video items-center justify-center rounded-lg bg-panel/60 px-8 text-center text-sm text-muted ring-1 ring-line">
             {t('stage.preview.empty')}
           </div>
           {/* The primary command keeps its place, waiting for a scene. */}

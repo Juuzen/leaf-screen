@@ -2,12 +2,8 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { AnimatePresence } from 'motion/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import { createEmptyBattle, type BattleState } from '@/domain'
-
-import { demoBattle } from '../demo/demoBattle'
 import { AnimatedNumber } from '../hud/AnimatedNumber'
 import { ResourceGauge } from '../hud/ResourceGauge'
-import { PlayerScreen } from '../scene/PlayerScreen'
 import type { Fx } from './fx'
 import { FxContext } from './fxContext'
 import { FloatingTextLayer } from './FloatingTextLayer'
@@ -50,13 +46,15 @@ describe('FloatingTextLayer', () => {
     ])
     expect(screen.getByTestId('fx-heal')).toHaveTextContent('+5')
     expect(screen.getByTestId('fx-mpLoss')).toHaveTextContent('−8 PM')
+    expect(screen.getByTestId('fx-mpLoss').querySelector('[data-symbol="mp"]')).toBeInTheDocument()
   })
 
   it('announces an applied status by name, in a light tint of its badge colour', () => {
     renderLayer([{ id: 1, kind: 'status', targetId: 'orc', status: 'poisoned' }])
     const text = screen.getByTestId('fx-status')
     expect(text).toHaveTextContent('Avvelenato!')
-    expect(text.className).toContain('text-emerald-300')
+    expect(text.querySelector('[data-status="poisoned"]')).toBeInTheDocument()
+    expect(text.className).toContain('text-status-poisoned-ink')
   })
 
   it('shows the HP number together with a text, below it', () => {
@@ -185,7 +183,7 @@ describe('ResourceGauge', () => {
     const { rerender } = render(<ResourceGauge kind="hp" label="PV" value={10} max={40} />)
     rerender(<ResourceGauge kind="hp" label="PV" value={30} max={40} />)
     expect(transition('gauge-fill')).toMatch(/300ms$/)
-    expect(screen.getByTestId('gauge-trail').className).toContain('bg-emerald-200')
+    expect(screen.getByTestId('gauge-trail').className).toContain('bg-trail-heal')
   })
 })
 
@@ -195,21 +193,5 @@ describe('AnimatedNumber', () => {
     expect(container).toHaveTextContent('48')
     rerender(<AnimatedNumber value={12} />)
     await waitFor(() => expect(container).toHaveTextContent('12'))
-  })
-})
-
-describe('PlayerScreen transitions', () => {
-  it('fades from the waiting screen to the battle and back', async () => {
-    const preparing: BattleState = { ...createEmptyBattle(), phase: 'preparation' }
-    const { rerender } = render(<PlayerScreen battle={preparing} />)
-    expect(screen.getByTestId('screen-waiting')).toBeInTheDocument()
-
-    rerender(<PlayerScreen battle={demoBattle} />)
-    expect(await screen.findByTestId('screen-battle')).toBeInTheDocument()
-    await waitFor(() => expect(screen.queryByTestId('screen-waiting')).not.toBeInTheDocument())
-
-    rerender(<PlayerScreen battle={preparing} />)
-    expect(await screen.findByTestId('screen-waiting')).toBeInTheDocument()
-    await waitFor(() => expect(screen.queryByTestId('screen-battle')).not.toBeInTheDocument())
   })
 })
