@@ -16,6 +16,10 @@ export const STORAGE_KEYS = {
   theme: `${APP_STORAGE_PREFIX}.theme`,
   /** localStorage: position and size of the floating preview. */
   previewWindow: `${APP_STORAGE_PREFIX}.preview-window`,
+  /** localStorage: the area something last went on air from. */
+  lastArea: `${APP_STORAGE_PREFIX}.last-area`,
+  /** sessionStorage: set while the Master's window is open, reloads included. */
+  session: `${APP_STORAGE_PREFIX}.session`,
 } as const
 
 /** IndexedDB database of the preparation library (sheets, scenes, files). */

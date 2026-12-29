@@ -56,6 +56,8 @@ Dalla fase 18 i confini di `domain`, `shared`, `infra` e `display` sono controll
 - `dispatch(command)` applica il comando e pubblica un `BattleChange` sul bus `battleStore.changes`, a cui si collega la sincronizzazione. I comandi senza effetto non pubblicano nulla.
 - Non c'è annullamento: le operazioni distruttive chiedono conferma (rimuovere un combattente, interrompere una battaglia con una scena) e ogni valore si corregge con un'azione del GM.
 - Lo stato della battaglia viene salvato in `localStorage` (`leaf-screen.battle`) ed è versionato: ora è alla v15 e un salvataggio di una versione precedente viene scartato (fase 37). Al ricaricamento viene validato con Zod; se è corrotto viene scartato.
+- **Riapertura** (`app/show/session.ts`): battaglia e schermo salvati servono solo alla ricarica della pagina. Una nuova apertura parte pulita, anche dopo un arresto improvviso: prima di disegnare la plancia `openSession` riporta PV e PM del party sulle schede e svuota battaglia e schermo. Le distingue un segno in `sessionStorage`, che sopravvive alla ricarica ma non alla chiusura della finestra. Resta solo l'ultima area andata in onda (`leaf-screen.last-area`), che la Regia riapre.
+- **Chiusura a battaglia in corso** (`master/shell/leaveApp.ts`): `beforeunload` chiede conferma. Nel browser la domanda è quella del browser, anche alla ricarica; nell'app desktop è una finestra dell'app, che vale anche per "Riavvia e aggiorna".
 - Gli hook per React sono `useBattleStore`, `useBattleActions`, `useCombatants(side)` e `useCombatant(id)`.
 
 ## Display statico (fase 2)
@@ -311,7 +313,7 @@ Il modello dati della Regia. In questa fase non cambia niente di visibile: le pa
 - **Default** (`domain/showDefaults.ts`): transizione 1 s, fade in e fade out 2 s, dissolvenza incrociata 2 s. Si salvano nelle impostazioni della libreria (chiave `show`).
 - **Testi** (`TextOverlay`): stile (font, grandezza, colore `#rrggbb`, allineamento, contorno, ombra), posizione sullo stage 1920×1080 con un punto di ancoraggio, `autoShow` e `autoHideSeconds`. Il font è `builtin:<nome>` oppure `asset:<id>`.
 - **Font nella libreria**: nuovo tipo e scaffale `font` (la pagina arriva nella fase 15). I file si riconoscono dall'estensione (.ttf, .otf, .woff, .woff2), perché i browser spesso danno un tipo vuoto, e si salvano con il tipo giusto (`font/ttf`…).
-- **In onda** (`domain/show.ts`): `ShowState` è lo stato autorevole del Master, in `showStore` (persistito in `leaf-screen.show`, così una ricarica del Master non cambia lo schermo).
+- **In onda** (`domain/show.ts`): `ShowState` è lo stato autorevole del Master, in `showStore` (persistito in `leaf-screen.show`, così una ricarica del Master non cambia lo schermo; una nuova apertura parte dal nero).
   - `mode`: `scene` o `battle`. Durante la battaglia la scena narrativa resta in `live`, e `EXIT_BATTLE` ci torna.
   - `live`: lo snapshot della scena (`LiveScene`), con le durate già risolte sui default (`resolveLiveScene`): il Display non legge né la libreria delle scene né le impostazioni.
   - `cue`: cresce a ogni cambio di immagine (`GO_LIVE`, `ENTER_BATTLE`, `EXIT_BATTLE`) ed è la chiave della dissolvenza incrociata.

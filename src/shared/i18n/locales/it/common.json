@@ -4,6 +4,11 @@
     "title": "Leaf Screen"
   },
   "master": {
+    "leave": {
+      "title": "Chiudere a battaglia in corso?",
+      "text": "«{{battle}}» si interrompe senza esito e niente resta in onda. PV e PM del party tornano sulle schede.",
+      "confirm": "Interrompi e chiudi"
+    },
     "title": "Plancia del Master",
     "subtitle": "Da qui controlli la battaglia mostrata ai giocatori.",
     "openDisplay": "Apri schermo giocatori",

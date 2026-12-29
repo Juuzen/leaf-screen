@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { library } from '@/app/library/library'
 import { enterBattle } from '@/app/show/battleLink'
+import { goLive } from '@/app/show/liveScene'
 import { battleStore, showStore } from '@/app/store'
 import {
   singleTrack,
@@ -88,6 +89,24 @@ describe('Regia', () => {
     await userEvent.setup().click(within(areas).getByRole('button', { name: /^Foresta/ }))
     expect(await screen.findByRole('heading', { name: 'Foresta' })).toBeInTheDocument()
     expect(await card('Radura')).toBeInTheDocument()
+  })
+
+  it('opened anew, starts from the last area something went on air from', async () => {
+    await goLive('radura')
+    // The app is closed and opened again: nothing on air, nothing picked.
+    showStore.setState({ show: createEmptyShow() })
+    renderMaster('/master/stage')
+    expect(await screen.findByRole('heading', { name: 'Foresta' })).toBeInTheDocument()
+    expect(await card('Radura')).toHaveAttribute('aria-current', 'true')
+    expect(live().live).toBeNull()
+  })
+
+  it('opens the first area when the last one on air is gone', async () => {
+    await goLive('radura')
+    showStore.setState({ show: createEmptyShow() })
+    await library.deleteArea(foresta.id, 'delete')
+    renderMaster('/master/stage')
+    expect(await screen.findByRole('heading', { name: 'Porto' })).toBeInTheDocument()
   })
 
   it('selecting a scene previews it; only "Manda in onda" changes the player screen', async () => {

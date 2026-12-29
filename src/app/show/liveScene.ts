@@ -11,6 +11,8 @@ import {
 } from '@/app/store'
 import { isNarrativeScene, resolveLiveScene, type LiveScene } from '@/domain'
 
+import { rememberArea } from './session'
+
 type Deps = { library?: Library; store?: ShowStore }
 
 /** The snapshot a scene of the library would put on air now; null if it is not narrative. */
@@ -38,7 +40,9 @@ export async function goLive(
 ): Promise<boolean> {
   const scene = await snapshotOf(sceneId, library)
   if (!scene) return false
+  const areaId = (await library.getScene(sceneId))?.areaId ?? null
   store.getState().dispatch({ type: 'GO_LIVE', scene })
+  rememberArea(areaId)
   // In this order: with the new scene on air, the end of the battle does not bring back the old one.
   if (battleStore.getState().battle.phase !== 'idle') {
     battleStore.getState().dispatch({ type: 'END_ENCOUNTER' })
