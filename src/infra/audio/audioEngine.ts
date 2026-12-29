@@ -1,4 +1,4 @@
-import type { AmbientInstance, AssetId, PlayingIntro, PlayingMusic } from '@/domain'
+import type { AmbientInstance, AssetId, LiveRest, PlayingIntro, PlayingMusic } from '@/domain'
 
 import {
   bufferDeck,
@@ -16,7 +16,15 @@ export const VOLUME_RAMP_SECONDS = 0.3
 
 /** How fast an intro stops when the GM gives the encounter up. */
 const CUT_SECONDS = 0.5
-const PLAY_ONCE = { loop: false, loopStart: 0, loopEnd: null, pauses: null }
+const PLAY_ONCE = { loop: false, loopStart: 0, loopEnd: null, pauses: null, linkId: null, id: '' }
+
+const secondsSince = (startedAt: number) => (Date.now() - startedAt) / 1000
+
+/** Where to start a track played once: a screen opened halfway joins in where it is. */
+const joinAt = (startedAt: number, durationSeconds: number) => {
+  const late = secondsSince(startedAt)
+  return late > 1 ? Math.min(late / durationSeconds, 1) : 0
+}
 
 export type AudioLevels = {
   /** 0–100, as in the battle's audio settings. */
@@ -52,6 +60,12 @@ export type AudioEngine = {
    * volume, mute and blackout apply to it as to the music. It rises over `fade` seconds.
    */
   attachElement: (element: HTMLMediaElement, fade: number) => AttachedSound
+  /**
+   * The rest of the party: its music starts at once and in full, while everything else sinks
+   * over the fade to black and plays on unheard. null: over, and the rest of the sound rises
+   * over the fade back. Without the fade it makes no sound.
+   */
+  setRest: (rest: LiveRest | null) => void
   /** The blackout with audio: music and ambient sounds sink to silence, or come back. */
   setSilenced: (silenced: boolean, seconds: number) => void
   /** Plays a sound effect once (ignored until unlocked, so nothing piles up). */
@@ -87,8 +101,9 @@ const settingsOf = (sound: PlayingMusic | AmbientInstance): VoiceSettings => ({
  *
  *   music tracks ─┐
  *   video sound ──┴─ music ──┐
- *   ambient sounds ─ ambient ┴─ silence (blackout) ─┐
- *                                     effects (sfx) ─┴─ master (volume, mute) ─ speakers
+ *   ambient sounds ─ ambient ┴─ scene ─┐
+ *               music of a rest ─ rest ┴─ silence (blackout) ─┐
+ *                                              effects (sfx) ─┴─ master (volume, mute) ─ speakers
  *
  * It is told what should be playing and gets there; it decides nothing.
  */
@@ -102,8 +117,12 @@ export function createAudioEngine({
   const musicChannel = context.createGain()
   const ambientChannel = context.createGain()
   const sfx = context.createGain()
-  musicChannel.connect(silence)
-  ambientChannel.connect(silence)
+  const scene = context.createGain()
+  const restChannel = context.createGain()
+  musicChannel.connect(scene)
+  ambientChannel.connect(scene)
+  scene.connect(silence)
+  restChannel.connect(silence)
   silence.connect(master)
   sfx.connect(master)
   master.connect(context.destination)
@@ -251,6 +270,7 @@ export function createAudioEngine({
   let replaced: Player[] = []
   const ambient = new Map<string, { fade: number; player: Player }>()
   let intro: { run: number; endsAt: Promise<number | undefined>; player: Player } | null = null
+  let rest: { startedAt: number; outSeconds: number; player: Player } | null = null
 
   /** Everything still heard leaves, once what takes over is ready. */
   const dismiss = (fade: number) => {
@@ -296,6 +316,7 @@ export function createAudioEngine({
       // Short ramps: no clicks when a slider moves.
       const set = (node: GainNode, to: number) => node.gain.setTargetAtTime(to, now, 0.05)
       set(musicChannel, toGain(levels.music))
+      set(restChannel, toGain(levels.music))
       set(ambientChannel, toGain(levels.ambient))
       set(sfx, toGain(levels.sfx))
       set(master, levels.muted ? 0 : toGain(levels.master))
@@ -315,10 +336,8 @@ export function createAudioEngine({
       music = null
       let settle: (at: number | undefined) => void = () => {}
       const endsAt = new Promise<number | undefined>((resolve) => (settle = resolve))
-      // A screen opened halfway joins in where the intro is.
-      const late = (Date.now() - next.startedAt) / 1000
-      const offset = late > 1 ? Math.min(late / next.durationSeconds, 1) : 0
-      const sound = { ...next, ...PLAY_ONCE, linkId: null, id: '', offset, seed: 0 }
+      const offset = joinAt(next.startedAt, next.durationSeconds)
+      const sound = { ...next, ...PLAY_ONCE, offset, seed: 0 }
       const player = start(
         sound,
         musicChannel,
@@ -391,6 +410,24 @@ export function createAudioEngine({
           )
         },
       }
+    },
+
+    setRest(next) {
+      if (!next?.fade) {
+        if (!rest) return
+        rest.player.leave(rest.outSeconds)
+        ramp(scene.gain, 1, rest.outSeconds)
+        rest = null
+        return
+      }
+      const { startedAt, fade } = next
+      if (rest?.startedAt === startedAt) return
+      rest?.player.leave(0)
+      ramp(scene.gain, 0, fade.inSeconds - secondsSince(startedAt))
+      const offset = joinAt(startedAt, fade.durationSeconds)
+      const sound = { ...fade, ...PLAY_ONCE, fadeSeconds: 0, offset, seed: 0 }
+      const player = start(sound, restChannel, undefined, 0)
+      rest = { startedAt, outSeconds: fade.outSeconds, player }
     },
 
     setSilenced(silenced, seconds) {

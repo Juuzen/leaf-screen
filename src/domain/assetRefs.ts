@@ -129,7 +129,12 @@ export function mapSoundAssets(sounds: SoundSettings, map: MapAsset): SoundSetti
 export function mapShowDefaultsAssets(defaults: ShowDefaults, map: MapAsset): ShowDefaults {
   const refs = tracked(map)
   const fontId = refs.font(defaults.heading.fontId) ?? DEFAULT_FONT_ID
-  return refs.result(defaults, { ...defaults, heading: { ...defaults.heading, fontId } })
+  const musicAssetId = refs.ref(defaults.rest.musicAssetId)
+  return refs.result(defaults, {
+    ...defaults,
+    heading: { ...defaults.heading, fontId },
+    rest: { ...defaults.rest, musicAssetId },
+  })
 }
 
 /** The files an entity refers to, one entry per reference: `assetsIn(mapSceneAssets, scene)`. */

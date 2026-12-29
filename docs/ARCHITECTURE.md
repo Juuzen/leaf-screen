@@ -551,6 +551,16 @@ Il progetto si chiama **Leaf Screen**: "Fable" era troppo vicino a "Fabula", che
 - **Via**: richiamo rapido (tasto I), battaglie improvvisate senza incontro ("Schiera" resta per i rinforzi), decodifica anticipata dell'audio.
 - **Versioni**: battaglia v15, show v5, protocollo v8. Dexie e `.leaf` non cambiano: basta il valore predefinito dello schema. **Eccezione alla regola delle migrazioni**, decisa perché l'app non è ancora pubblicata: una battaglia o uno show salvati da una versione precedente si scartano, e `migrations.ts` non c'è più. La libreria non è toccata. Dalla prossima modifica le migrazioni servono di nuovo.
 
+## Riposo del party (fase 38)
+
+- **Dove**: "Comandi di gioco" sotto le aree della Regia (`stage/GameCommands`), una lista pronta per altri comandi. Prima era nella pagina Party.
+- **Impostazioni** (`domain/rest.ts`, in `ShowDefaults.rest`): una sola scelta per tutta l'app, salvata e portata nei backup con le altre. Senza dissolvenza conta solo la durata del messaggio; con la dissolvenza servono musica, tempi di entrata e uscita, e se mostrare il messaggio sul nero.
+- **Avvio** (`app/show/rest.ts`): `startRest` riporta il party al massimo sulle schede e manda `START_REST` con il riposo già risolto (`resolveRest`): traccia, volume, inizio e fine. Non parte con una battaglia in campo, con un riposo già in corso, o se la dissolvenza non ha una musica di durata nota, perché non si saprebbe quando finisce.
+- **`ShowState.rest`** sta accanto a ciò che è in onda e non lo cambia. `useRestTimer` manda `END_REST` a `endsAt`, anche dopo una ricarica del Master. Lo schermo inizia lì la dissolvenza in uscita.
+- **Schermo nero, niente messe in onda**: finché `isResting` è vero, `goLive` e `startEncounter` rifiutano, da qualunque comando arrivino. Il messaggio senza dissolvenza invece non blocca nulla: `GO_LIVE` ed `ENTER_BATTLE` lo tolgono.
+- **Audio** (`audioEngine.setRest`): musica, ambientali e suono dei video passano da un gain in più, `scene`, che scende con la dissolvenza in entrata e risale con quella in uscita; intanto continuano a scorrere. La musica del riposo ha un canale suo, al volume della musica. Uno schermo aperto a metà entra nel punto giusto, come per l'intro.
+- **Versioni**: protocollo v9. Dexie, `.leaf` e show non cambiano: basta il valore predefinito dello schema.
+
 Le sezioni sopra che parlano di preparazione, "Inizia battaglia", "Termina scena" e richiamo rapido descrivono le fasi in cui sono nate.
 
 ## Roadmap
@@ -594,3 +604,4 @@ Le sezioni sopra che parlano di preparazione, "Inizia battaglia", "Termina scena
 | 35   | Schede dei nemici con profilo e importazione da JSON, finestra di Studio a livelli, comandi per nemico in battaglia                                                              | ✅    |
 | 36   | Tracker dell'iniziativa sullo schermo dei giocatori e in plancia, turni per rango, azioni comuni e salto del turno                                                               | ✅    |
 | 37   | Incontri in onda come le scene: un solo "Manda in onda", banner a tempo e ritorno automatico, conferma se una scena interrompe la battaglia                                      | ✅    |
+| 38   | Riposo del party in Regia: messaggio, oppure schermo al nero per la durata di una musica, con l'audio della scena che sfuma e torna                                              | ✅    |

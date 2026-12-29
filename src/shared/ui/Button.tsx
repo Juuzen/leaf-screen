@@ -1,9 +1,10 @@
 import type { ButtonHTMLAttributes, Ref } from 'react'
 
-type Variant = 'primary' | 'secondary' | 'danger' | 'danger-outline' | 'success' | 'ghost'
+export type ButtonVariant =
+  'primary' | 'secondary' | 'danger' | 'danger-outline' | 'success' | 'ghost'
 type Size = 'sm' | 'md'
 
-const VARIANTS: Record<Variant, string> = {
+const VARIANTS: Record<ButtonVariant, string> = {
   primary: 'relief bg-command text-on-command hover:bg-command-hover focus-visible:outline-focus',
   secondary:
     'relief bg-raised text-ink ring-1 ring-stroke hover:bg-hover focus-visible:outline-muted',
@@ -23,7 +24,7 @@ const SIZES: Record<Size, string> = {
 }
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: Variant
+  variant?: ButtonVariant
   size?: Size
   ref?: Ref<HTMLButtonElement>
 }

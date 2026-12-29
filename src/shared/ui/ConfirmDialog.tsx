@@ -1,12 +1,15 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 
-import { Button } from './Button'
+import { Button, type ButtonVariant } from './Button'
 
 type Props = {
   title: string
   text: string
   /** The command, with its icon. */
   confirm: ReactNode
+  confirmVariant?: ButtonVariant
+  /** It cannot be done now: the text says why. */
+  confirmDisabled?: boolean
   /** The way out. */
   cancel: string
   onConfirm: () => void
@@ -14,7 +17,16 @@ type Props = {
 }
 
 /** Asks before a command that cannot be taken back. */
-export function ConfirmDialog({ title, text, confirm, cancel, onConfirm, onClose }: Props) {
+export function ConfirmDialog({
+  title,
+  text,
+  confirm,
+  confirmVariant = 'danger',
+  confirmDisabled,
+  cancel,
+  onConfirm,
+  onClose,
+}: Props) {
   const id = useId()
   const dialog = useRef<HTMLDialogElement>(null)
 
@@ -42,7 +54,8 @@ export function ConfirmDialog({ title, text, confirm, cancel, onConfirm, onClose
           {/* First, so the dialog opens with the focus on it: Enter twice changes nothing. */}
           <Button onClick={() => dialog.current?.close()}>{cancel}</Button>
           <Button
-            variant="danger"
+            variant={confirmVariant}
+            disabled={confirmDisabled}
             onClick={() => {
               onConfirm()
               dialog.current?.close()

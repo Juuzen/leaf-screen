@@ -31,6 +31,7 @@ import {
 } from './audio'
 import { PictureFadeSchema } from './fades'
 import { HEADING_ID, LiveHeadingSchema, resolveHeading } from './heading'
+import { LiveRestSchema, type LiveRest } from './rest'
 import { SceneMediaSchema, type NarrativeScene } from './scene'
 import { DEFAULT_SHOW_DEFAULTS, type ShowDefaults } from './showDefaults'
 import { LiveStudySchema, studyEntries, type LiveStudy } from './study'
@@ -92,6 +93,8 @@ export const ShowStateSchema = z.object({
   effectsFadeSeconds: PictureFadeSchema.default(MANUAL_EFFECT_FADE_SECONDS),
   /** The music and the ambient sounds playing now. */
   audio: LiveAudioSchema,
+  /** The party is resting, over everything else on air; null otherwise. */
+  rest: LiveRestSchema.nullable().default(null),
 })
 export type ShowState = z.infer<typeof ShowStateSchema>
 
@@ -109,6 +112,7 @@ export function createEmptyShow(): ShowState {
     effects: [],
     effectsFadeSeconds: MANUAL_EFFECT_FADE_SECONDS,
     audio: SILENCE,
+    rest: null,
   }
 }
 
@@ -156,6 +160,9 @@ export type ShowCommand =
   | { type: 'END_INTRO' }
   /** Back to the narrative scene that was on before the battle. */
   | { type: 'EXIT_BATTLE' }
+  /** The party rests: what is on air waits under it, and comes back as it was. */
+  | { type: 'START_REST'; rest: LiveRest }
+  | { type: 'END_REST' }
   /** The effects to show now, of those of the scene: in its order, the last one in front. */
   | { type: 'SET_EFFECTS'; effects: SceneEffect[] }
   // Live sound: heard until the next change of scene, never written to the library.
@@ -202,6 +209,7 @@ export function applyShowCommand(
         transition: null,
         effects: command.scene.effects,
         effectsFadeSeconds: command.scene.fadeSeconds,
+        rest: null,
       }
 
     case 'REFRESH_LIVE': {
@@ -288,6 +296,7 @@ export function applyShowCommand(
         audio: enterPlan(state.audio, command.audio ?? SILENT_PLAN, `${state.cue + 1}`, env, {
           intro: command.intro,
         }),
+        rest: null,
       }
     }
 
@@ -309,6 +318,12 @@ export function applyShowCommand(
           restartMusic: true,
         }),
       }
+
+    case 'START_REST':
+      return { ...state, rest: command.rest }
+
+    case 'END_REST':
+      return state.rest ? { ...state, rest: null } : state
 
     case 'SET_EFFECTS':
       return {

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { AmbientInstance, PlayingMusic } from '@/domain'
+import type { AmbientInstance, LiveRest, PlayingMusic } from '@/domain'
 
 import { createAudioEngine, MAX_DECODED_SECONDS } from './audioEngine'
 import { loopRegion, seededRandom } from './voices'
@@ -90,14 +90,16 @@ function setup() {
       return element as unknown as HTMLAudioElement
     },
   })
-  // master, silence, music, ambient, sfx are the first five gains; sounds come after.
+  // master, silence, music, ambient, sfx, scene, rest are the first gains; sounds come after.
   return {
     engine,
     context,
     sources,
     elements,
     silence: gains[1]!.gain,
-    gain: (n: number) => gains[5 + n]!.gain,
+    scene: gains[5]!.gain,
+    restChannel: gains[6]!.gain,
+    gain: (n: number) => gains[7 + n]!.gain,
   }
 }
 
@@ -313,6 +315,59 @@ describe('helpers', () => {
     expect(new Set(values).size).toBe(3)
     expect(Math.min(...values)).toBeGreaterThanOrEqual(0)
     expect(Math.max(...values)).toBeLessThan(1)
+  })
+})
+
+describe('the rest of the party', () => {
+  const rest = (late = 0): LiveRest => ({
+    startedAt: Date.now() - late * 1000,
+    endsAt: Date.now() + (60 - late) * 1000,
+    message: false,
+    fade: { assetId: 'lullaby', volume: 50, durationSeconds: 60, inSeconds: 4, outSeconds: 6 },
+  })
+
+  it('takes the place of the sound of the scene, which plays on unheard and comes back', async () => {
+    const { engine, scene, sources, gain } = setup()
+    engine.setMusic(music(1, 'a'))
+    await flush()
+    const on = rest()
+    engine.setRest(on)
+    engine.setRest({ ...on }) // told again with every update of the Master
+    await flush()
+    expect(scene.lastRamp).toEqual(['ramp', 0, 14])
+    expect(sources.map((s) => s.buffer?.id)).toEqual(['a', 'lullaby'])
+    expect(sources[1]).toMatchObject({ loop: false })
+    // At once and in full, at the volume of its track.
+    expect(gain(1).events.at(-1)).toEqual(['set', 0.25, 10])
+
+    engine.setRest(null)
+    expect(scene.lastRamp).toEqual(['ramp', 1, 16])
+    await vi.advanceTimersByTimeAsync(6100)
+    expect(sources[0]!.stop).not.toHaveBeenCalled()
+    expect(sources[1]!.stop).toHaveBeenCalled()
+  })
+
+  it('is joined where it is by a screen opened halfway', async () => {
+    const { engine, scene, sources } = setup()
+    engine.setRest(rest(3))
+    await flush()
+    expect(scene.lastRamp).toEqual(['ramp', 0, 11])
+    expect(sources[0]!.start).toHaveBeenCalledWith(0, 3)
+  })
+
+  it('leaves the sound alone when it is only a message', async () => {
+    const { engine, scene, sources } = setup()
+    engine.setRest({ ...rest(), message: true, fade: null })
+    engine.setRest(null)
+    await flush()
+    expect(scene.events).toEqual([])
+    expect(sources).toEqual([])
+  })
+
+  it('is as loud as the music', () => {
+    const { engine, restChannel } = setup()
+    engine.setLevels({ master: 100, music: 50, ambient: 100, sfx: 100, muted: false })
+    expect(restChannel.events.at(-1)).toEqual(['target', 0.25, 10])
   })
 })
 

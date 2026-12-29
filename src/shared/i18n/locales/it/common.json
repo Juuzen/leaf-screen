@@ -518,11 +518,6 @@
       "cancel": "Annulla",
       "hint": "Viene tolta anche dalle scene che la usano."
     },
-    "rest": {
-      "action": "Riposo",
-      "hint": "Riporta PV e PM di tutto il party al massimo.",
-      "done": "Party a riposo: PV e PM al massimo."
-    },
     "onField": "In campo: PV e PM attuali si cambiano dalla plancia.",
     "deleteOnField": "In campo: toglila dalla battaglia prima di eliminarla.",
     "syncHint": "Le modifiche valgono subito anche per chi è in campo.",
@@ -781,6 +776,28 @@
       "flee": "Fuga!"
     }
   },
+  "rest": {
+    "action": "Riposo",
+    "settings": "Impostazioni del riposo",
+    "message": "Il party ha riposato",
+    "left": "Riposo: {{length}}",
+    "fighting": "Finisci prima la battaglia.",
+    "noParty": "Non c’è nessuno nel party.",
+    "confirmTitle": "Far riposare il party?",
+    "confirmText": "Tutti tornano al massimo di PV e PM. I giocatori vedono per {{length}} il messaggio «{{message}}».",
+    "confirmFade": "Tutti tornano al massimo di PV e PM. Lo schermo dei giocatori resta nero finché suona «{{name}}» ({{length}}): intanto non si può mandare in onda altro.",
+    "needsMusic": "Con la dissolvenza serve una musica. Sceglila dalla freccia accanto a Riposo.",
+    "needsLength": "Non si conosce la durata di «{{name}}». Scegli un’altra musica dalla freccia accanto a Riposo.",
+    "fade": "Dissolvenza",
+    "fadeHint": "Lo schermo va al nero per tutta la durata della musica.",
+    "music": "Musica del riposo",
+    "fadeIn": "Dissolvenza in entrata",
+    "fadeInInfo": "Parte insieme alla musica. Anche il suono della scena sfuma.",
+    "fadeOut": "Dissolvenza in uscita",
+    "fadeOutInfo": "Parte quando la musica finisce. La scena e il suo suono tornano.",
+    "showMessage": "Mostra «{{message}}» sul nero",
+    "messageSeconds": "Durata del messaggio"
+  },
   "stage": {
     "kind": {
       "battle": "incontro",
@@ -836,7 +853,8 @@
       "cut": "Cambio netto",
       "transition": "Dissolvenza di {{seconds}} s",
       "goLive": "Manda in onda",
-      "alreadyOnAir": "In onda ora"
+      "alreadyOnAir": "In onda ora",
+      "resting": "Riposo in corso"
     },
     "onAir": {
       "title": "In onda",
@@ -859,7 +877,8 @@
       "muteHint": "I giocatori non sentono più nulla.",
       "nothing": "Niente in onda",
       "ambient_one": "{{count}} suono ambientale",
-      "ambient_other": "{{count}} suoni ambientali"
+      "ambient_other": "{{count}} suoni ambientali",
+      "rest": "Riposo"
     },
     "quickAdd": {
       "title": "Aggiungi al volo",
@@ -886,7 +905,8 @@
       "text": "«{{battle}}» si chiude senza esito e va in onda «{{scene}}». PV e PM del party tornano sulle schede.",
       "keep": "Continua la battaglia",
       "confirm": "Interrompi e manda in onda"
-    }
+    },
+    "gameCommands": "Comandi di gioco"
   },
   "sceneEditor": {
     "tabs": {

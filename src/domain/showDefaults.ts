@@ -4,6 +4,7 @@ import { TransitionSchema } from './ambience'
 import { FadeSecondsSchema, PictureFadeSchema } from './fades'
 import { DEFAULT_HEADING_LOOK, HeadingLookSchema } from './heading'
 import { DEFAULT_OUTCOME_SECONDS, OutcomeSecondsSchema } from './outcome'
+import { DEFAULT_REST, RestSettingsSchema } from './rest'
 
 /**
  * The fades used by whatever sets none of its own. Everything has one fade: when it takes the
@@ -21,6 +22,8 @@ export const ShowDefaultsSchema = z.object({
   outcomeSeconds: OutcomeSecondsSchema.default(DEFAULT_OUTCOME_SECONDS),
   /** Titles and subtitles of the scenes. Older settings have none. */
   heading: HeadingLookSchema.default(DEFAULT_HEADING_LOOK),
+  /** The rest of the party. Older settings have none. */
+  rest: RestSettingsSchema.default(DEFAULT_REST),
 })
 export type ShowDefaults = z.infer<typeof ShowDefaultsSchema>
 
@@ -30,4 +33,5 @@ export const DEFAULT_SHOW_DEFAULTS: ShowDefaults = {
   transition: null,
   outcomeSeconds: DEFAULT_OUTCOME_SECONDS,
   heading: DEFAULT_HEADING_LOOK,
+  rest: DEFAULT_REST,
 }

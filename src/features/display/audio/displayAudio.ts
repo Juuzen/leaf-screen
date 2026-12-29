@@ -39,12 +39,13 @@ export function playUpdateSounds(events: BattleEvent[]) {
 
 /**
  * The background sound of the player screen, exactly as the Master says: volumes and mute at
- * once, the music and the ambient sounds with their fades, and the blackout taking them with
- * it when the GM asked so. Scene videos with sound join through VideoSoundContext.
+ * once, the music and the ambient sounds with their fades, the rest of the party with its own
+ * music, and the blackout taking them with it when the GM asked so. Scene videos with sound join through VideoSoundContext.
  */
 export function useProgramAudio(battle: BattleState | null, show: ShowState | null = null) {
   const levels = battle?.presentation.audio
   const audio = show?.audio
+  const rest = show?.rest ?? null
   const silenced = isSilenced(show)
 
   useEffect(() => {
@@ -66,6 +67,10 @@ export function useProgramAudio(battle: BattleState | null, show: ShowState | nu
     displayAudio()?.setMusic(audio.music)
     displayAudio()?.setAmbient(audio.ambient)
   }, [audio])
+
+  useEffect(() => {
+    displayAudio()?.setRest(rest)
+  }, [rest])
 
   useEffect(() => {
     displayAudio()?.setSilenced(silenced, BLACKOUT_FADE_SECONDS)

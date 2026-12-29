@@ -178,6 +178,19 @@ describe('show store', () => {
     expect(createShowStore({ storage }).getState().show).toEqual(createEmptyShow())
   })
 
+  it('keeps what was on air before the rest of the party existed', async () => {
+    await addMolo()
+    const storage = memoryStorage()
+    await goLive('molo', { library: lib, store: createShowStore({ storage }) })
+    const saved = JSON.parse(storage.getItem(SHOW_STORAGE_KEY)!)
+    delete saved.state.show.rest
+    storage.setItem(SHOW_STORAGE_KEY, JSON.stringify(saved))
+    expect(createShowStore({ storage }).getState().show).toMatchObject({
+      live: { sceneId: 'molo' },
+      rest: null,
+    })
+  })
+
   it('starts empty when the stored value is corrupt', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     const storage = memoryStorage()
