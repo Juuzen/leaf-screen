@@ -417,7 +417,7 @@ Blu cartuccia e indaco sono il **tema predefinito**, non l'unico: il GM sceglie 
 - Finestra JRPG blu a doppio bordo bianco come contenitore firma, sul Display e nei tre punti del Master che parlano di gioco: menu laterale, monitor in onda e anteprima mobile.
 - Semantica cromatica fissa sul Display: verde sano, ambra Crisi, rosso KO, azzurro PM.
 - Sul Master: indaco per ciò che il GM sceglie, rosa tally per ciò che i giocatori vedono.
-- Cinzel per tutto ciò che è nome o evento, Antonio per i titoli delle sezioni, PT Sans Narrow per numeri, etichette e controlli. Il menu laterale tiene Cinzel e Inter.
+- Cinzel per tutto ciò che è nome o evento, Antonio per i titoli delle sezioni, PT Sans Narrow per numeri, etichette e controlli. Il menu laterale tiene Cinzel e Inter (in finitura pixel solo Jersey 10).
 - Ogni termine di gioco (elemento, status, tipo di abilità, PV, PM) accompagnato dal suo simbolo.
 - Stato sempre doppio: colore più testo o forma, mai solo colore.
 - Movimento rapido e coreografato, con fallback statico per "riduci movimento".
@@ -481,14 +481,15 @@ Lo **stile** decide la forma, la tavolozza il colore: si combinano liberamente. 
 | Steampunk (`steampunk`)     | a targa, bordo spesso con rivetti                       | metallo spazzolato | Smythe            | Ottone        |
 
 - **La forma vale per tutto:** pulsanti, campi, card e pannelli prendono gli angoli dello stile. Restano tonde barre, punti di stato e badge.
-- **Il motivo sta in sottofondo:** grigio al 13% al massimo, su pannelli e finestre, mai nei campi.
+- **Il motivo sta in sottofondo:** grigio al 6% al massimo, su pannelli e finestre, mai nei campi.
 - **I fregi non coprono niente:** pieni sullo schermo giocatori, ridotti nel menu e nel monitor "In onda", assenti nell'anteprima mobile, che ha i comandi negli angoli.
+- **I font dello stile valgono dove c'è il gioco:** schermo giocatori, monitor, menu laterale e finestre colorate. Il resto della plancia, popover compresi, usa sempre Cinzel, Antonio e PT Sans Narrow, in ogni stile e finitura.
 - **In questo documento** misure, raggi e "Cinzel" descrivono il Classico in finitura morbida.
 
 La **finitura** vale per ogni stile. Quella morbida è il resto di questo documento; quella **pixel** segue una griglia di 3px:
 
 - Angoli a gradini (3, 6 o 9px), ombre nette e spostate, mai sfocate; gradiente della finestra in sei fasce; luce sopra e ombra sotto sui pulsanti.
-- Nomi e titoli in Jersey 10. Numeri, etichette e controlli restano in PT Sans Narrow.
+- Dove c'è il gioco tutto è in Jersey 10: nomi, titoli, numeri ed etichette. I testi delle scene tengono il font scelto dal GM.
 - Barre squadrate con una riga di luce; punti, interruttori e badge semplici con angoli smussati da 2px. I badge maggiori restano rombi.
 - Icone a quadretti per ciò che identifica qualcosa (sezioni del menu 12×12 a 24px, status 10×10, cursore); le altre restano al tratto, con estremità squadrate.
 
@@ -507,7 +508,7 @@ La **finitura** vale per ogni stile. Quella morbida è il resto di questo docume
 ## Typography
 
 **Display Font:** Cinzel (con Georgia, serif); negli altri stili Cinzel Decorative, Oxanium, Almendra o Smythe (vedi Temi)
-**Finitura pixel:** Jersey 10, per nomi e titoli
+**Finitura pixel:** Jersey 10, per tutto ciò che sta nelle finestre di gioco e sullo schermo giocatori
 **Heading Font:** Antonio (con Arial Narrow, sans-serif)
 **Body Font:** PT Sans Narrow, come "Leaf Interface" (con Arial Narrow, system-ui, sans-serif)
 **Sidebar Font:** Inter Variable, solo nel menu laterale

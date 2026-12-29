@@ -24,7 +24,7 @@ export function PlaceholderSprite({ name, side }: { name: string; side: Side }) 
         y="180"
         textAnchor="middle"
         fontSize="64"
-        fontFamily="Cinzel, Georgia, serif"
+        className="font-display"
         fontWeight="700"
         fill={trim}
       >
