@@ -31,13 +31,28 @@ export async function clearStage({
 }
 
 /**
+ * Marks this window as an open Master until it closes, and tells whether it is the only one: a
+ * browser can have more, in several tabs. With `wait` it queues behind the others instead.
+ */
+function holdMaster({ wait }: { wait: boolean }): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (!navigator.locks) return resolve(true)
+    void navigator.locks.request(STORAGE_KEYS.session, { ifAvailable: !wait }, (lock) => {
+      resolve(lock !== null)
+      return lock ? new Promise<void>(() => {}) : undefined
+    })
+  })
+}
+
+/**
  * Runs before the Master is drawn. A reload goes on from where it was; an app opened anew starts
  * with nothing on air, however it was closed. sessionStorage tells them apart: it outlives a
- * reload, not the window.
+ * reload, not the window. A second Master takes up what the first has on air.
  */
 export async function openSession(deps: Deps = {}): Promise<void> {
-  if (sessionStorage.getItem(STORAGE_KEYS.session)) return
-  await clearStage(deps)
+  const reloaded = sessionStorage.getItem(STORAGE_KEYS.session) !== null
+  if (!reloaded && (await holdMaster({ wait: false }))) await clearStage(deps)
+  else void holdMaster({ wait: true })
   sessionStorage.setItem(STORAGE_KEYS.session, 'open')
 }
 
