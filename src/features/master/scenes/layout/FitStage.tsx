@@ -35,7 +35,7 @@ export function FitStage({
         style={{ width: STAGE_WIDTH * scale, height: STAGE_HEIGHT * scale }}
       >
         <div
-          className="pointer-events-none absolute top-0 left-0 origin-top-left"
+          className="game-fonts pointer-events-none absolute top-0 left-0 origin-top-left"
           style={{ width: STAGE_WIDTH, height: STAGE_HEIGHT, transform: `scale(${scale})` }}
         >
           {stage}

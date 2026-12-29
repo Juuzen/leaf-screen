@@ -37,7 +37,18 @@ In caso di conflitto: richieste dell'utente, poi questo file, poi i requisiti, p
 
 ## Versioni
 
-Ogni PR verso `main` aumenta la versione, con `npm version minor --no-git-tag-version` (`patch` per sole correzioni): la CI lo controlla. Il merge pubblica da solo tag e release desktop: niente tag a mano.
+Il lavoro è raccolto in milestone GitHub, e a ogni milestone corrisponde una sola release.
+
+1. La milestone aperta ha il suo branch `release/next`, creato da `main`.
+2. Ogni issue ha un branch che parte da `release/next` e torna lì con una PR assegnata alla milestone, senza cambiare la versione.
+3. A contenuto completo la milestone è congelata: le issue nuove vanno nella successiva. In `release/next` si aumenta la versione, con `npm version minor --no-git-tag-version` (`patch` per sole correzioni).
+4. Una sola PR porta `release/next` in `main`, con una riga `Closes #n` per ogni issue: GitHub le chiude solo quando il codice arriva su `main`. Poi si chiude la milestone e si ricrea `release/next` da `main`.
+
+Lo stato di una issue è un'etichetta: `in progress` mentre ci si lavora, `in release/next` quando la sua PR è unita. Alla release si toglie.
+
+Una correzione urgente va direttamente in `main` con una PR `patch`, poi si unisce `main` in `release/next`.
+
+Ogni PR verso `main` aumenta la versione: la CI lo controlla. Il merge pubblica da solo tag e release desktop: niente tag a mano.
 
 ## Controlli prima di ogni push
 

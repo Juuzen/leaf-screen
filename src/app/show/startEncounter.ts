@@ -9,6 +9,8 @@ import {
   type Encounter,
 } from '@/domain'
 
+import { rememberArea } from './session'
+
 export type StartEncounterResult = { ok: boolean; missing: number }
 
 /**
@@ -45,5 +47,7 @@ export async function startEncounter(
     transition: transition === 'none' ? null : transition,
     combatants,
   })
+  // Encounters in no area have a section of their own: the Regia has nowhere to open.
+  if (result.ok && scene.areaId !== null) rememberArea(scene.areaId)
   return { ok: result.ok, missing: missing.length }
 }

@@ -13,13 +13,32 @@ const included = ['Cinzel', ...[...fonts.matchAll(/font-family: '([^']+)'/g)].ma
 describe('the styles', () => {
   it.each(STYLES)('%s is drawn, with a font the app includes', (style) => {
     const block = styles.split(`[data-style='${style}'] {`)[1]?.split('\n  }')[0]
-    const font = /--font-display: '([^']+)'/.exec(block ?? '')?.[1]
+    const font = /--game-font-display: '([^']+)'/.exec(block ?? '')?.[1]
     expect(included).toContain(font)
   })
 
   it('have a pixel finish, with a font the app includes', () => {
     const block = finish.split("[data-finish='pixel'] {")[1]?.split('\n  }')[0]
-    expect(included).toContain(/--font-display: '([^']+)'/.exec(block ?? '')?.[1])
+    const names = [...(block ?? '').matchAll(/--game-font-\w+: '([^']+)'/g)].map((m) => m[1])
+    // One font for names, titles and text: never two in the same window.
+    expect(names).toHaveLength(3)
+    expect(new Set(names).size).toBe(1)
+    expect(included).toContain(names[0])
+  })
+
+  it.each([
+    ['styles.css', styles],
+    ['finish.css', finish],
+  ])('%s leaves the fonts of the console alone', (_, css) => {
+    expect(css).not.toMatch(/--(console-)?font-/)
+  })
+
+  it('have a motif that stays in the background', () => {
+    // Only the motifs use a transparent grey.
+    const greys = /(?:stroke|fill)-opacity='([\d.]+)'|rgba\(170, 170, 170, ([\d.]+)\)/g
+    const strengths = [...(styles + finish).matchAll(greys)].map((m) => Number(m[1] ?? m[2]))
+    expect(strengths.length).toBeGreaterThanOrEqual(STYLES.length)
+    expect(Math.max(...strengths)).toBeLessThanOrEqual(0.06)
   })
 
   // The build lists the licenses of what JavaScript imports: it does not see these fonts.

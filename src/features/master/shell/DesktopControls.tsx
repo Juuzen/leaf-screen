@@ -11,6 +11,7 @@ import {
 import { Button } from '@/shared/ui/Button'
 
 import { SELECT } from '../action/pickers'
+import { leaveApp } from './leaveApp'
 
 /** `<select>` can't hold null: "automatic" uses this value. */
 const AUTO = ''
@@ -113,7 +114,7 @@ function UpdateNotice({ desktop }: { desktop: LeafScreenBridge }) {
       <Button
         size="sm"
         title={t('master.desktop.update.installHint')}
-        onClick={() => void desktop.installUpdate()}
+        onClick={() => leaveApp(() => void desktop.installUpdate())}
       >
         <RotateCw className="h-4 w-4" aria-hidden="true" />
         {t('master.desktop.update.install')}

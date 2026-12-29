@@ -6,6 +6,7 @@ import { Link, useNavigate } from 'react-router'
 
 import { useAreas, useAreaScenes, useScene, useSceneCounts } from '@/app/library/hooks'
 import { library } from '@/app/library/library'
+import { readLastArea } from '@/app/show/session'
 import { showStore, useBattleStore, useShowStore } from '@/app/store'
 import { createEncounter, createNarrativeScene, type Area, type Scene } from '@/domain'
 import { Button } from '@/shared/ui/Button'
@@ -266,13 +267,17 @@ export function RegiaPage() {
   const gridRef = useRef<HTMLUListElement>(null)
   const addRef = useRef<HTMLDivElement>(null)
   const loose = useAreaScenes(null)
+  const [lastArea] = useState(readLastArea)
 
-  // What the GM opened, else the area on air, else the first; the loose scenes when that is all.
+  // What the GM opened, else the area on air, else the last one that was (before the app was
+  // closed), else the first; the loose scenes when that is all.
   const looseArea = loose?.length ? { id: NO_AREA, name: t('stage.areas.none') } : null
+  const areaOf = (id: string | null): OpenArea | null =>
+    id === NO_AREA ? looseArea : (areas?.find((a) => a.id === id) ?? null)
   const area: OpenArea | null =
-    (areaId === NO_AREA ? looseArea : null) ??
-    areas?.find((a) => a.id === areaId) ??
-    areas?.find((a) => a.id === liveAreaId) ??
+    areaOf(areaId) ??
+    areaOf(liveAreaId) ??
+    areaOf(lastArea && (lastArea.areaId ?? NO_AREA)) ??
     areas?.[0] ??
     looseArea
   const scenes = useAreaScenes(area && area.id !== NO_AREA ? area.id : null)

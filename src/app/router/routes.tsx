@@ -14,9 +14,14 @@ export const routes: RouteObject[] = [
   { path: '/', element: <Navigate to="/master" replace /> },
   {
     path: '/master',
-    lazy: async () => ({
-      Component: (await import('@/features/master/shell/MasterLayout')).MasterLayout,
-    }),
+    lazy: async () => {
+      const [{ MasterLayout }, { openSession }] = await Promise.all([
+        import('@/features/master/shell/MasterLayout'),
+        import('@/app/show/session'),
+      ])
+      await openSession()
+      return { Component: MasterLayout }
+    },
     children: [
       { index: true, element: <Navigate to="stage" replace /> },
       {

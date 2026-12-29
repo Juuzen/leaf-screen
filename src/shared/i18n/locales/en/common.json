@@ -4,6 +4,11 @@
     "title": "Leaf Screen"
   },
   "master": {
+    "leave": {
+      "title": "Close during a battle?",
+      "text": "“{{battle}}” stops with no outcome and nothing stays on air. The party's HP and MP go back to their sheets.",
+      "confirm": "Stop it and close"
+    },
     "title": "Game Master Dashboard",
     "subtitle": "Control the battle shown to your players from here.",
     "openDisplay": "Open player screen",

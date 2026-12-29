@@ -10,6 +10,8 @@ import { FloatingPreview } from '../preview/FloatingPreview'
 import { InterruptBattleDialog } from '../stage/InterruptBattleDialog'
 import { useMasterSync } from '../useMasterSync'
 import { CommandStrip } from './CommandStrip'
+import { LeaveBattleDialog } from './LeaveBattleDialog'
+import { useCloseGuard } from './leaveApp'
 import { MasterSidebar } from './MasterSidebar'
 import { useSectionShortcuts } from './useSectionShortcuts'
 
@@ -26,6 +28,7 @@ export function MasterLayout() {
   // After the link: it reads the intro that the link has just put on air.
   useBattleTimer()
   useTextAutoHide()
+  useCloseGuard()
   // The Regia has its own on-air monitor; the floating one would cover it.
   const onStage = useMatch('/master/stage') !== null
 
@@ -41,6 +44,7 @@ export function MasterLayout() {
       {/* Above every section: the GM can keep an eye on the player screen while editing sheets. */}
       {!onStage && <FloatingPreview />}
       <InterruptBattleDialog />
+      <LeaveBattleDialog />
     </div>
   )
 }
