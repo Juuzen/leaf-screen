@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createLibrary, type Library } from '@/app/library/library'
 import { createBattleStore, createShowStore } from '@/app/store'
@@ -52,6 +52,8 @@ beforeEach(async () => {
   await library.saveUnit(createUnit({ id: 'hero', kind: 'party', name: 'Hero', maxHp: 40 }))
 })
 
+afterEach(() => vi.unstubAllGlobals())
+
 describe('opening the app', () => {
   it('starts with nothing on air, and the party keeps the PV of the fight', async () => {
     leaveMidFight()
@@ -73,6 +75,32 @@ describe('opening the app', () => {
 
     expect(reloaded.battleStore.getState().battle.phase).toBe('active')
     expect(reloaded.showStore.getState().show.mode).toBe('battle')
+  })
+
+  it('a second Master, opened over the first, leaves what is on air alone', async () => {
+    const held = new Set<string>()
+    vi.stubGlobal('navigator', {
+      locks: {
+        request: (
+          name: string,
+          { ifAvailable }: LockOptions,
+          callback: LockGrantedCallback<void>,
+        ) => {
+          if (!held.has(name)) {
+            held.add(name)
+            void callback({ name, mode: 'exclusive' })
+          } else if (ifAvailable) void callback(null)
+        },
+      },
+    })
+    await openSession({ ...stores(), library })
+    leaveMidFight()
+
+    sessionStorage.clear() // another tab has its own
+    const second = stores()
+    await openSession({ ...second, library })
+    expect(second.battleStore.getState().battle.phase).toBe('active')
+    expect(second.showStore.getState().show.mode).toBe('battle')
   })
 
   it('opens clean also when the sheets cannot be saved', async () => {
