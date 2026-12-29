@@ -7,18 +7,37 @@
 /* A laptop window: the Regia's right column tightens to keep every command in sight. */
 @custom-variant short (@media (max-height: 50rem));
 
+:root {
+  /* The console's own fonts, whatever the style: names, titles, everything else. */
+  --console-font-display: 'Cinzel', Georgia, serif;
+  --console-font-heading: 'Antonio', 'Arial Narrow', sans-serif;
+  --console-font-text: 'Leaf Interface', 'Arial Narrow', system-ui, sans-serif;
+}
+
 @theme {
   /* Bundled (see main.tsx), so they work offline. */
-  /* Names and events: each style has its own (see styles/styles.css). */
-  --font-display: 'Cinzel', Georgia, serif;
-  --font-heading: 'Antonio', 'Arial Narrow', sans-serif;
-  --font-sans: 'Leaf Interface', 'Arial Narrow', system-ui, sans-serif;
+  /* Names and events. In the game windows each style has its own (see .game-fonts). */
+  --font-display: var(--console-font-display);
+  --font-heading: var(--console-font-heading);
+  --font-sans: var(--console-font-text);
   /* The sidebar is a menu of its own and keeps its own text. */
   --font-sidebar: 'Inter Variable', system-ui, sans-serif;
   --font-symbols: 'Fabula Ultima Icons';
 }
 
 @layer components {
+  /*
+   * The fonts of the style and the finish, for what the players see and for the windows drawn like
+   * it. Where --game-font-text is not set the last two are void, and the font around is inherited.
+   */
+  .game-fonts,
+  .jrpg-window {
+    --font-display: var(--game-font-display);
+    --font-heading: var(--game-font-heading);
+    --font-sans: var(--game-font-text);
+    font-family: var(--game-font-text);
+  }
+
   /* The game window: the palette's gradient, in the frame of the style. */
   .jrpg-window {
     @apply relative h-full rounded-xl px-7 py-5 text-window-strong scheme-dark;
@@ -67,8 +86,12 @@
     @apply rounded-lg bg-sunken/60 ring-1 ring-line;
   }
 
-  /* Popovers and menus. */
+  /* Popovers and menus. Part of the console also when they open from a game window. */
   .floating {
+    --font-display: var(--console-font-display);
+    --font-heading: var(--console-font-heading);
+    --font-sans: var(--console-font-text);
+    font-family: var(--console-font-text);
     @apply rounded-xl border border-edge bg-panel text-ink;
     box-shadow: var(--float-drop) var(--float-shadow);
   }

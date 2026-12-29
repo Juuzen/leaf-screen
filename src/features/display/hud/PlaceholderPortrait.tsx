@@ -30,7 +30,7 @@ export function PlaceholderPortrait({ name, side }: { name: string; side: Side }
         y="150"
         textAnchor="middle"
         fontSize="96"
-        fontFamily="Cinzel, Georgia, serif"
+        className="font-display"
         fontWeight="700"
         fill={p.text}
         opacity=".55"
