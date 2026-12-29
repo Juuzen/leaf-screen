@@ -44,7 +44,7 @@ function DisplayConnection({ displays }: { displays: number }) {
         role="status"
         data-testid="display-connection"
         data-connected={connected}
-        className={`inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-semibold whitespace-nowrap ring-1 ${
+        className={`inline-flex h-10 items-center gap-2 rounded-full px-3.5 text-sm font-semibold whitespace-nowrap ring-1 ${
           connected
             ? 'bg-success-soft/70 text-success-text ring-success-hover/70'
             : 'bg-danger-soft/70 text-danger-text ring-danger-hover/80'

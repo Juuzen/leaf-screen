@@ -315,7 +315,7 @@ export function RegiaPage() {
           )}
 
           {/* The padding keeps the monitor's ring inside: a scrolling column clips its sides. */}
-          <div className="-mx-2 flex min-h-0 flex-col gap-5 overflow-y-auto px-2 pb-1 short:gap-3">
+          <div className="-mx-2 flex min-h-0 flex-col gap-5 overflow-y-auto px-2 pb-1 short:gap-2.5">
             <PreviewPanel scene={selected} />
             <OnAirPanel addRef={addRef} />
           </div>
