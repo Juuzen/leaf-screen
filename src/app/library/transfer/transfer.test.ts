@@ -11,6 +11,7 @@ import {
   createUnit,
   assetsIn,
   customEffectRef,
+  DEFAULT_REST,
   DEFAULT_SHOW_DEFAULTS,
   enemyLayoutKey,
   fontAssetRef,
@@ -322,7 +323,8 @@ describe('import', () => {
         defeat: { assetId: null, loop: true },
       },
     })
-    await source.saveShowDefaults({ ...DEFAULT_SHOW_DEFAULTS, fadeSeconds: 4 })
+    const rest = { ...DEFAULT_REST, fade: true, musicAssetId: seeded.theme.id }
+    await source.saveShowDefaults({ ...DEFAULT_SHOW_DEFAULTS, fadeSeconds: 4, rest })
     const { bytes } = await exportLibrary({ kind: 'backup' }, { library: source })
 
     await importLeaf(unpackLeaf(bytes), {}, { library: target })
@@ -333,6 +335,17 @@ describe('import', () => {
     expect((await target.getShowDefaults()).fadeSeconds).toBe(4)
     const victory = (await target.getSoundSettings()).outcomes.victory.assetId
     expect((await target.getAsset(victory!))?.name).toBe('Tema')
+    // The music of the rest follows its file, under its new id.
+    expect((await target.getShowDefaults()).rest).toEqual({ ...rest, musicAssetId: victory })
+  })
+
+  it('a backup from before the rest of the party leaves it as in a new app', async () => {
+    const { manifest } = await exportLibrary({ kind: 'backup' }, { library: source })
+    const { rest: _, ...show } = manifest.settings!.show
+    const old = { ...manifest, settings: { ...manifest.settings!, show } }
+    const bytes = packLeaf(old as never, new Map())
+    await importLeaf(unpackLeaf(bytes), { settings: true }, { library: target })
+    expect((await target.getShowDefaults()).rest).toEqual(DEFAULT_REST)
   })
 
   it('a backup brings the look of the app, with the settings', async () => {

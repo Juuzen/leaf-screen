@@ -518,11 +518,6 @@
       "cancel": "Cancel",
       "hint": "It is also removed from the scenes that use it."
     },
-    "rest": {
-      "action": "Rest",
-      "hint": "Restores the whole party to full HP and MP.",
-      "done": "Party rested: HP and MP at full."
-    },
     "onField": "On the field: current HP and MP are changed from the cockpit.",
     "deleteOnField": "On the field: remove it from the battle before deleting it.",
     "syncHint": "Changes also apply right away to anyone on the field.",
@@ -781,6 +776,28 @@
       "flee": "Escaped!"
     }
   },
+  "rest": {
+    "action": "Rest",
+    "settings": "Rest settings",
+    "message": "The party has rested",
+    "left": "Rest: {{length}}",
+    "fighting": "End the battle first.",
+    "noParty": "There is nobody in the party.",
+    "confirmTitle": "Let the party rest?",
+    "confirmText": "Everyone goes back to full HP and MP. For {{length}} the players see the message “{{message}}”.",
+    "confirmFade": "Everyone goes back to full HP and MP. The player screen stays black while “{{name}}” plays ({{length}}): nothing else can go on air meanwhile.",
+    "needsMusic": "The fade needs some music. Choose it from the arrow beside Rest.",
+    "needsLength": "The length of “{{name}}” is unknown. Choose another track from the arrow beside Rest.",
+    "fade": "Fade",
+    "fadeHint": "The screen goes black for as long as the music lasts.",
+    "music": "Music of the rest",
+    "fadeIn": "Fade in",
+    "fadeInInfo": "Starts with the music. The sound of the scene fades too.",
+    "fadeOut": "Fade out",
+    "fadeOutInfo": "Starts when the music ends. The scene and its sound come back.",
+    "showMessage": "Show “{{message}}” on the black",
+    "messageSeconds": "Length of the message"
+  },
   "stage": {
     "kind": {
       "battle": "encounter",
@@ -836,7 +853,8 @@
       "cut": "Hard cut",
       "transition": "{{seconds}} s crossfade",
       "goLive": "Go on air",
-      "alreadyOnAir": "On air now"
+      "alreadyOnAir": "On air now",
+      "resting": "Party resting"
     },
     "onAir": {
       "title": "On air",
@@ -859,7 +877,8 @@
       "muteHint": "The players hear nothing at all.",
       "nothing": "Nothing on air",
       "ambient_one": "{{count}} ambient sound",
-      "ambient_other": "{{count}} ambient sounds"
+      "ambient_other": "{{count}} ambient sounds",
+      "rest": "Rest"
     },
     "quickAdd": {
       "title": "Add on the fly",
@@ -886,7 +905,8 @@
       "text": "“{{battle}}” closes with no outcome and “{{scene}}” goes on air. The party's HP and MP go back to their sheets.",
       "keep": "Keep fighting",
       "confirm": "Stop it and go on air"
-    }
+    },
+    "gameCommands": "Game commands"
   },
   "sceneEditor": {
     "tabs": {

@@ -14,6 +14,7 @@ import { Button } from '@/shared/ui/Button'
 import { useSendEncounter } from '../scenes/useSendEncounter'
 import { scenePath, sectionPath } from '../shell/sections'
 import { AreaColumn } from './AreaColumn'
+import { GameCommands } from './GameCommands'
 import { toggleAllTexts, toggleHeading, toggleTextAt } from './liveTexts'
 import { OnAirPanel } from './OnAirPanel'
 import { PreviewPanel } from './PreviewPanel'
@@ -294,14 +295,18 @@ export function RegiaPage() {
         <NoAreas />
       ) : (
         <div className="grid min-h-0 flex-1 gap-6 @5xl:grid-cols-[13.5rem_minmax(0,1fr)_21rem] @7xl:grid-cols-[15rem_minmax(0,1fr)_25rem]">
-          <AreaColumn
-            areas={areas}
-            counts={counts}
-            looseCount={loose.length}
-            openAreaId={area?.id ?? null}
-            liveAreaId={liveAreaId}
-            onOpen={openArea}
-          />
+          {/* A long list of areas scrolls; the commands under it stay in sight. */}
+          <div className="flex min-h-0 flex-col gap-5">
+            <AreaColumn
+              areas={areas}
+              counts={counts}
+              looseCount={loose.length}
+              openAreaId={area?.id ?? null}
+              liveAreaId={liveAreaId}
+              onOpen={openArea}
+            />
+            <GameCommands />
+          </div>
 
           {area && scenes && (
             <SceneColumn

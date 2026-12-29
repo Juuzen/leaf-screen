@@ -64,8 +64,8 @@ function DefeatBanner({ text }: { text: string }) {
 
 // Texts are at most 40 characters: past one line they wrap into two balanced ones.
 
-/** Escape and custom endings: just the words, on a soft dark band so they read on any scene. */
-function PlainBanner({ text }: { text: string }) {
+/** Escape, custom endings and rests: just the words, on a soft dark band to read on any scene. */
+export function PlainBanner({ text }: { text: string }) {
   return (
     <motion.div
       className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-center bg-[linear-gradient(90deg,transparent,rgba(2,6,23,0.6)_25%,rgba(2,6,23,0.6)_75%,transparent)] py-8"

@@ -7,6 +7,7 @@ import { useShowDefaults, useUnits } from '@/app/library/hooks'
 import { useShowStore } from '@/app/store'
 import {
   DEFAULT_SHOW_DEFAULTS,
+  isResting,
   resolveLiveScene,
   type Encounter,
   type NarrativeScene as NarrativeSceneData,
@@ -50,6 +51,8 @@ function NarrativePreview({ scene }: { scene: NarrativeSceneData }) {
   const defaults = useShowDefaults() ?? DEFAULT_SHOW_DEFAULTS
   const snapshot = useMemo(() => resolveLiveScene(scene, defaults), [scene, defaults])
   const onAir = useShowStore((s) => s.show.mode === 'scene' && s.show.live?.sceneId === scene.id)
+  const resting = useShowStore((s) => isResting(s.show))
+  const free = !onAir && !resting
 
   return (
     <>
@@ -82,12 +85,18 @@ function NarrativePreview({ scene }: { scene: NarrativeSceneData }) {
       <Button
         variant="primary"
         className="h-12 w-full text-base"
-        disabled={onAir}
+        disabled={!free}
         onClick={() => sendScene(scene)}
       >
         <Radio className="h-5 w-5" aria-hidden="true" />
-        {onAir ? t('stage.preview.alreadyOnAir') : t('stage.preview.goLive')}
-        {!onAir && <EnterKey />}
+        {t(
+          onAir
+            ? 'stage.preview.alreadyOnAir'
+            : resting
+              ? 'stage.preview.resting'
+              : 'stage.preview.goLive',
+        )}
+        {free && <EnterKey />}
       </Button>
     </>
   )

@@ -220,6 +220,18 @@ describe('Master ↔ Display sync', () => {
       expect(screen.last()?.events).toEqual([])
     })
 
+    it('sends the rest of the party, and its end', () => {
+      const hub = createMemoryHub()
+      const show = makeShow()
+      master(hub.connect(), makeStore(), show)
+      const screen = display(hub.connect())
+      const rest = { startedAt: 0, endsAt: 5000, message: true, fade: null }
+      show.getState().dispatch({ type: 'START_REST', rest })
+      expect(screen.last()?.show.rest).toEqual(rest)
+      show.getState().dispatch({ type: 'END_REST' })
+      expect(screen.last()?.show.rest).toBeNull()
+    })
+
     it('sends nothing for commands that change nothing', () => {
       const hub = createMemoryHub()
       const show = makeShow()
@@ -229,6 +241,13 @@ describe('Master ↔ Display sync', () => {
       show.getState().dispatch({ type: 'EXIT_BATTLE' }) // already on the scene
       show.getState().dispatch({ type: 'SET_TEXT_VISIBLE', textId: 'nope', visible: true })
       expect(screen.received).toHaveLength(before)
+    })
+
+    // A Display left open during an update would not show the rest: it must reload.
+    it('is a protocol of its own since the rest of the party', () => {
+      const hello = { type: 'HELLO', displayId: 'x' }
+      expect(parseSyncMessage({ ...hello, v: 8 })).toBeNull()
+      expect(parseSyncMessage({ ...hello, v: 9 })).not.toBeNull()
     })
 
     it('refuses a snapshot of the previous protocol', () => {

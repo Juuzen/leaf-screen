@@ -374,7 +374,7 @@ describe('unit libraries', () => {
     expect(await stored('gob')).toBeUndefined()
   })
 
-  it('party: current PV/PM come back from the field and Riposo restores them', async () => {
+  it('party: current PV/PM come back from the field, and a rest restores them', async () => {
     await library.saveUnit(lyra)
     battleStore.setState({
       battle: {
@@ -387,9 +387,10 @@ describe('unit libraries', () => {
       },
       lastError: null,
     })
-    const user = userEvent.setup()
     renderMaster('/master/party')
     await screen.findByRole('article', { name: 'Lyra' })
+    // The command is in the Regia.
+    expect(screen.queryByRole('button', { name: 'Riposo' })).not.toBeInTheDocument()
 
     act(() => {
       battleStore.getState().dispatch({ type: 'END_ENCOUNTER' })
@@ -399,8 +400,7 @@ describe('unit libraries', () => {
     expect(within(editor).getByLabelText('PM attuali')).toHaveValue(4)
     expect(await stored('lyra')).toMatchObject({ hp: 9, mp: 4 })
 
-    await user.click(screen.getByRole('button', { name: 'Riposo' }))
+    await act(() => library.restParty())
     await waitFor(() => expect(within(editor).getByLabelText('PV attuali')).toHaveValue(40))
-    expect(screen.getByText('Party a riposo: PV e PM al massimo.')).toBeInTheDocument()
   })
 })

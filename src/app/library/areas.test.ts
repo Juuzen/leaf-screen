@@ -238,6 +238,9 @@ describe('show defaults', () => {
     await lib.db.settings.put({ key: 'show', value: { musicFadeSeconds: 7 } })
     expect(await lib.getShowDefaults()).toEqual({ ...DEFAULT_SHOW_DEFAULTS, musicFadeSeconds: 7 })
     expect((await lib.getShowDefaults()).outcomeSeconds).toBe(10)
+    const { rest: _none, ...old } = DEFAULT_SHOW_DEFAULTS
+    await lib.db.settings.put({ key: 'show', value: { ...old, fadeSeconds: 3 } })
+    expect(await lib.getShowDefaults()).toEqual({ ...DEFAULT_SHOW_DEFAULTS, fadeSeconds: 3 })
     await lib.db.settings.put({ key: 'show', value: { musicFadeSeconds: 'slow' } })
     expect(await lib.getShowDefaults()).toEqual(DEFAULT_SHOW_DEFAULTS)
   })

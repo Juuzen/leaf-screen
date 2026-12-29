@@ -12,6 +12,7 @@ import { TextOverlayLayer } from '../text/TextOverlayLayer'
 import { AmbienceLayer, type AmbienceTiming } from './AmbienceLayer'
 import { NarrativeScene } from './NarrativeScene'
 import { changeDelayOf, fadeSecondsOf, programOf, REDUCED_MOTION_MAX_SECONDS } from './program'
+import { RestLayer } from './RestLayer'
 
 /** The blackout fades in and out over this time. */
 export const BLACKOUT_FADE_SECONDS = 0.8
@@ -125,7 +126,7 @@ type Props = {
 
 /**
  * Everything on the player screen: the scene on air, the battle or black, crossfading from
- * one to the next, the texts over them, and the blackout over all of it.
+ * one to the next, the texts over them, the rest of the party, and the blackout over all of it.
  */
 export function ProgramScreen({ battle, show }: Props) {
   const reducedMotion = useReducedMotion() ?? false
@@ -188,6 +189,8 @@ export function ProgramScreen({ battle, show }: Props) {
       <TextOverlayLayer show={show} />
 
       <TransitionLayer show={show} />
+
+      <RestLayer rest={show?.rest ?? null} />
 
       <AnimatePresence>
         {show?.blackout.on && (

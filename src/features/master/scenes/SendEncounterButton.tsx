@@ -2,8 +2,8 @@ import { Radio } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useBattleStore } from '@/app/store'
-import { isFighting, type Encounter } from '@/domain'
+import { useBattleStore, useShowStore } from '@/app/store'
+import { isFighting, isResting, type Encounter } from '@/domain'
 import { Button } from '@/shared/ui/Button'
 
 import { useSendEncounter } from './useSendEncounter'
@@ -18,7 +18,10 @@ type Props = {
   children?: ReactNode
 }
 
-/** Puts an encounter on air. One battle at a time: the one in progress must end first. */
+/**
+ * Puts an encounter on air. One battle at a time: the one in progress must end first, and so
+ * must the black of a rest.
+ */
 export function SendEncounterButton({
   scene,
   variant = 'primary',
@@ -30,17 +33,24 @@ export function SendEncounterButton({
   const send = useSendEncounter()
   const fighting = useBattleStore((s) => isFighting(s.battle))
   const onAir = useBattleStore((s) => s.battle.encounterId === scene.id) && fighting
+  const resting = useShowStore((s) => isResting(s.show))
   return (
     <Button
       variant={variant}
       className={className}
-      disabled={fighting}
+      disabled={fighting || resting}
       title={fighting && !onAir ? t('encounters.busy') : undefined}
       onClick={() => void send(scene)}
     >
       <Radio className={iconClassName} aria-hidden="true" />
-      {onAir ? t('stage.preview.alreadyOnAir') : t('stage.preview.goLive')}
-      {!fighting && children}
+      {t(
+        onAir
+          ? 'stage.preview.alreadyOnAir'
+          : resting
+            ? 'stage.preview.resting'
+            : 'stage.preview.goLive',
+      )}
+      {!fighting && !resting && children}
     </Button>
   )
 }
