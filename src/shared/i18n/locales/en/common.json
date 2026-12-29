@@ -583,6 +583,8 @@
     "defaultName": "Battles"
   },
   "scenes": {
+    "deleteTitle": "Delete “{{name}}”?",
+    "deleteText": "This cannot be undone. If it is on air, it stays on the player screen until you send something else.",
     "newName": "New scene",
     "fields": {
       "name": "Encounter name",

@@ -163,25 +163,26 @@ export function NarrativeSceneEditor({ scene, autoFocusName }: Props) {
   return (
     <article aria-label={scene.name} className="flex min-w-0 flex-col gap-6">
       <EditorHeader
-        label={t('sceneEditor.name')}
-        placeholder={t('sceneEditor.namePlaceholder')}
+        scene={scene}
         name={draft.name}
         onName={(name) => set({ name })}
         autoFocus={autoFocusName}
         status={status}
         note={onAir && t('sceneEditor.liveHint')}
+        command={
+          <Button
+            variant="primary"
+            disabled={onAir || !parsed.success}
+            onClick={() => sendScene({ id: scene.id, name: draft.name })}
+          >
+            <Radio className="h-4 w-4" aria-hidden="true" />
+            {onAir ? t('stage.preview.alreadyOnAir') : t('stage.preview.goLive')}
+          </Button>
+        }
       >
         <Button className="@4xl:hidden" onClick={() => setPreviewing(true)}>
           <Eye className="h-4 w-4" aria-hidden="true" />
           {t('sceneEditor.preview')}
-        </Button>
-        <Button
-          variant="primary"
-          disabled={onAir || !parsed.success}
-          onClick={() => sendScene({ id: scene.id, name: draft.name })}
-        >
-          <Radio className="h-4 w-4" aria-hidden="true" />
-          {onAir ? t('stage.preview.alreadyOnAir') : t('stage.preview.goLive')}
         </Button>
       </EditorHeader>
 

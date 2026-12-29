@@ -583,6 +583,8 @@
     "defaultName": "Battaglie"
   },
   "scenes": {
+    "deleteTitle": "Eliminare «{{name}}»?",
+    "deleteText": "Non si può annullare. Se è in onda, resta sullo schermo dei giocatori finché non mandi in onda altro.",
     "newName": "Nuova scena",
     "fields": {
       "name": "Nome dell'incontro",

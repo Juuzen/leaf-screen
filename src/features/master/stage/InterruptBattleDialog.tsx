@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next'
 
 import { goLive } from '@/app/show/liveScene'
 import { useBattleStore } from '@/app/store'
+import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 
 import { useInterruptBattle } from './sendScene'
-import { StopBattleDialog } from './StopBattleDialog'
 
 /** Asks before a scene goes on air over a battle in progress (see sendScene). */
 export function InterruptBattleDialog() {
@@ -15,7 +15,7 @@ export function InterruptBattleDialog() {
   if (!scene) return null
 
   return (
-    <StopBattleDialog
+    <ConfirmDialog
       key={scene.id}
       title={t('stage.interrupt.title')}
       text={t('stage.interrupt.text', {
@@ -28,6 +28,7 @@ export function InterruptBattleDialog() {
           {t('stage.interrupt.confirm')}
         </>
       }
+      cancel={t('stage.interrupt.keep')}
       onConfirm={() => void goLive(scene.id)}
       onClose={close}
     />
