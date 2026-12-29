@@ -162,7 +162,7 @@ function SceneFacts({ scene, children }: { scene: Scene; children: string }) {
 export function PreviewPanel({ scene }: { scene: Scene | null }) {
   const { t } = useTranslation()
   return (
-    <section aria-labelledby="regia-preview" className="flex flex-col gap-3">
+    <section aria-labelledby="regia-preview" className="flex flex-col gap-3 short:gap-2">
       <h2 id="regia-preview" className="text-xs font-semibold tracking-wider text-muted uppercase">
         {t('stage.preview.title')}
       </h2>

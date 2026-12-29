@@ -92,19 +92,19 @@ typography:
     letterSpacing: '0.025em'
   title:
     fontFamily: 'Cinzel, Georgia, serif'
-    fontSize: '1.125rem'
+    fontSize: '1.1875rem'
     fontWeight: 600
     lineHeight: 1.55
     letterSpacing: '0.025em'
   section-title:
     fontFamily: 'Antonio, Arial Narrow, sans-serif'
-    fontSize: '1.125rem'
+    fontSize: '1.1875rem'
     fontWeight: 700
     lineHeight: 1.55
     letterSpacing: '0.025em'
   nav-item:
     fontFamily: 'Cinzel, Georgia, serif'
-    fontSize: '0.875rem'
+    fontSize: '0.9375rem'
     fontWeight: 600
     lineHeight: 1.375
     letterSpacing: '0.025em'
@@ -116,18 +116,18 @@ typography:
     fontFeature: 'tnum'
   body:
     fontFamily: 'Leaf Interface, Arial Narrow, system-ui, sans-serif'
-    fontSize: '0.875rem'
+    fontSize: '0.9375rem'
     fontWeight: 400
     lineHeight: 1.43
   section-label:
     fontFamily: 'Leaf Interface, Arial Narrow, system-ui, sans-serif'
-    fontSize: '0.75rem'
+    fontSize: '0.8125rem'
     fontWeight: 600
     lineHeight: 1.33
     letterSpacing: '0.05em'
   label:
     fontFamily: 'Leaf Interface, Arial Narrow, system-ui, sans-serif'
-    fontSize: '0.75rem'
+    fontSize: '0.8125rem'
     fontWeight: 500
     lineHeight: 1.33
     letterSpacing: '0.025em'
@@ -139,7 +139,7 @@ typography:
     letterSpacing: '0.1em'
   tally-tag:
     fontFamily: 'Leaf Interface, Arial Narrow, system-ui, sans-serif'
-    fontSize: '0.75rem'
+    fontSize: '0.8125rem'
     fontWeight: 700
     lineHeight: 1.33
     letterSpacing: '0.05em'
@@ -522,16 +522,16 @@ La **finitura** vale per ogni stile. Quella morbida è il resto di questo docume
 - **Outcome Banner** (Cinzel 700, 96px, tracking 0.12em; 600 con tracking 0.2em per la sconfitta, 72px con 0.1em per fuga e testo personalizzato): l'esito della battaglia. Oltre una riga va a capo su due righe bilanciate.
 - **Combat Number** (Cinzel 900, 72px; 48–60px per PM, Crisi, KO e status): testo fluttuante con contorno di 6px e `paint-order: stroke fill`.
 - **Page Title** (Antonio 700, 30px, tracking 0.025em): titolo di pagina del Master (Incontri, Party, Nemici, Effetti, Audio, Immagini e video, Font, Impostazioni).
-- **Section Title** (Antonio 700, 18px, tracking 0.025em; 16–24px secondo il contenitore): titoli di sezioni, Panel, sezioni degli editor, popover e finestre di dialogo ("Statistiche", "Campo", "Musica"); a 20px nei dialoghi e nelle finestre a tutto schermo; a 24px il titolo dell'editor di scena, con l'icona del tipo in indaco-300.
+- **Section Title** (Antonio 700, 19px, tracking 0.025em; 17–24px secondo il contenitore): titoli di sezioni, Panel, sezioni degli editor, popover e finestre di dialogo ("Statistiche", "Campo", "Musica"); a 21px nei dialoghi e nelle finestre a tutto schermo; a 24px il titolo dell'editor di scena, con l'icona del tipo in indaco-300.
 - **Headline** (Cinzel 700, 24px, tracking 0.025em): nome del membro del party sullo slot; nome dell'area aperta in Regia; nome della battaglia nella pagina Battaglia.
-- **Title** (Cinzel 600, 18px, tracking 0.025em): nome della scena sotto il monitor di anteprima, nomi nemici, nomi di incontri ed effetti negli elenchi. Il nome della scena nell'editor è un campo in Cinzel 600 a 20px.
-- **Nav Item** (Cinzel 600, 14px, tracking 0.025em): voci del menu laterale e nome della scena in onda nell'intestazione del monitor. Il titolo del menu ("Plancia del Master") sale a Cinzel 700, 20px.
+- **Title** (Cinzel 600, 19px, tracking 0.025em): nome della scena sotto il monitor di anteprima, nomi nemici (18px sullo schermo giocatori), nomi di incontri ed effetti negli elenchi. Il nome della scena nell'editor è un campo in Cinzel 600 a 21px.
+- **Nav Item** (Cinzel 600, 15px, tracking 0.025em): voci del menu laterale e nome della scena in onda nell'intestazione del monitor. Il titolo del menu ("Plancia del Master") sale a Cinzel 700, 21px.
 - **Gauge Value** (PT Sans Narrow 700, 24px, cifre tabellari): "48 / 62" sopra le barre del party; il massimo scende a 16px.
-- **Body** (PT Sans Narrow 400–700, 14px): controlli, pulsanti, nomi delle aree (700) e delle scene (400) in Regia, testo operativo. Il comando "Manda in onda" sale a 16px.
-- **Section Label** (PT Sans Narrow 700, 12px, maiuscolo, tracking 0.05em, Grigio Silenzio): intestazioni di colonna della Regia ("Aree", "Anteprima"); in Inter 500 e indaco-200 all'80% per i gruppi del menu laterale (Dal vivo, Preparazione, Libreria, Sistema).
-- **Label** (PT Sans Narrow 400, 12px, maiuscolo, tracking 0.025em): etichette dei campi; in minuscolo e 400 per conteggi e suggerimenti.
+- **Body** (PT Sans Narrow 400–700, 15px): controlli, pulsanti, nomi delle aree (700) e delle scene (400) in Regia, testo operativo. Il comando "Manda in onda" sale a 17px.
+- **Section Label** (PT Sans Narrow 700, 13px, maiuscolo, tracking 0.05em, Grigio Silenzio): intestazioni di colonna della Regia ("Aree", "Anteprima"); in Inter 500 e indaco-200 all'80% per i gruppi del menu laterale (Dal vivo, Preparazione, Libreria, Sistema).
+- **Label** (PT Sans Narrow 400, 13px, maiuscolo, tracking 0.025em): etichette dei campi; in minuscolo e 400 per conteggi e suggerimenti.
 - **Tag** (PT Sans Narrow 700, 14px, maiuscolo, tracking 0.1em; 12px nella taglia piccola): "KO" e "Crisi" sul Display.
-- **Tally Tag** (PT Sans Narrow 700, 12px, maiuscolo, tracking 0.05em): "IN ONDA" sulla card e nell'intestazione del monitor.
+- **Tally Tag** (PT Sans Narrow 700, 13px, maiuscolo, tracking 0.05em): "IN ONDA" sulla card e nell'intestazione del monitor.
 
 ### Named Rules
 
@@ -541,7 +541,7 @@ La **finitura** vale per ogni stile. Quella morbida è il resto di questo docume
 
 **La Regola dei Numeri in Fila.** Ogni valore numerico usa cifre tabellari (PV, PM, conteggi delle scene, secondi di dissolvenza), così una cifra che cambia non fa ballare la riga.
 
-**La Regola del Gradino Minimo.** Sul Master il testo più piccolo è 12px (`text-xs`). Non esistono gradini intermedi o arbitrari: ogni dimensione del Master è un gradino della scala (12, 14, 16, 18, 20, 24, 30px).
+**La Regola del Gradino Minimo.** Sul Master il testo più piccolo è 13px (`text-xs`). Non esistono gradini intermedi o arbitrari: ogni dimensione del Master è un gradino della scala (13, 15, 17, 19, 21, 24, 30px). Lo stage ha una scala sua, che non cresce con la plancia: `.game-fonts` in `index.css` le ridà 12, 14, 16, 18 e 20px.
 
 ## Layout
 
@@ -598,7 +598,7 @@ Finestra JRPG a tutta altezza. Voci alte almeno 44px in Nav Item con icona Lucid
 
 ### Barra comandi (Master)
 
-Nero Console al 95% con sfocatura e filetto inferiore Linea Console. A sinistra la **pillola di connessione** (36px, piena tonda): smeraldo-950 con testo smeraldo-200 e ring smeraldo-600 quando lo schermo giocatori è collegato, rosa-950 con ring rosa-600 quando non lo è, sempre con icona e testo, seguita dal comando per riaprirlo. A destra il pulsante della guida scorciatoie (40×40, ring Linea Console). Fuori dalla Regia c'è anche **Anteprima**, che apre l'**anteprima mobile**: una piccola finestra JRPG con ciò che vedono i giocatori, da spostare, ridimensionare e ridurre alla barra del titolo.
+Nero Console al 95% con sfocatura e filetto inferiore Linea Console. A sinistra la **pillola di connessione** (40px come i pulsanti accanto, piena tonda): smeraldo-950 con testo smeraldo-200 e ring smeraldo-600 quando lo schermo giocatori è collegato, rosa-950 con ring rosa-600 quando non lo è, sempre con icona e testo, seguita dal comando per riaprirlo. A destra il pulsante della guida scorciatoie (40×40, ring Linea Console). Fuori dalla Regia c'è anche **Anteprima**, che apre l'**anteprima mobile**: una piccola finestra JRPG con ciò che vedono i giocatori, da spostare, ridimensionare e ridurre alla barra del titolo.
 
 I comandi della battaglia (nella pagina Battaglia, mai nella barra in alto): durante l'intro una clessidra con il conto alla rovescia in ambra-200, "Interrompi incontro" in rosa-700 e le azioni bloccate; in corso "Termina battaglia" in rosa-700, che apre la scelta dell'esito, e accanto "Vittoria" o "Sconfitta" quando l'esito è ovvio; poi l'esito con i secondi che mancano al ritorno in scena, "Riprendi battaglia" e "Chiudi subito". Nessuna conferma: un esito sbagliato si riprende.
 
@@ -616,11 +616,11 @@ Sopra la griglia, accanto al nome dell'area e al conteggio, due pulsanti seconda
 
 ### Anteprima (Regia)
 
-Il monitor della scena selezionata: lo stage scalato dentro un ring indaco-500 al 70% di 2px. Sotto, nome in Title e una riga in Body Grigio Silenzio: un dato (dissolvenza in secondi o "Cambio netto"; per le battaglie la formazione), un punto e la nota musicale con traccia, suoni ambientali e suono del video in ardesia-200 ("Nessuna musica" resta grigia). Lo stage mostra anche gli effetti d'ambiente, il titolo e i testi che compaiono con la scena. Poi il comando primario a tutta larghezza, alto 48px a 16px con icona da 20px: **"Manda in onda"** con il tasto Invio accanto. Vale anche per un incontro; se c'è già una battaglia in corso è disabilitato e sotto una riga in ambra dice perché. Senza scena selezionata il monitor è un riquadro vuoto con una frase e il comando resta al suo posto, disabilitato.
+Il monitor della scena selezionata: lo stage scalato dentro un ring indaco-500 al 70% di 2px. Sotto, nome in Title e una riga in Body Grigio Silenzio: un dato (dissolvenza in secondi o "Cambio netto"; per le battaglie la formazione), un punto e la nota musicale con traccia, suoni ambientali e suono del video in ardesia-200 ("Nessuna musica" resta grigia). Lo stage mostra anche gli effetti d'ambiente, il titolo e i testi che compaiono con la scena. Poi il comando primario a tutta larghezza, alto 48px a 17px con icona da 20px: **"Manda in onda"** con il tasto Invio accanto. Vale anche per un incontro; se c'è già una battaglia in corso è disabilitato e sotto una riga in ambra dice perché. Senza scena selezionata il monitor è un riquadro vuoto con una frase e il comando resta al suo posto, disabilitato.
 
 ### Monitor "In onda" (Regia)
 
-Finestra JRPG con padding 16px × 12px. Intestazione: punto rosa, "IN ONDA" in Tally Tag rosa-100 (mai a capo), e in Nav Item il nome di ciò che vedono i giocatori (scena, "Schermo nero", battaglia). Sotto, in Label 12px, la nota musicale e ciò che sentono: la traccia, il numero di suoni ambientali, "Suono del video", o "Nessuna musica"; in indaco-200 al 70% quando non si sente (muto, o schermo nero con la musica). A destra dell'intestazione un pulsante icona da 36px, **Schermo nero** (tooltip col tasto B, etichetta costante, `aria-pressed`): acceso diventa nero pieno con ring bianco al 70%. Dentro, il programma scalato con il **ring rosa di 3px**. Sotto, i comandi della finestra (36px, testo indaco-50 senza rilievo, fondo nero al 25% che sale al 40% in hover, focus bianco):
+Finestra JRPG con padding 16px × 12px. Intestazione: punto rosa, "IN ONDA" in Tally Tag rosa-100 (mai a capo), e in Nav Item il nome di ciò che vedono i giocatori (scena, "Schermo nero", battaglia). Sotto, in Label 13px, la nota musicale e ciò che sentono: la traccia, il numero di suoni ambientali, "Suono del video", o "Nessuna musica"; in indaco-200 al 70% quando non si sente (muto, o schermo nero con la musica). A destra dell'intestazione un pulsante icona da 36px, **Schermo nero** (tooltip col tasto B, etichetta costante, `aria-pressed`): acceso diventa nero pieno con ring bianco al 70%. Dentro, il programma scalato con il **ring rosa di 3px**. Sotto, i comandi della finestra (36px, testo indaco-50 senza rilievo, fondo nero al 25% che sale al 40% in hover, focus bianco):
 
 - **Switch scena/battaglia**, controllo segmentato con `aria-pressed`, solo quando una battaglia è in corso o terminata dietro una scena: il segmento acceso è Bianco Cornice con testo Blu Cartuccia medio.
 - **Comandi rapidi**, sotto un'intestazione in Section Label indaco-200 all'80%: tre pulsanti della stessa larghezza, icona e parola, ognuno apre un popover.
@@ -741,7 +741,7 @@ Sequenza d'azione: la dettano i tempi dell'effetto, cioè la sua timeline; quell
 - **Don't** usare rosa-500 o rosa-600 come cornice, punto o etichetta per qualcosa che non sia in onda; i comandi distruttivi restano rosa-700 pieno con etichetta.
 - **Don't** affiancare all'indaco un secondo colore d'accento sul Master, né usare l'indaco pieno per la selezione. Uniche eccezioni: i tipi di clip nella timeline dello Studio e le voci scelte negli elenchi nativi.
 - **Don't** nascondere anteprima o monitor in onda in un modale o in un cassetto: in Regia entrambi restano sempre in vista.
-- **Don't** scendere sotto i 12px né usare dimensioni di testo fuori scala sul Master.
+- **Don't** scendere sotto i 13px né usare dimensioni di testo fuori scala sul Master.
 - **Don't** introdurre loghi, illustrazioni o grafica ufficiale di Fabula Ultima: il progetto è fan-made e gli asset restano placeholder finché il GM non li carica.
 - **Don't** aggiungere glow o pulsazioni a elementi a riposo: il bagliore segnala solo stati ed eventi.
 - **Don't** rendere responsive la composizione del Display: si scala lo stage intero, non si riorganizzano i pannelli.
