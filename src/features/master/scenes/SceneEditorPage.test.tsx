@@ -225,6 +225,17 @@ describe('Battle scene editor', () => {
   })
 })
 
+/** jsdom has no modal dialogs. */
+function fakeDialogs() {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false
+    this.dispatchEvent(new Event('close'))
+  }
+}
+
 describe('Narrative scene editor', () => {
   beforeEach(async () => {
     await reset()
@@ -266,11 +277,12 @@ describe('Narrative scene editor', () => {
       battleStore.setState({ battle: { ...createEmptyBattle('Agguato'), phase: 'active' } })
       showStore.getState().dispatch({ type: 'ENTER_BATTLE' })
     })
-    HTMLDialogElement.prototype.showModal = function () {
-      this.open = true
-    }
+    fakeDialogs()
     await user.click(within(editor).getByRole('button', { name: 'Manda in onda' }))
-    expect(await screen.findByRole('alertdialog')).toHaveTextContent("Il molo all'alba")
+    const question = await screen.findByRole('alertdialog')
+    expect(question).toHaveTextContent("Il molo all'alba")
+    await user.click(within(question).getByRole('button', { name: 'Continua la battaglia' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(showStore.getState().show.mode).toBe('battle')
   })
 
@@ -296,14 +308,39 @@ describe('Narrative scene editor', () => {
     )
   })
 
-  it('deleting the scene goes back to the Regia', async () => {
+  it.each([
+    ['molo', 'Molo', 'Elimina scena', '/master/stage'],
+    ['agguato', 'Agguato', 'Elimina incontro', '/master/encounters'],
+  ])('asks before deleting %s, then goes back to its section', async (id, name, action, home) => {
+    fakeDialogs()
     const user = userEvent.setup()
-    const router = renderMaster('/master/scenes/molo')
-    await screen.findByRole('article', { name: 'Molo' })
-    await user.click(screen.getByRole('button', { name: 'Elimina scena' }))
-    await user.click(screen.getByRole('button', { name: 'Conferma: elimina Molo' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/master/stage'))
-    expect(await library.getScene('molo')).toBeUndefined()
+    const router = renderMaster(`/master/scenes/${id}`)
+    await screen.findByRole('article', { name })
+
+    await user.click(screen.getByRole('button', { name: action }))
+    const dialog = screen.getByRole('alertdialog', { name: `Eliminare «${name}»?` })
+    await user.click(within(dialog).getByRole('button', { name: 'Annulla' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(await library.getScene(id)).toBeDefined()
+
+    await user.click(screen.getByRole('button', { name: action }))
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: action }))
+    await waitFor(() => expect(router.state.location.pathname).toBe(home))
+    expect(await library.getScene(id)).toBeUndefined()
+  })
+
+  it.each([
+    ['molo', 'Elimina scena'],
+    ['agguato', 'Elimina incontro'],
+  ])('%s: on air comes last in the top bar, the area sits by the name', async (id, remove) => {
+    renderMaster(`/master/scenes/${id}`)
+    const onAir = await screen.findByRole('button', { name: 'Manda in onda' })
+    const bar = screen.getByRole('button', { name: remove }).closest('header')!
+    expect(within(bar).getAllByRole('button').at(-1)).toBe(onAir)
+    expect(within(bar).queryByLabelText('Area')).not.toBeInTheDocument()
+    const name = screen.getByLabelText(/^Nome dell/)
+    const area = await screen.findByLabelText('Area')
+    expect(name.compareDocumentPosition(area)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
   it('duplicates an encounter from the top of its page', async () => {
@@ -327,10 +364,7 @@ describe('Narrative scene editor', () => {
   })
 
   it('a text picked on the preview opens its tab, and moves in the dialog too', async () => {
-    // jsdom has no modal dialogs.
-    HTMLDialogElement.prototype.showModal = function () {
-      this.open = true
-    }
+    fakeDialogs()
     const text = createTextOverlay('insegna', 'Locanda')
     const scene = await library.getScene('molo')
     if (scene?.kind !== 'narrative') throw new Error('expected a scene')

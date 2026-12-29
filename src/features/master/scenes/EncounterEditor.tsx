@@ -197,16 +197,14 @@ export function EncounterEditor({ scene, autoFocusName }: Props) {
   return (
     <article aria-label={scene.name} className="flex min-w-0 flex-col gap-6">
       <EditorHeader
-        label={t('scenes.fields.name')}
-        placeholder={t('scenes.fields.namePlaceholder')}
+        scene={scene}
         name={draft.name}
         onName={(name) => set({ name })}
         autoFocus={autoFocusName}
         status={status}
         note={t('scenes.summary', { party: draft.partyUnitIds.length, enemies: enemyCount })}
-      >
-        {parsed.success && <SendEncounterButton scene={parsed.data} />}
-      </EditorHeader>
+        command={parsed.success && <SendEncounterButton scene={parsed.data} />}
+      />
       <BattleInProgressNote besides={scene.id} />
 
       <EditorTabs

@@ -296,13 +296,15 @@ describe('Regia', () => {
       const user = userEvent.setup()
       await openMenu(user, 'Taverna')
       await user.click(screen.getByRole('menuitem', { name: 'Elimina scena' }))
-      await user.click(screen.getByRole('menuitem', { name: 'Annulla' }))
-      expect(screen.queryByRole('menu')).not.toBeInTheDocument()
-      expect(await card('Azioni per Taverna')).toHaveFocus()
+      const dialog = () => screen.getByRole('alertdialog', { name: 'Eliminare «Taverna»?' })
+      await user.click(within(dialog()).getByRole('button', { name: 'Annulla' }))
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
       expect(await names(porto.id)).toContain('Taverna')
 
-      // With the keyboard: down to "Elimina scena", then its confirmation.
-      await user.keyboard('{Enter}{ArrowUp}{Enter}{Enter}')
+      // With the keyboard: up to "Elimina scena", the last one, which asks again.
+      act(() => screen.getByRole('button', { name: 'Azioni per Taverna' }).focus())
+      await user.keyboard('{Enter}{ArrowUp}{Enter}')
+      await user.click(within(dialog()).getByRole('button', { name: 'Elimina scena' }))
       await waitFor(async () => expect(await names(porto.id)).toEqual(['Molo', 'Agguato']))
       expect(live().live).toBeNull()
     })

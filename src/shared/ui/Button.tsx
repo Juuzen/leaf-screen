@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, Ref } from 'react'
 
-type Variant = 'primary' | 'secondary' | 'danger' | 'success' | 'ghost'
+type Variant = 'primary' | 'secondary' | 'danger' | 'danger-outline' | 'success' | 'ghost'
 type Size = 'sm' | 'md'
 
 const VARIANTS: Record<Variant, string> = {
@@ -9,6 +9,9 @@ const VARIANTS: Record<Variant, string> = {
     'relief bg-raised text-ink ring-1 ring-stroke hover:bg-hover focus-visible:outline-muted',
   danger:
     'relief bg-danger text-on-signal hover:bg-danger-hover focus-visible:outline-danger-focus',
+  // Deletes, after asking: the filled one is in the dialog.
+  'danger-outline':
+    'text-danger-ink ring-1 ring-danger-hover/80 hover:bg-danger-soft hover:text-danger-text focus-visible:outline-danger-focus',
   success:
     'relief bg-success text-on-signal hover:bg-success-hover focus-visible:outline-success-focus',
   ghost: 'text-soft hover:bg-raised hover:text-ink-strong focus-visible:outline-muted',

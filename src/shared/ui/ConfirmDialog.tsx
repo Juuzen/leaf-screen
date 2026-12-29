@@ -1,20 +1,20 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
 
-import { Button } from '@/shared/ui/Button'
+import { Button } from './Button'
 
 type Props = {
   title: string
   text: string
-  /** The command that stops the battle, with its icon. */
+  /** The command, with its icon. */
   confirm: ReactNode
+  /** The way out. */
+  cancel: string
   onConfirm: () => void
   onClose: () => void
 }
 
-/** Asks the GM before something puts an end to the battle in progress. */
-export function StopBattleDialog({ title, text, confirm, onConfirm, onClose }: Props) {
-  const { t } = useTranslation()
+/** Asks before a command that cannot be taken back. */
+export function ConfirmDialog({ title, text, confirm, cancel, onConfirm, onClose }: Props) {
   const id = useId()
   const dialog = useRef<HTMLDialogElement>(null)
 
@@ -39,8 +39,8 @@ export function StopBattleDialog({ title, text, confirm, onConfirm, onClose }: P
           {text}
         </p>
         <div className="flex flex-wrap justify-end gap-2">
-          {/* First, so the dialog opens with the focus on it: Enter twice keeps the battle. */}
-          <Button onClick={() => dialog.current?.close()}>{t('stage.interrupt.keep')}</Button>
+          {/* First, so the dialog opens with the focus on it: Enter twice changes nothing. */}
+          <Button onClick={() => dialog.current?.close()}>{cancel}</Button>
           <Button
             variant="danger"
             onClick={() => {
