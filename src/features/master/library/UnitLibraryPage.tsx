@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react'
+import { MonitorPlay, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
@@ -9,6 +9,7 @@ import { createUnit, type UnitKind } from '@/domain'
 import { Button } from '@/shared/ui/Button'
 
 import { CreatureImport, ImportOutcome, type ImportReport } from './ImportCreatures'
+import { PartyLayoutEditor } from './PartyLayoutEditor'
 import { UnitEditor } from './UnitEditor'
 import { UnitList } from './UnitList'
 
@@ -22,6 +23,7 @@ export function UnitLibraryPage({ kind }: { kind: UnitKind }) {
   const [params, setParams] = useSearchParams()
   const [createdId, setCreatedId] = useState<string | null>(null)
   const [report, setReport] = useState<ImportReport | null>(null)
+  const [layingOut, setLayingOut] = useState(false)
   const title = t(kind === 'party' ? 'master.nav.party' : 'master.nav.enemies')
 
   const requested = params.get('id')
@@ -56,6 +58,12 @@ export function UnitLibraryPage({ kind }: { kind: UnitKind }) {
               }}
             />
           )}
+          {kind === 'party' && (
+            <Button disabled={!units?.length} onClick={() => setLayingOut(true)}>
+              <MonitorPlay className="h-4 w-4" aria-hidden="true" />
+              {t('library.formation.open')}
+            </Button>
+          )}
           <Button variant="primary" onClick={() => void create()}>
             <Plus className="h-4 w-4" aria-hidden="true" />
             {t(`library.create.${kind}`)}
@@ -87,6 +95,9 @@ export function UnitLibraryPage({ kind }: { kind: UnitKind }) {
             <p className="text-muted">{t('library.select')}</p>
           )}
         </div>
+      )}
+      {layingOut && units && (
+        <PartyLayoutEditor party={units} onClose={() => setLayingOut(false)} />
       )}
     </section>
   )

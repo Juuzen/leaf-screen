@@ -162,6 +162,19 @@ describe('party formation', () => {
     expect(units.has('gone')).toBe(false)
   })
 
+  it('an older copy of the sheet does not bring back an older place on the field', async () => {
+    const [, open] = await lib.listUnits('party')
+    const formation = { transform: null, depth: 2, flip: true }
+    await lib.saveFormations({ lyra: formation })
+    await lib.setFielded('lyra', false)
+    await lib.saveSheet({ ...open!, name: 'Lyra la Rossa' })
+    expect((await lib.getUnits(['lyra'])).get('lyra')).toMatchObject({
+      name: 'Lyra la Rossa',
+      formation,
+      fielded: false,
+    })
+  })
+
   it('remembers who takes the field unless the GM says otherwise', async () => {
     await lib.setFielded('lyra', false)
     const party = await lib.listUnits('party')

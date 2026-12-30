@@ -403,4 +403,103 @@ describe('unit libraries', () => {
     await act(() => library.restParty())
     await waitFor(() => expect(within(editor).getByLabelText('PV attuali')).toHaveValue(40))
   })
+
+  describe('the party formation', () => {
+    const bastian = createUnit({ id: 'bastian', kind: 'party', name: 'Bastian', maxHp: 60 })
+
+    const openLayout = async (user: ReturnType<typeof userEvent.setup>) => {
+      const open = await screen.findByRole('button', { name: 'Disposizione incontro' })
+      await waitFor(() => expect(open).toBeEnabled())
+      await user.click(open)
+      return screen.findByRole('dialog', { name: 'Anteprima live' })
+    }
+
+    it('needs someone in the party', async () => {
+      renderMaster('/master/party')
+      expect(await screen.findByRole('button', { name: 'Disposizione incontro' })).toBeDisabled()
+    })
+
+    it('is set once for every encounter, and saves by itself', async () => {
+      await library.saveUnit(lyra)
+      await library.saveUnit(bastian)
+      const user = userEvent.setup()
+      renderMaster('/master/party')
+      const preview = await openLayout(user)
+      const list = within(preview).getByRole('navigation', { name: 'Sprite della scena' })
+      await user.click(within(list).getByRole('button', { name: /^Lyra/ }))
+      await user.keyboard('f{PageUp}{ArrowUp}')
+
+      await waitFor(async () =>
+        expect((await stored('lyra'))?.formation).toMatchObject({
+          transform: expect.anything(),
+          depth: 1,
+          flip: true,
+        }),
+      )
+      expect((await stored('bastian'))?.formation.transform).toBeNull()
+
+      // Back to the automatic formation: the place is forgotten in the library too.
+      await user.keyboard('0')
+      await waitFor(async () =>
+        expect((await stored('lyra'))?.formation).toEqual({
+          transform: null,
+          depth: null,
+          flip: true,
+        }),
+      )
+    })
+
+    it('hides someone only in the preview, as if they were not there', async () => {
+      await library.saveUnit(lyra)
+      await library.saveUnit(bastian)
+      const user = userEvent.setup()
+      renderMaster('/master/party')
+      let preview = await openLayout(user)
+      const mentions = () => within(preview).queryAllByText('Bastian').length
+      const before = mentions()
+      await user.click(within(preview).getByRole('button', { name: 'Nascondi Bastian' }))
+      expect(mentions()).toBeLessThan(before)
+      expect(within(preview).getByRole('button', { name: 'Mostra Bastian' })).toBeInTheDocument()
+
+      // Everyone hidden: the list stays, to bring them back.
+      await user.click(within(preview).getByRole('button', { name: 'Nascondi Lyra' }))
+      expect(within(preview).getByRole('button', { name: 'Mostra Lyra' })).toBeInTheDocument()
+
+      await user.click(within(preview).getByRole('button', { name: 'Chiudi' }))
+      expect(await stored('bastian')).toMatchObject({ fielded: true })
+      preview = await openLayout(user)
+      expect(within(preview).getByRole('button', { name: 'Nascondi Bastian' })).toBeInTheDocument()
+    })
+  })
+
+  it('says who takes the field by default, from the list and from the sheet', async () => {
+    await library.saveUnit(lyra)
+    const user = userEvent.setup()
+    renderMaster('/master/party')
+    const inList = await screen.findByRole('checkbox', { name: 'Schiera Lyra di default' })
+    const editor = await screen.findByRole('article', { name: 'Lyra' })
+    const inSheet = within(editor).getByRole('switch', { name: /Schierato di default/ })
+    expect(inList).toBeChecked()
+
+    await user.click(inList)
+    await waitFor(() => expect(inSheet).not.toBeChecked())
+    // An edit of the sheet right after does not bring it back.
+    await user.type(within(editor).getByLabelText('Nome'), 'n')
+    await waitFor(async () =>
+      expect(await stored('lyra')).toMatchObject({ name: 'Lyran', fielded: false }),
+    )
+
+    await user.click(inSheet)
+    await waitFor(() => expect(inSheet).toBeChecked())
+    expect(await stored('lyra')).toMatchObject({ name: 'Lyran', fielded: true })
+  })
+
+  it('an enemy has no default place on the field', async () => {
+    await library.saveUnit(goblin)
+    renderMaster('/master/enemies')
+    const editor = await screen.findByRole('article', { name: 'Goblin' })
+    expect(within(editor).queryByRole('switch', { name: /Schierato di default/ })).toBeNull()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Disposizione incontro' })).toBeNull()
+  })
 })

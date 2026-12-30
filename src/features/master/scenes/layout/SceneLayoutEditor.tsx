@@ -12,13 +12,13 @@ import {
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
-import { resetLayout, type LayoutKey, type SceneLayout, type Unit, type UnitId } from '@/domain'
+import { resetLayout, type BattleState, type LayoutKey, type SceneLayout } from '@/domain'
 import { BattleScene, SceneEditingContext, STAGE_WIDTH } from '@/features/display'
 import { Button } from '@/shared/ui/Button'
 
 import { SaveIndicator } from '../../library/SaveIndicator'
 import type { SaveStatus } from '../../library/useAutosave'
-import { EntityList } from './EntityList'
+import { EntityList, type LayoutMember } from './EntityList'
 import { FitStage } from './FitStage'
 import { HandlesLayer, type DragTarget, type StagePoint } from './HandlesLayer'
 import { Inspector, QuickActions } from './Inspector'
@@ -32,7 +32,7 @@ import {
   toggleFlip,
   transformSprites,
 } from './layoutModel'
-import { layoutSprites, previewBattle, type LayoutSprite, type PreviewScene } from './previewBattle'
+import { layoutSprites, type LayoutSprite } from './previewBattle'
 import { GRID_STEP, NO_GUIDES, snapPoint, type Guides } from './snapping'
 
 /** Snap distance, in screen px (converted to stage px at the current zoom). */
@@ -166,39 +166,54 @@ function Shortcuts() {
 }
 
 type Props = {
-  scene: PreviewScene
-  units: ReadonlyMap<UnitId, Unit>
+  /** What is being laid out, next to the title. */
+  name: string
+  layout: SceneLayout
+  /** The battlefield with a layout; the ids of its combatants are the layout keys. */
+  preview: (layout: SceneLayout) => BattleState
+  /** The whole party, when its members can be hidden from the preview. */
+  members?: readonly LayoutMember[]
+  onToggleMember?: (key: LayoutKey) => void
   saveStatus: SaveStatus
   onChange: (layout: SceneLayout) => void
   onClose: () => void
 }
 
 /**
- * The live preview of a scene, full screen over the Master: the players' stage as it will
- * look, where the GM moves, sizes, turns, layers and mirrors each sprite. Every change goes
- * into the scene and is saved by its autosave.
+ * The live preview of a battlefield, full screen over the Master: the players' stage as it will
+ * look, where the GM moves, sizes, turns, layers and mirrors each sprite. Every change goes to
+ * whoever opened it (an encounter, the party), whose autosave saves it.
  */
-export function SceneLayoutEditor({ scene, units, saveStatus, onChange, onClose }: Props) {
+export function SceneLayoutEditor({
+  name,
+  layout: saved,
+  preview,
+  members,
+  onToggleMember,
+  saveStatus,
+  onChange,
+  onClose,
+}: Props) {
   const { t } = useTranslation()
   const root = useRef<HTMLDivElement>(null)
   const [selection, setSelection] = useState<LayoutKey[]>([])
   const [hud, setHud] = useState(true)
   const [grid, setGrid] = useState(false)
   const [guides, setGuides] = useState(true)
-  // While dragging, the layout lives here and goes to the scene on release.
+  // While dragging, the layout lives here and goes to the owner on release.
   const [live, setLive] = useState<SceneLayout | null>(null)
   const [activeGuides, setActiveGuides] = useState<Guides>(NO_GUIDES)
   const drag = useRef<Drag | null>(null)
 
-  const layout = live ?? scene.layout
-  const battle = useMemo(() => previewBattle({ ...scene, layout }, units), [scene, layout, units])
+  const layout = live ?? saved
+  const battle = useMemo(() => preview(layout), [preview, layout])
   const sprites = useMemo(() => layoutSprites(battle), [battle])
   const present = new Set(sprites.map((s) => s.key))
   const chosen = selection.filter((k) => present.has(k))
   const selectedKeys = new Set(chosen)
   const selected = sprites.filter((s) => selectedKeys.has(s.key))
   const primary = sprites.find((s) => s.key === chosen.at(-1)) ?? null
-  const customized = Object.values(scene.layout).some((s) => s.transform || s.depth !== null)
+  const customized = Object.values(saved).some((s) => s.transform || s.depth !== null)
 
   // Focus moves in on open and back to the opener on close; the page behind does not scroll.
   useEffect(() => {
@@ -213,7 +228,7 @@ export function SceneLayoutEditor({ scene, units, saveStatus, onChange, onClose 
   }, [])
 
   const edit = (change: (layout: SceneLayout, sprites: LayoutSprite[]) => SceneLayout) => {
-    if (selected.length > 0) onChange(change(scene.layout, selected))
+    if (selected.length > 0) onChange(change(saved, selected))
   }
   const flip = () => edit(toggleFlip)
   const depth = (step: number) => edit((l, s) => shiftDepth(l, s, step))
@@ -247,7 +262,7 @@ export function SceneLayoutEditor({ scene, units, saveStatus, onChange, onClose 
     drag.current = {
       kind: target.kind,
       origin: at,
-      layout: scene.layout,
+      layout: saved,
       sprites: group,
       anchor,
       others: sprites.filter((s) => !inGroup.has(s.key)).map((s) => ({ x: s.slot.x, y: s.slot.y })),
@@ -395,7 +410,7 @@ export function SceneLayoutEditor({ scene, units, saveStatus, onChange, onClose 
           >
             {t('scenes.layout.title')}
           </h2>
-          <span className="truncate font-display text-base text-muted">{scene.name}</span>
+          <span className="truncate font-display text-base text-muted">{name}</span>
         </div>
         <SaveIndicator status={saveStatus} />
         <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -429,7 +444,7 @@ export function SceneLayoutEditor({ scene, units, saveStatus, onChange, onClose 
               <Magnet className="h-4 w-4" aria-hidden="true" />
             </ToolbarToggle>
           </div>
-          <ResetAll disabled={!customized} onReset={() => onChange(resetLayout(scene.layout))} />
+          <ResetAll disabled={!customized} onReset={() => onChange(resetLayout(saved))} />
           <Button size="sm" variant="secondary" onClick={onClose}>
             <X className="h-4 w-4" aria-hidden="true" />
             {t('scenes.layout.close')}
@@ -439,10 +454,16 @@ export function SceneLayoutEditor({ scene, units, saveStatus, onChange, onClose 
 
       <div className="grid min-h-0 flex-1 grid-cols-[15rem_minmax(0,1fr)_19rem]">
         <aside className="min-h-0 overflow-y-auto border-r border-line p-4">
-          {sprites.length === 0 ? (
+          {sprites.length === 0 && !members ? (
             <p className="text-sm text-muted">{t('scenes.layout.empty')}</p>
           ) : (
-            <EntityList sprites={sprites} selection={selectedKeys} onSelect={select} />
+            <EntityList
+              sprites={sprites}
+              selection={selectedKeys}
+              onSelect={select}
+              members={members}
+              onToggleMember={onToggleMember}
+            />
           )}
         </aside>
 
