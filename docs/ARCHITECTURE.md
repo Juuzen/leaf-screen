@@ -363,7 +363,7 @@ La home del Master (`features/master/stage/`): tre colonne da 1024 px di contenu
 - **Scorciatoie**: le frecce scorrono la griglia (le colonne si leggono da `grid-template-columns`), Invio manda in onda la scena selezionata, B mette o toglie lo schermo nero, A apre "Aggiungi al volo". Sono spente mentre si scrive, in un menu o in un dialogo. Sono elencate nel popover "?".
 - **Editor** (`scenes/SceneEditorPage`): `EditorHeader` tiene insieme "Torna alla Regia", i comandi (Duplica, Elimina, "Manda in onda") e, sotto, nome, area della scena (cambiarla la sposta in fondo all'altra) e stato del salvataggio. Lo disegna l'editor e non la pagina, perché "Manda in onda" usa la bozza. Poi le parti in schede (`EditorTabs`: quelle non scelte restano montate, nascoste). Tutto si salva da solo. Una scena narrativa ha l'anteprima accanto, o in un dialogo quando manca lo spazio; scegliere un testo lì apre la sua scheda. Per gli incontri, "Carica in Battaglia" porta alla pagina Battaglia.
 - **Impostazioni** (`settings/`): la dissolvenza predefinita delle scene e, nell'app desktop, il monitor dello schermo giocatori (con un solo monitor lo dice, invece di nascondere la scelta).
-- **Sidebar**: Dal vivo (Regia, Battaglia), Preparazione (Incontri, Party, Nemici, Effetti), Libreria (Audio, Immagini e video, Font), Sistema (Impostazioni); Alt+1…9 e Alt+0.
+- **Sidebar**: Dal vivo (Regia, Battaglia), Preparazione (Incontri, Party, Nemici, Effetti, Orologi), Libreria (Audio, Immagini e video, Font), Sistema (Impostazioni); Alt+1…9 e Alt+0.
 
 ## Audio di scena (fase 14)
 
@@ -595,6 +595,20 @@ Il progetto si chiama **Leaf Screen**: "Fable" era troppo vicino a "Fabula", che
 - **Anteprima dell'ingresso** (`scenes/TransitionPreview`): è `ProgramScreen`, lo schermo dei giocatori, con uno `ShowState` finto che passa dal nero alla battaglia. Tempi, transizioni e "riduci movimento" sono quindi quelli veri; il suono no.
 - **Versioni**: Dexie v9 e `LEAF_VERSION` 2. `upgradeEncounterParty` toglie il party e i suoi posti dai vecchi incontri, nella libreria e nei file v1, che si leggono ancora; un'app precedente rifiuta un file v2 dicendo che è più recente. Battaglia, show e protocollo non cambiano. L'esportazione di un'area non porta più le schede del party; il backup completo sì.
 
+## Orologi (fase 43)
+
+- **Modello** (`domain/clock.ts`): `Clock` ha nome, descrizione, da 2 a 24 successi, quelli raggiunti e `sceneId` (scena o incontro; `null` = campagna). Completato vuol dire `done = total`: non c'è un campo a parte. `splitPies` divide i successi in torte da 8 spicchi, mai da 1 (9 = 7 + 2).
+- **Libreria** (`app/library/clocks.ts`, tabella `clocks`): `stepClock` è l'unico modo di cambiare i successi ed è una transazione; `editClock` cambia il resto e accorcia i successi se serve. Duplicare una scena copia i suoi orologi, eliminarla li elimina.
+- **Fine della scena** (`app/show/clocks.ts`, `endClocksWithScenes`): quando un'altra scena prende il posto di quella in onda, o un incontro finisce, i suoi orologi si eliminano. Una battaglia sopra la scena, il ritorno alla scena durante la battaglia e la chiusura dell'app non contano: quest'ultima svuota gli store senza comandi, e `changes` non la vede.
+- **In onda** (`ShowState.clocks`): `list` sono gli orologi che i giocatori possono vedere (campagna e ciò che è in onda), `window` la finestra aperta dal GM, `notices` gli avvisi. I completati non entrano in `list`, salvo quelli che si completano a finestra aperta: restano fino alla chiusura. La finestra si chiude al cambio di scena, all'inizio e alla fine della battaglia, e si alterna con quella di Studio.
+- **Avvisi:** un orologio che cambia fuori dalla finestra ne crea uno. Un altro orologio aspetta il suo turno; lo stesso orologio aggiorna il suo, che riparte da capo. Li toglie il Master (`startClockTimer`: 4 secondi, 5,5 se si completa), e sotto lo schermo nero o un riposo il tempo non corre. Durante il riposo il GM non può agire sugli orologi.
+- **Disegno** (`features/display/clock`): `ClockPies` anima da sé la differenza tra due valori. Morbida: `pieShape` e `PieFrame`, in SVG. Pixel: `pixelPie` mette la torta su una griglia di quadretti da 3px; `fineDrawing` è la torta morbida campionata, `boldDrawing` quella disegnata per la griglia, per lo Steampunk e per le torte piccole della plancia (sotto i 50px). `clockGrid` sceglie colonne e misure perché tutti gli orologi stiano nella finestra senza scorrere.
+- **Animazioni** (`styles/clocks.css`): cambiano solo opacità e scala, mai un colore. Con "riduci movimento" restano ferme.
+- **Suono:** `SoundSettings.system.clock`, suonato dal solo Display quando il completamento si vede (`clockSound.ts`).
+- **Forma** (torta, spicchi staccati, corona con numero): è parte del tema (`Theme.clocks`), quindi unica per i due schermi, con il backup.
+- **Plancia** (`master/clocks`): `ClockManager` è lo stesso nel popover di Regia e Battaglia (campagna e ciò che è in onda) e nella sezione Orologi (tutti). La sezione non ha una scorciatoia: le dieci cifre erano già assegnate (`NUMBERED_SECTIONS`).
+- **Versioni**: Dexie v10. I file `.leaf` hanno `clocks`, facoltativo: `LEAF_VERSION` resta 2, e un'app precedente li ignora. Un'area porta gli orologi delle sue scene, il backup tutti. Show, tema e suoni bastano a sé stessi con i valori predefiniti.
+
 Le sezioni sopra che parlano di preparazione, "Inizia battaglia", "Termina scena" e richiamo rapido descrivono le fasi in cui sono nate.
 
 ## Roadmap
@@ -643,3 +657,4 @@ Le sezioni sopra che parlano di preparazione, "Inizia battaglia", "Termina scena
 | 40   | Fine automatica della battaglia con un lato tutto KO: attesa dopo l'animazione, conto in plancia, interruttori per vittoria e sconfitta                                          | ✅    |
 | 41   | Disposizione del party una volta per tutti gli incontri, dalla pagina Party, e chi scende in campo di default                                                                    | ✅    |
 | 42   | Incontri di soli nemici: chi scende in campo si sceglie a "Manda in onda"; tabella con filtri ed etichette, anteprima dell'ingresso                                              | ✅    |
+| 43   | Orologi della campagna, delle scene e degli incontri: torte a spicchi per ogni stile, finestra e avvisi sullo schermo giocatori, gestione da Regia, Battaglia e sezione propria  | ✅    |
