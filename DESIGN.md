@@ -604,6 +604,8 @@ I comandi della battaglia (nella pagina Battaglia, mai nella barra in alto): dur
 
 **Interrompere la battaglia.** Mandare in onda una scena a battaglia in corso apre un dialogo (28rem, `alertdialog`): titolo in domanda, i nomi di incontro e scena, "Continua la battaglia" secondario col focus e "Interrompi e manda in onda" in rosa-700.
 
+**Esiti di battaglia.** Il pulsante secondario "Esiti" accanto a "Nuovo incontro" apre un dialogo largo (64rem al massimo) che salva da solo: testata ferma con lo stato del salvataggio e "Chiudi", sotto un riquadro per esito, su due colonne se c'è posto. Ogni riquadro ha l'icona e il nome dell'esito, testo e durata sulla stessa riga, poi la musica per vittoria e sconfitta. Il segnaposto del testo dice ciò che si leggerà lasciandolo vuoto. La scheda "Esiti" dell'incontro usa gli stessi riquadri con i valori generali già visibili ("Predefinita") e un comando per riquadro che ci torna, spento se non c'è nulla di proprio.
+
 **Eliminare una scena o un incontro.** Dall'editor e dal menu della card si apre lo stesso dialogo di conferma (`ConfirmDialog`): il nome nella domanda, che cosa resta sullo schermo dei giocatori, "Annulla" secondario col focus e il comando in rosa-700. Esc annulla e il focus torna da dove si era partiti.
 
 ### Comandi di gioco (Regia)
