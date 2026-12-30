@@ -24,13 +24,17 @@ const units = new Map<string, Unit>([
 
 const scene = (layout: SceneLayout = {}): PreviewScene => ({
   name: 'Bosco',
-  partyUnitIds: ['lyra'],
   enemies: [{ unitId: 'gob', count: 2 }],
   backgroundAssetId: null,
   layout,
 })
 
-const spritesOf = (layout: SceneLayout = {}) => layoutSprites(previewBattle(scene(layout), units))
+/** The characters' entries go to their sheets, as in the party's own preview. */
+const spritesOf = (layout: SceneLayout = {}) => {
+  const formation = layout['party:lyra'] ?? lyra.formation
+  const sheets = new Map(units).set('lyra', { ...lyra, formation })
+  return layoutSprites(previewBattle(scene(layout), sheets, ['lyra']))
+}
 const pick = (layout: SceneLayout, ...keys: string[]) =>
   spritesOf(layout).filter((s) => keys.includes(s.key))
 

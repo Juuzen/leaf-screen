@@ -89,9 +89,8 @@ export function EncountersPage() {
                   {e.name}
                 </Link>
                 <span className="truncate text-sm text-muted tabular-nums">
-                  {t('scenes.summary', {
-                    party: e.partyUnitIds.length,
-                    enemies: e.enemies.reduce((sum, enemy) => sum + enemy.count, 0),
+                  {t('scenes.enemyCount', {
+                    count: e.enemies.reduce((sum, enemy) => sum + enemy.count, 0),
                   })}
                   {' · '}
                   {(e.areaId && areaName.get(e.areaId)) ?? t('stage.areas.none')}

@@ -4,7 +4,7 @@ import { DEFAULT_OUTCOMES, NO_OWN_OUTCOMES } from './outcome'
 import { DEFAULT_SHOW_DEFAULTS } from './showDefaults'
 
 /**
- * Data written before phases 20, 22 and 39, brought to the current shape. Shared by everything
+ * Data written before phases 20, 22, 39 and 42, brought to the current shape. Shared by everything
  * that reads old data: the library database, the state kept by the Master, the .leaf files. The input is
  * unvalidated; the result still goes through its schema.
  */
@@ -83,3 +83,14 @@ export const upgradeEncounterOutcomes = (scene: unknown) => splitSeconds(scene, 
 
 /** The settings, or the battle on the field: they changed the same way. */
 export const upgradeOutcomes = (value: unknown) => splitSeconds(value, DEFAULT_OUTCOMES)
+
+// ── Phase 42: the party is chosen when an encounter goes on air ──────────────
+
+/** The party an encounter had, and where it stood, are gone: the formation is one for all. */
+export function upgradeEncounterParty(scene: unknown): unknown {
+  if (!isRaw(scene) || !('partyUnitIds' in scene)) return scene
+  const { partyUnitIds: _party, layout, ...rest } = scene
+  if (!isRaw(layout)) return rest
+  const enemies = Object.entries(layout).filter(([key]) => !key.startsWith('party:'))
+  return { ...rest, layout: Object.fromEntries(enemies) }
+}

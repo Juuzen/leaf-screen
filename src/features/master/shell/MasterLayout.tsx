@@ -8,6 +8,7 @@ import { useRestTimer } from '@/app/show/rest'
 import { useTextAutoHide } from '@/app/show/textAutoHide'
 
 import { FloatingPreview } from '../preview/FloatingPreview'
+import { PartyDialog } from '../scenes/PartyDialog'
 import { useAutoEnd } from '../screen/autoEnd'
 import { InterruptBattleDialog } from '../stage/InterruptBattleDialog'
 import { useMasterSync } from '../useMasterSync'
@@ -47,6 +48,7 @@ export function MasterLayout() {
       </div>
       {/* Above every section: the GM can keep an eye on the player screen while editing sheets. */}
       {!onStage && <FloatingPreview />}
+      <PartyDialog />
       <InterruptBattleDialog />
       <LeaveBattleDialog />
     </div>

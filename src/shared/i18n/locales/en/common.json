@@ -599,14 +599,13 @@
       "namePlaceholder": "E.g. Ambush at the docks"
     },
     "sections": {
-      "party": "Party",
       "enemies": "Enemies",
       "ambience": "Setting",
       "layout": "Battlefield layout"
     },
     "party": {
-      "none": "No Party sheets yet: create them on the Party page.",
-      "hint": "Which group members enter the field with this scene."
+      "title": "Who takes the field?",
+      "nobody": "Nobody from the party on the field."
     },
     "enemies": {
       "hint": "Who they face, and how many copies of each.",
@@ -631,7 +630,7 @@
       "automatic": "Automatic formation: no sprite moved.",
       "customized_one": "{{count}} sprite placed by hand, the others in automatic formation.",
       "customized_other": "{{count}} sprites placed by hand, the others in automatic formation.",
-      "empty": "Add party members or enemies to the scene to place them.",
+      "empty": "Add enemies to the encounter to place them.",
       "reset": "Restore default layout",
       "resetConfirm": "Confirm: everyone back in formation",
       "resetCancel": "Cancel",
@@ -700,7 +699,8 @@
         "escape": "Deselect, then close"
       }
     },
-    "summary": "{{party}} PCs · {{enemies}} enemies",
+    "enemyCount_one": "{{count}} enemy",
+    "enemyCount_other": "{{count}} enemies",
     "missingUnits_one": "{{count}} sheet of this encounter no longer exists and was skipped.",
     "missingUnits_other": "{{count}} sheets of this encounter no longer exist and were skipped.",
     "errors": {
@@ -955,7 +955,7 @@
       "heading": "Title",
       "texts": "Texts",
       "audio": "Audio",
-      "fighters": "Fighters",
+      "fighters": "Enemies",
       "layout": "Layout",
       "outcomes": "Outcomes"
     },

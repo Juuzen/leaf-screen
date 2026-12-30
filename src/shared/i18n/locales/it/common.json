@@ -599,14 +599,13 @@
       "namePlaceholder": "Es. Agguato al porto"
     },
     "sections": {
-      "party": "Party",
       "enemies": "Nemici",
       "ambience": "Ambientazione",
       "layout": "Disposizione in campo"
     },
     "party": {
-      "none": "Nessuna scheda nel Party: creale nella pagina Party.",
-      "hint": "Chi del gruppo entra in campo con questa scena."
+      "title": "Chi scende in campo?",
+      "nobody": "Nessuno del party in campo."
     },
     "enemies": {
       "hint": "Chi affrontano, e in quante copie.",
@@ -631,7 +630,7 @@
       "automatic": "Formazione automatica: nessuno sprite spostato.",
       "customized_one": "{{count}} sprite disposto a mano, gli altri in formazione automatica.",
       "customized_other": "{{count}} sprite disposti a mano, gli altri in formazione automatica.",
-      "empty": "Aggiungi party o nemici alla scena per disporli in campo.",
+      "empty": "Aggiungi i nemici all'incontro per disporli in campo.",
       "reset": "Ripristina layout di default",
       "resetConfirm": "Conferma: tutti in formazione automatica",
       "resetCancel": "Annulla",
@@ -700,7 +699,8 @@
         "escape": "Deseleziona, poi chiudi"
       }
     },
-    "summary": "{{party}} PG · {{enemies}} nemici",
+    "enemyCount_one": "{{count}} nemico",
+    "enemyCount_other": "{{count}} nemici",
     "missingUnits_one": "{{count}} scheda di questo incontro non esiste più ed è stata saltata.",
     "missingUnits_other": "{{count}} schede di questo incontro non esistono più e sono state saltate.",
     "errors": {
@@ -955,7 +955,7 @@
       "heading": "Titolo",
       "texts": "Testi",
       "audio": "Audio",
-      "fighters": "Combattenti",
+      "fighters": "Nemici",
       "layout": "Disposizione",
       "outcomes": "Esiti"
     },

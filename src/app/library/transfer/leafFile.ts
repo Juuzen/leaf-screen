@@ -9,6 +9,7 @@ import {
   SoundSettingsSchema,
   UnitSchema,
   upgradeEncounterOutcomes,
+  upgradeEncounterParty,
   upgradeOutcomes,
 } from '@/domain'
 import { StudioEffectSchema } from '@/effects'
@@ -17,8 +18,8 @@ import { ThemeSchema } from '@/shared/theme/theme'
 /** Extension of the files the app exports: a zip with a manifest and the files. */
 export const LEAF_EXTENSION = '.leaf'
 export const LEAF_FORMAT = 'leaf-screen'
-/** Bumped when the manifest changes in a way older apps cannot read. */
-export const LEAF_VERSION = 1
+/** Bumped when the manifest changes in a way older apps cannot read. 2: encounters without a party. */
+export const LEAF_VERSION = 2
 
 const MANIFEST = 'manifest.json'
 const ASSET_DIR = 'assets/'
@@ -78,12 +79,18 @@ export function packLeaf(
 
 export type LeafContents = { manifest: LeafManifest; files: Map<string, Uint8Array> }
 
-/** Files made when all the endings of a battle shared one time. The input is unvalidated. */
+/**
+ * Files made when all the endings of a battle shared one time, or when each encounter had its own
+ * party (version 1). The input is unvalidated.
+ */
 function upgradeManifest(json: Record<string, unknown>): unknown {
-  const { scenes, settings } = json
+  const { version, scenes, settings } = json
   return {
     ...json,
-    scenes: Array.isArray(scenes) ? scenes.map(upgradeEncounterOutcomes) : scenes,
+    version: version === 1 ? LEAF_VERSION : version,
+    scenes: Array.isArray(scenes)
+      ? scenes.map((scene) => upgradeEncounterParty(upgradeEncounterOutcomes(scene)))
+      : scenes,
     settings:
       typeof settings === 'object' && settings !== null && 'show' in settings
         ? { ...settings, show: upgradeOutcomes(settings.show) }

@@ -102,7 +102,7 @@ function NarrativePreview({ scene }: { scene: NarrativeSceneData }) {
   )
 }
 
-/** An encounter: its field as it will look once the fighters are in. */
+/** An encounter: its field once the fighters are in, with who takes it by default. */
 function BattlePreview({ scene }: { scene: Encounter }) {
   const { t } = useTranslation()
   const party = useUnits('party')
@@ -111,7 +111,10 @@ function BattlePreview({ scene }: { scene: Encounter }) {
     () => new Map<UnitId, Unit>([...(party ?? []), ...(bestiary ?? [])].map((u) => [u.id, u])),
     [party, bestiary],
   )
-  const battle = useMemo(() => previewBattle(scene, units), [scene, units])
+  const battle = useMemo(() => {
+    const fielded = (party ?? []).filter((u) => u.fielded).map((u) => u.id)
+    return previewBattle(scene, units, fielded)
+  }, [scene, units, party])
   const enemies = scene.enemies.reduce((sum, e) => sum + e.count, 0)
 
   return (
@@ -124,9 +127,7 @@ function BattlePreview({ scene }: { scene: Encounter }) {
           <AmbienceLayer key={scene.id} effects={scene.effects} timing={PREVIEW_TIMING} />
         </ScaledStage>
       </div>
-      <SceneFacts scene={scene}>
-        {t('scenes.summary', { party: scene.partyUnitIds.length, enemies })}
-      </SceneFacts>
+      <SceneFacts scene={scene}>{t('scenes.enemyCount', { count: enemies })}</SceneFacts>
       <SendEncounterButton scene={scene} className="h-12 w-full text-base" iconClassName="h-5 w-5">
         <EnterKey />
       </SendEncounterButton>

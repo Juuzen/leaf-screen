@@ -15,17 +15,18 @@ import {
 } from '@/domain'
 import { resolveSlots, type Slot } from '@/features/display'
 
-export type PreviewScene = Pick<
-  Encounter,
-  'name' | 'partyUnitIds' | 'enemies' | 'backgroundAssetId' | 'layout'
->
+export type PreviewScene = Pick<Encounter, 'name' | 'enemies' | 'backgroundAssetId' | 'layout'>
 
 /**
  * The battle the scene would put on screen, as the players would see it once it starts.
  * Combatant ids are the layout keys, so every sprite maps straight back to its layout entry.
  */
-export function previewBattle(scene: PreviewScene, units: ReadonlyMap<UnitId, Unit>): BattleState {
-  const { combatants } = sceneCombatants(scene, units, (key) => key)
+export function previewBattle(
+  scene: PreviewScene,
+  units: ReadonlyMap<UnitId, Unit>,
+  partyIds: readonly UnitId[] = [],
+): BattleState {
+  const { combatants } = sceneCombatants(scene, partyIds, units, (key) => key)
   const presentation = createDefaultPresentation()
   return {
     ...createEmptyBattle(scene.name),

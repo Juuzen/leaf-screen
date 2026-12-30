@@ -11,7 +11,8 @@ import { renderMaster } from '../renderMaster.test-utils'
 describe('Encounters', () => {
   beforeEach(async () => {
     battleStore.setState({ battle: createEmptyBattle(), lastError: null })
-    await Promise.all([library.db.areas.clear(), library.db.scenes.clear()])
+    // Nobody in the party: nothing to choose, encounters start at once.
+    await Promise.all([library.db.areas, library.db.scenes, library.db.units].map((t) => t.clear()))
   })
 
   it('lists every encounter with its area, or none', async () => {

@@ -61,15 +61,10 @@ export function createUnitLibrary(db: LibraryDb, now: () => number) {
         await db.units.delete(id)
         const scenes = (await db.scenes.toArray()).filter(isEncounter)
         for (const scene of scenes) {
-          const partyUnitIds = scene.partyUnitIds.filter((u) => u !== id)
           const enemies = scene.enemies.filter((e) => e.unitId !== id)
-          if (
-            partyUnitIds.length !== scene.partyUnitIds.length ||
-            enemies.length !== scene.enemies.length
-          ) {
-            const layout = pruneLayout({ partyUnitIds, enemies, layout: scene.layout ?? {} })
-            await db.scenes.put({ ...scene, partyUnitIds, enemies, layout, updatedAt: now() })
-          }
+          if (enemies.length === scene.enemies.length) continue
+          const layout = pruneLayout({ enemies, layout: scene.layout ?? {} })
+          await db.scenes.put({ ...scene, enemies, layout, updatedAt: now() })
         }
       })
     },

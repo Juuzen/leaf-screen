@@ -105,12 +105,12 @@ describe('battle scenes', () => {
   it('expands party then enemies, sharing numbering across rows of the same sheet', () => {
     const { combatants, missing } = sceneCombatants(
       {
-        partyUnitIds: ['u-lyra', 'u-gone'],
         enemies: [
           { unitId: 'u-gob', count: 2 },
           { unitId: 'u-gob', count: 1 },
         ],
       },
+      ['u-lyra', 'u-gone'],
       units,
       counter(),
     )
@@ -175,7 +175,8 @@ describe('DEPLOY and START_ENCOUNTER', () => {
       },
     }
     const { combatants } = sceneCombatants(
-      { partyUnitIds: ['u-lyra'], enemies: [{ unitId: 'u-gob', count: 2 }] },
+      { enemies: [{ unitId: 'u-gob', count: 2 }] },
+      ['u-lyra'],
       units,
       counter(),
     )
