@@ -1,13 +1,4 @@
-import {
-  DoorOpen,
-  Flag,
-  Hourglass,
-  PenLine,
-  Play,
-  Skull,
-  Trophy,
-  type LucideIcon,
-} from 'lucide-react'
+import { Flag, Hourglass, Play } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -23,14 +14,8 @@ import {
 import { Button } from '@/shared/ui/Button'
 import { Popover } from '@/shared/ui/Popover'
 
+import { OUTCOME_ICONS } from '../outcomes/outcomeIcons'
 import { useSecondsLeft } from './useSecondsLeft'
-
-const OUTCOME_ICONS: Record<OutcomeKind, LucideIcon> = {
-  victory: Trophy,
-  defeat: Skull,
-  flee: DoorOpen,
-  custom: PenLine,
-}
 
 const DANGER_TRIGGER =
   'control relief inline-flex h-10 shrink-0 items-center justify-center gap-1.5 bg-danger px-4 text-sm font-medium text-on-signal hover:bg-danger-hover focus-visible:outline-danger-focus aria-expanded:bg-danger-hover'

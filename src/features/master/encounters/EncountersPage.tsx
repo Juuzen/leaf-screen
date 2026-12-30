@@ -1,14 +1,15 @@
-import { Plus, Swords } from 'lucide-react'
+import { Flag, Plus, Swords } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 
 import { useAreas, useEncounters } from '@/app/library/hooks'
 import { library } from '@/app/library/library'
-import { createEncounter } from '@/domain'
+import { createEncounter, type ShowDefaults, type SoundSettings } from '@/domain'
 import { Button } from '@/shared/ui/Button'
 
 import { AssetThumb } from '../assets/AssetThumb'
+import { OutcomesDialog } from '../outcomes/OutcomesDialog'
 import { BattleInProgressNote, SendEncounterButton } from '../scenes/SendEncounterButton'
 import { scenePath } from '../shell/sections'
 
@@ -19,6 +20,10 @@ export function EncountersPage() {
   const encounters = useEncounters()
   const areaName = new Map((useAreas() ?? []).map((a) => [a.id, a.name]))
   const [busy, setBusy] = useState(false)
+  const [outcomes, setOutcomes] = useState<{
+    defaults: ShowDefaults
+    sounds: SoundSettings
+  } | null>(null)
 
   const create = async () => {
     setBusy(true)
@@ -26,6 +31,12 @@ export function EncountersPage() {
     await library.addScene(createEncounter(id, t('stage.scenes.newBattle')), null)
     void navigate(`${scenePath(id)}?new=1`)
   }
+
+  const editOutcomes = async () =>
+    setOutcomes({
+      defaults: await library.getShowDefaults(),
+      sounds: await library.getSoundSettings(),
+    })
 
   if (!encounters) return null
   return (
@@ -43,10 +54,16 @@ export function EncountersPage() {
           </h2>
           <p className="max-w-prose text-sm text-muted">{t('encounters.intro')}</p>
         </div>
-        <Button variant="primary" disabled={busy} onClick={() => void create()}>
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          {t('stage.scenes.newBattle')}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => void editOutcomes()}>
+            <Flag className="h-4 w-4" aria-hidden="true" />
+            {t('outcome.settings.open')}
+          </Button>
+          <Button variant="primary" disabled={busy} onClick={() => void create()}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {t('stage.scenes.newBattle')}
+          </Button>
+        </div>
       </header>
       <BattleInProgressNote />
       {encounters.length === 0 ? (
@@ -85,6 +102,7 @@ export function EncountersPage() {
           ))}
         </ul>
       )}
+      {outcomes && <OutcomesDialog {...outcomes} onClose={() => setOutcomes(null)} />}
     </section>
   )
 }
