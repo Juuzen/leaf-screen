@@ -981,7 +981,8 @@
     "default": "Predefinita ({{value}})",
     "videoSound": "Suono del video",
     "videoSoundHint": "Il video suona insieme alla musica, con gli stessi volumi e le stesse dissolvenze.",
-    "noFade": "Nessuna"
+    "noFade": "Nessuna",
+    "play": "Riproduci"
   },
   "appearance": {
     "title": "Aspetto",
@@ -1180,7 +1181,27 @@
     "delete": "Elimina incontro",
     "duplicate": "Duplica incontro",
     "edit": "Modifica incontro",
-    "busy": "C'è già una battaglia in corso: terminala prima di mandare in onda un altro incontro."
+    "busy": "C'è già una battaglia in corso: terminala prima di mandare in onda un altro incontro.",
+    "labels": {
+      "title": "Etichette",
+      "placeholder": "Aggiungi un'etichetta",
+      "full": "Non ce ne stanno altre",
+      "remove": "Togli etichetta {{label}}",
+      "filter": "Filtra per etichetta"
+    },
+    "table": {
+      "name": "Incontro",
+      "labels": "Etichette",
+      "area": "Area",
+      "enemies": "Nemici",
+      "commands": "Comandi"
+    },
+    "noMatch": "Nessun incontro corrisponde ai filtri.",
+    "clearFilters": "Togli i filtri",
+    "range": "{{from}}–{{to}} di {{total}}",
+    "pages": "Pagine",
+    "previous": "Pagina precedente",
+    "next": "Pagina successiva"
   },
   "heading": {
     "title": "Titolo e sottotitolo",

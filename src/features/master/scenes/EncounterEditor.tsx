@@ -27,10 +27,12 @@ import { EditorHeader } from './EditorHeader'
 import { EditorSection, EmptyNote } from './EditorSection'
 import { EditorTabs } from './EditorTabs'
 import { EnemyRow } from './EnemyRow'
+import { LabelsField } from './LabelsField'
 import { LayoutSection } from './LayoutSection'
 import { PICTURE_FADE_CHOICES } from './secondsChoices'
 import { SecondsSelect } from './SecondsSelect'
 import { BattleInProgressNote, SendEncounterButton } from './SendEncounterButton'
+import { TransitionPreview } from './TransitionPreview'
 import { TransitionSelect } from './TransitionSelect'
 
 type Props = {
@@ -47,6 +49,7 @@ export function EncounterEditor({ scene, autoFocusName }: Props) {
   const bestiary = useMemo(() => bestiaryRows ?? [], [bestiaryRows])
   const [draft, setDraft] = useState(() => ({
     name: scene.name,
+    labels: scene.labels,
     enemies: scene.enemies,
     backgroundAssetId: scene.backgroundAssetId,
     audio: scene.audio,
@@ -80,6 +83,8 @@ export function EncounterEditor({ scene, autoFocusName }: Props) {
     (layout: SceneLayout) => previewBattle({ ...draft, layout }, units),
     [draft, units],
   )
+  const entering = useMemo(() => previewBattle(draft, units), [draft, units])
+  const entrance = draft.transition ?? defaults.transition
 
   const fighters = (
     <EditorSection
@@ -171,6 +176,11 @@ export function EncounterEditor({ scene, autoFocusName }: Props) {
             className="max-w-xs flex-1 basis-52"
           />
         </div>
+        <TransitionPreview
+          battle={entering}
+          transition={entrance === 'none' ? null : entrance}
+          fadeSeconds={draft.fadeSeconds ?? defaults.fadeSeconds}
+        />
       </EditorSection>
     </div>
   )
@@ -186,6 +196,7 @@ export function EncounterEditor({ scene, autoFocusName }: Props) {
         note={t('scenes.enemyCount', { count: enemyCount })}
         command={parsed.success && <SendEncounterButton scene={parsed.data} />}
       />
+      <LabelsField value={draft.labels} onChange={(labels) => set({ labels })} />
       <BattleInProgressNote besides={scene.id} />
 
       <EditorTabs

@@ -255,6 +255,27 @@ describe('Battle scene editor', () => {
     })
   })
 
+  it('gives labels to an encounter, spelled as they already are elsewhere', async () => {
+    await library.addScene(
+      { ...(createEncounter('altro', 'Altro') as Encounter), labels: ['Porto'] },
+      null,
+    )
+    await library.addScene(createEncounter('e1', 'Agguato'), null)
+    const user = userEvent.setup()
+    renderMaster('/master/scenes/e1')
+    const field = await screen.findByLabelText('Etichette')
+    await waitFor(() =>
+      expect(document.querySelector('datalist option')).toHaveAttribute('value', 'Porto'),
+    )
+    await user.type(field, 'porto{Enter}notte,Boss')
+    await user.tab()
+    const saved = async () => ((await library.getScene('e1')) as Encounter).labels
+    await waitFor(async () => expect(await saved()).toEqual(['Porto', 'notte', 'Boss']))
+    await user.click(screen.getByRole('button', { name: 'Togli etichetta notte' }))
+    expect(field).toHaveFocus()
+    await waitFor(async () => expect(await saved()).toEqual(['Porto', 'Boss']))
+  })
+
   it('restores the default layout, keeping the mirroring', async () => {
     const transform = { x: 300, y: 600, scale: 2, rotation: 15 }
     await library.saveScene({

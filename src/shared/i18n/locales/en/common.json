@@ -981,7 +981,8 @@
     "default": "Default ({{value}})",
     "videoSound": "Video sound",
     "videoSoundHint": "The video plays its sound along with the music, at the same volumes and with the same fades.",
-    "noFade": "None"
+    "noFade": "None",
+    "play": "Play"
   },
   "appearance": {
     "title": "Appearance",
@@ -1180,7 +1181,27 @@
     "delete": "Delete encounter",
     "duplicate": "Duplicate encounter",
     "edit": "Edit encounter",
-    "busy": "A battle is already in progress: end it before sending another encounter on air."
+    "busy": "A battle is already in progress: end it before sending another encounter on air.",
+    "labels": {
+      "title": "Labels",
+      "placeholder": "Add a label",
+      "full": "No room for more",
+      "remove": "Remove label {{label}}",
+      "filter": "Filter by label"
+    },
+    "table": {
+      "name": "Encounter",
+      "labels": "Labels",
+      "area": "Area",
+      "enemies": "Enemies",
+      "commands": "Commands"
+    },
+    "noMatch": "No encounter matches the filters.",
+    "clearFilters": "Clear filters",
+    "range": "{{from}}–{{to}} of {{total}}",
+    "pages": "Pages",
+    "previous": "Previous page",
+    "next": "Next page"
   },
   "heading": {
     "title": "Title and subtitle",
