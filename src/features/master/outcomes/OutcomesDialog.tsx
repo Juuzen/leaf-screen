@@ -69,7 +69,8 @@ export function OutcomesDialog({ defaults, sounds, onClose }: Props) {
           {t('outcome.settings.close')}
         </Button>
       </header>
-      <div className="flex min-h-0 flex-col gap-5 overflow-y-auto p-5">
+      {/* Relative: the hidden file inputs scroll with it, instead of stretching the dialog. */}
+      <div className="relative flex min-h-0 flex-col gap-5 overflow-y-auto p-5">
         <p className="max-w-prose text-sm text-muted">{t('outcome.settings.intro')}</p>
         <OutcomeCards value={value} onChange={setValue} />
       </div>
