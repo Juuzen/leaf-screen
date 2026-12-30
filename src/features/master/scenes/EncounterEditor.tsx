@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useSoundSettings } from '@/app/library/assetHooks'
 import { useShowDefaults, useUnits } from '@/app/library/hooks'
 import { library } from '@/app/library/library'
 import {
@@ -19,6 +20,7 @@ import { AudioSection } from '../audio/AudioSection'
 import { IntroField } from '../audio/IntroField'
 import { EffectsPickList } from '../effects/EffectsPickList'
 import { useAutosave } from '../library/useAutosave'
+import { OutcomeCards } from '../outcomes/OutcomeCards'
 import { SceneLayoutEditor } from './layout/SceneLayoutEditor'
 import { EditorHeader } from './EditorHeader'
 import { EditorSection, EmptyNote } from './EditorSection'
@@ -39,6 +41,7 @@ type Props = {
 export function EncounterEditor({ scene, autoFocusName }: Props) {
   const { t } = useTranslation()
   const defaults = useShowDefaults() ?? DEFAULT_SHOW_DEFAULTS
+  const sounds = useSoundSettings()
   const partyRows = useUnits('party')
   const bestiaryRows = useUnits('enemy')
   const party = useMemo(() => partyRows ?? [], [partyRows])
@@ -56,9 +59,9 @@ export function EncounterEditor({ scene, autoFocusName }: Props) {
     fadeSeconds: scene.fadeSeconds,
     outcomes: scene.outcomes,
   }))
-  const [tab, setTab] = useState<'fighters' | 'layout' | 'setting' | 'effects' | 'audio'>(
-    'fighters',
-  )
+  const [tab, setTab] = useState<
+    'fighters' | 'layout' | 'setting' | 'effects' | 'audio' | 'outcomes'
+  >('fighters')
   const [editingLayout, setEditingLayout] = useState(false)
   const set = (changes: Partial<typeof draft>) => setDraft((d) => ({ ...d, ...changes }))
   // A file deleted from the library is cleared here too.
@@ -239,6 +242,20 @@ export function EncounterEditor({ scene, autoFocusName }: Props) {
                   audio={draft.audio}
                   defaultFade={defaults.musicFadeSeconds}
                   onChange={(audio) => set({ audio })}
+                />
+              </>
+            ),
+          },
+          {
+            key: 'outcomes',
+            label: t('sceneEditor.tabs.outcomes'),
+            content: (
+              <>
+                <p className="max-w-prose text-sm text-muted">{t('outcome.settings.ownIntro')}</p>
+                <OutcomeCards
+                  value={draft.outcomes}
+                  general={{ outcomes: defaults.outcomes, music: sounds.outcomes }}
+                  onChange={(outcomes) => set({ outcomes })}
                 />
               </>
             ),

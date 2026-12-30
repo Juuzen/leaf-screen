@@ -8,6 +8,7 @@ import {
   NO_AUDIO,
   DEFAULT_FRAMING,
   createEncounter,
+  createDefaultSoundSettings,
   createEmptyBattle,
   createEmptyShow,
   createNarrativeScene,
@@ -15,6 +16,7 @@ import {
   createUnit,
   NO_OWN_OUTCOMES,
   type Area,
+  type Encounter,
 } from '@/domain'
 import { resolveSlots } from '@/features/display'
 
@@ -76,6 +78,62 @@ describe('Battle scene editor', () => {
       'Goblin 2',
     ])
   }, 15_000) // the longest path of the Master: Regia, editor, Battle page
+
+  describe('its outcomes', () => {
+    const saved = async () => (await library.getScene('s')) as Encounter
+    const outcomes = async () => (await saved()).outcomes
+
+    async function openOutcomes() {
+      await library.addScene(createEncounter('s', 'Bosco'), porto.id)
+      const user = userEvent.setup()
+      renderMaster('/master/scenes/s')
+      const editor = await screen.findByRole('article', { name: 'Bosco' })
+      await user.click(within(editor).getByRole('tab', { name: 'Esiti' }))
+      const victory = within(within(editor).getByRole('region', { name: 'Vittoria' }))
+      return { user, victory }
+    }
+
+    it('follow the general ones until changed, one by one', async () => {
+      const { user, victory } = await openOutcomes()
+      const time = victory.getByLabelText('Durata')
+      expect(within(time).getByRole('option', { selected: true })).toHaveTextContent(
+        'Predefinita (10 s)',
+      )
+      const back = victory.getByRole('button', { name: 'Torna agli esiti generali' })
+      expect(back).toBeDisabled()
+
+      await user.selectOptions(time, '30 s')
+      const own = { ...NO_OWN_OUTCOMES.victory, seconds: 30 }
+      await waitFor(async () =>
+        expect(await outcomes()).toEqual({ ...NO_OWN_OUTCOMES, victory: own }),
+      )
+      await user.click(back)
+      await waitFor(async () => expect(await outcomes()).toEqual(NO_OWN_OUTCOMES))
+      expect(back).toBeDisabled()
+    })
+
+    it('the general music can be looped here, or silenced', async () => {
+      const blob = new Blob(['x'], { type: 'audio/ogg' })
+      const fanfare = await library.addAsset({ name: 'Fanfara', blob, role: 'music' })
+      const sounds = createDefaultSoundSettings()
+      sounds.outcomes.victory = { assetId: fanfare.id, loop: false }
+      await library.saveSoundSettings(sounds)
+
+      const { user, victory } = await openOutcomes()
+      expect(await victory.findByText('Fanfara')).toBeInTheDocument()
+      expect(victory.getByText('Predefinita')).toBeInTheDocument()
+      await user.click(victory.getByRole('switch', { name: 'In loop' }))
+      await waitFor(async () =>
+        expect((await outcomes()).victory.music).toEqual({ assetId: fanfare.id, loop: true }),
+      )
+      expect(victory.queryByText('Predefinita')).not.toBeInTheDocument()
+
+      await user.click(victory.getByRole('button', { name: 'Musica: Togli' }))
+      await waitFor(async () => expect((await outcomes()).victory.music?.assetId).toBeNull())
+      expect((await library.getSoundSettings()).outcomes.victory.assetId).toBe(fanfare.id)
+      await library.db.settings.clear()
+    })
+  })
 
   it('a deleted enemy sheet disappears from the scene', async () => {
     await library.saveScene({

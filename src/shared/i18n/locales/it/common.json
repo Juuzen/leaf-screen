@@ -774,6 +774,7 @@
     },
     "settings": {
       "open": "Esiti",
+      "ownIntro": "Come finisce questo incontro. Ciò che non cambi resta come negli esiti generali, che trovi nella pagina Incontri.",
       "title": "Esiti di battaglia",
       "intro": "Valgono per ogni incontro che non ne indica di propri. Passata la durata, il banner se ne va e lo schermo torna alla scena di prima, o al nero.",
       "close": "Chiudi",
@@ -927,7 +928,8 @@
       "texts": "Testi",
       "audio": "Audio",
       "fighters": "Combattenti",
-      "layout": "Disposizione"
+      "layout": "Disposizione",
+      "outcomes": "Esiti"
     },
     "background": "Immagine di sfondo",
     "entrance": "Entrata in scena",

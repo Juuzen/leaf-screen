@@ -28,8 +28,13 @@ function EndBattleForm({ onDone }: { onDone: () => void }) {
   const hintId = useId()
   const suggested = useBattleStore((s) => suggestedOutcome(s.battle))
   const [kind, setKind] = useState<OutcomeKind>(suggested ?? 'victory')
-  const [text, setText] = useState('')
-  const missing = kind === 'custom' && text.trim() === ''
+  const outcomes = useBattleStore((s) => s.battle.outcomes)
+  /** null until the GM writes: the words set for the ending chosen. */
+  const [written, setWritten] = useState<string | null>(null)
+  const text = written ?? outcomes[kind].text
+  /** What the banner says when left empty. */
+  const fallback = outcomes[kind].text || (kind === 'custom' ? '' : t(`outcome.default.${kind}`))
+  const missing = text.trim() === '' && fallback === ''
 
   const submit = () => {
     if (missing) return
@@ -83,14 +88,14 @@ function EndBattleForm({ onDone }: { onDone: () => void }) {
           maxLength={MAX_OUTCOME_TEXT}
           aria-describedby={hintId}
           aria-invalid={missing || undefined}
-          placeholder={kind === 'custom' ? '' : t(`outcome.default.${kind}`)}
-          onChange={(e) => setText(e.target.value)}
+          placeholder={fallback}
+          onChange={(e) => setWritten(e.target.value)}
           className="h-10 rounded-md bg-field px-3 text-sm text-ink ring-1 ring-edge placeholder:text-faint focus:ring-focus focus:outline-none"
         />
         <p id={hintId} className="text-xs text-muted">
-          {kind === 'custom'
-            ? t('master.battle.endTextRequired')
-            : t('master.battle.endTextDefault', { text: t(`outcome.default.${kind}`) })}
+          {fallback
+            ? t('master.battle.endTextDefault', { text: fallback })
+            : t('master.battle.endTextRequired')}
         </p>
       </div>
       <Button type="submit" variant="primary" disabled={missing}>

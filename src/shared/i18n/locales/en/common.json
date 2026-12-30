@@ -774,6 +774,7 @@
     },
     "settings": {
       "open": "Outcomes",
+      "ownIntro": "How this encounter ends. What you leave alone stays as in the general outcomes, on the Encounters page.",
       "title": "Battle outcomes",
       "intro": "They apply to every encounter that sets none of its own. Once its time is up, the banner leaves and the screen goes back to the scene before, or to black.",
       "close": "Close",
@@ -927,7 +928,8 @@
       "texts": "Texts",
       "audio": "Audio",
       "fighters": "Fighters",
-      "layout": "Layout"
+      "layout": "Layout",
+      "outcomes": "Outcomes"
     },
     "background": "Background picture",
     "entrance": "Entrance",
