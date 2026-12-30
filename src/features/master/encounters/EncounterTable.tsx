@@ -31,6 +31,7 @@ function Row({ encounter, areas }: { encounter: Encounter; areas: Area[] }) {
           </span>
           <Link
             to={scenePath(encounter.id)}
+            title={encounter.name}
             className="line-clamp-2 min-w-0 font-display text-lg leading-snug font-semibold tracking-wide break-words text-ink-bright underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             {encounter.name}

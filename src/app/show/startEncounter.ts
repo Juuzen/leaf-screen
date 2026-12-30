@@ -22,9 +22,9 @@ import { rememberArea } from './session'
 export type StartEncounterResult = { ok: boolean; missing: number }
 
 /**
- * "Manda in onda" of an encounter, with the characters the GM chose: they bring the PV/PM stored on their sheets,
- * enemies enter numbered and at full strength, and the battle takes the screen (see
- * linkBattleToShow). `missing` counts the sheets that no longer exist. Not over the black of a
+ * "Manda in onda" of an encounter, with the characters the GM chose: they bring the PV/PM stored
+ * on their sheets, enemies enter numbered and at full strength, and the battle takes the screen
+ * (see linkBattleToShow). `missing` counts the sheets that no longer exist. Not over the black of a
  * rest, as for the scenes (see goLive).
  */
 export async function startEncounter(

@@ -34,7 +34,7 @@ Una regia per il tavolo da gioco: scene, musica, effetti e testi mandati in onda
 ## Capabilities and Constraints
 
 - Regole tracciate: PV, PM, Crisi (`0 < PV ≤ floor(PV max / 2)`), KO. Status (Lento, Confuso, Debole, Scosso, Furente, Avvelenato) solo visivi. PI non gestiti.
-- **Scene** (immagine, GIF o video) raccolte in **aree**, i luoghi della campagna; **incontri**, le battaglie preparate, con una sezione propria. L'area è facoltativa per entrambi. Un incontro va in onda come una scena, dalla Regia o dalla sezione Incontri.
+- **Scene** (immagine, GIF o video) raccolte in **aree**, i luoghi della campagna; **incontri**, le battaglie preparate, con una sezione propria. L'area è facoltativa per entrambi. Un incontro va in onda come una scena, dalla Regia o dalla sezione Incontri, e a ogni avvio il GM conferma chi del party scende in campo. Gli incontri si ritrovano per nome e per etichette libere.
 - Una scena ha inquadratura dell'immagine (posizione, zoom, rotazione, ribaltamenti), dissolvenza, effetti d'ambiente, blocco titolo e sottotitolo, testi liberi, musiche e suoni ambientali. Font inclusi o caricati. Fuori programma: testo rapido e schermo nero, con o senza musica.
 - Fasi di battaglia: "Manda in onda" → Intro, solo se l'incontro ha una traccia di intro (campo vuoto, azioni bloccate finché suona) → In corso → Terminata (banner dell'esito, a tempo) → ritorno automatico alla scena di prima, o al nero. Una battaglia alla volta: un altro incontro aspetta la fine, una scena la interrompe solo dopo conferma.
 - Informazioni sui nemici: nome, status, Crisi/KO sempre visibili; PV/PM solo se rivelati dal GM. Finestra nemici manuale o automatica.

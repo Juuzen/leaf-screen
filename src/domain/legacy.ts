@@ -5,8 +5,8 @@ import { DEFAULT_SHOW_DEFAULTS } from './showDefaults'
 
 /**
  * Data written before phases 20, 22, 39 and 42, brought to the current shape. Shared by everything
- * that reads old data: the library database, the state kept by the Master, the .leaf files. The input is
- * unvalidated; the result still goes through its schema.
+ * that reads old data: the library database, the state kept by the Master, the .leaf files. The
+ * input is unvalidated; the result still goes through its schema.
  */
 type Raw = Record<string, unknown>
 

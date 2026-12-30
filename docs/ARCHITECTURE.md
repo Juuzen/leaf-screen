@@ -586,6 +586,15 @@ Il progetto si chiama **Leaf Screen**: "Fable" era troppo vicino a "Fabula", che
 - **Chi scrive cosa**: `saveFormations` e `setFielded` toccano solo il loro campo; l'editor della scheda salva con `saveSheet`, che li rilegge dal database. Così un autosalvataggio in ritardo non riporta indietro una posizione.
 - **Versioni**: nessuna nuova, bastano i valori predefiniti dello schema.
 
+## Incontri: solo nemici, etichette e tabella (fase 42)
+
+- **L'incontro non sa più chi del party combatte.** `Encounter` perde `partyUnitIds`; il layout ha solo chiavi `enemy:` (l'anteprima del Party usa le `party:` senza salvarle). `sceneCombatants(scene, partyIds, …)` e `startEncounter(scene, partyIds)` ricevono i personaggi a parte.
+- **"Manda in onda" chiede chi scende in campo** (`scenes/PartyDialog`, montato una volta nella shell, aperto da `useSendEncounter`): parte da `Unit.fielded` e non lo cambia. Non si apre se il party è vuoto (l'incontro parte subito), né con una battaglia o un riposo in corso. Sotto il banner di una battaglia finita mostra i PV del campo, non ancora tornati sulle schede.
+- **Etichette** (`domain/labels.ts`): parole libere sull'incontro, 12 al massimo da 30 caratteri. Non c'è un registro: un'etichetta esiste finché un incontro la usa. Le maiuscole non contano, e chi la riscrive prende la grafia già in uso.
+- **Pagina Incontri** (`encounters/`): tabella da 10 righe per pagina, filtro per nome e per etichette (tutte quelle scelte). `encounterList.ts` tiene la logica pura e i filtri, in memoria fino alla chiusura dell'app. Il menu "⋯" è quello delle card della Regia (`SceneMenu`).
+- **Anteprima dell'ingresso** (`scenes/TransitionPreview`): è `ProgramScreen`, lo schermo dei giocatori, con uno `ShowState` finto che passa dal nero alla battaglia. Tempi, transizioni e "riduci movimento" sono quindi quelli veri; il suono no.
+- **Versioni**: Dexie v9 e `LEAF_VERSION` 2. `upgradeEncounterParty` toglie il party e i suoi posti dai vecchi incontri, nella libreria e nei file v1, che si leggono ancora; un'app precedente rifiuta un file v2 dicendo che è più recente. Battaglia, show e protocollo non cambiano. L'esportazione di un'area non porta più le schede del party; il backup completo sì.
+
 Le sezioni sopra che parlano di preparazione, "Inizia battaglia", "Termina scena" e richiamo rapido descrivono le fasi in cui sono nate.
 
 ## Roadmap
@@ -633,3 +642,4 @@ Le sezioni sopra che parlano di preparazione, "Inizia battaglia", "Termina scena
 | 39   | Esiti configurabili: testo, durata e musica di ognuno, in generale dalla pagina Incontri e nel singolo incontro                                                                  | ✅    |
 | 40   | Fine automatica della battaglia con un lato tutto KO: attesa dopo l'animazione, conto in plancia, interruttori per vittoria e sconfitta                                          | ✅    |
 | 41   | Disposizione del party una volta per tutti gli incontri, dalla pagina Party, e chi scende in campo di default                                                                    | ✅    |
+| 42   | Incontri di soli nemici: chi scende in campo si sceglie a "Manda in onda"; tabella con filtri ed etichette, anteprima dell'ingresso                                              | ✅    |
