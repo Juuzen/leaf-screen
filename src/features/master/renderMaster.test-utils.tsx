@@ -1,4 +1,5 @@
-import { render } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
+import type { UserEvent } from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 
 import { AudioLibraryPage } from './assets/AudioLibraryPage'
@@ -41,4 +42,22 @@ export function renderMaster(path = '/master/battle') {
   )
   render(<RouterProvider router={router} />)
   return router
+}
+
+/** jsdom has no modal dialogs. */
+export function fakeDialogs() {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false
+    this.dispatchEvent(new Event('close'))
+  }
+}
+
+export const partyDialog = () => screen.findByRole('dialog', { name: 'Chi scende in campo?' })
+
+/** An encounter goes on air with the party already chosen. Needs fakeDialogs. */
+export async function confirmParty(user: UserEvent) {
+  await user.click(within(await partyDialog()).getByRole('button', { name: 'Manda in onda' }))
 }

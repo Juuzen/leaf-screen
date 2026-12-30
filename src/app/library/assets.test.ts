@@ -107,7 +107,7 @@ describe('library files', () => {
       areaId: 'area',
       order: 0,
       name: 'Porto',
-      partyUnitIds: [],
+      labels: [],
       enemies: [],
       backgroundAssetId: null,
       audio: singleTrack(music.id),

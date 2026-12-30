@@ -4,6 +4,7 @@ import {
   enemyLayoutKey,
   partyLayoutKey,
   upgradeEncounterOutcomes,
+  upgradeEncounterParty,
   upgradeOutcomes,
   upgradeScene,
   upgradeSceneAudio,
@@ -135,6 +136,11 @@ export class LibraryDb extends Dexie {
       if (defaults) {
         await tx.table('settings').put({ ...defaults, value: upgradeOutcomes(defaults.value) })
       }
+    })
+    // v9: encounters lose their party: its formation is on the sheets, who fights is chosen live.
+    this.version(9).upgrade(async (tx) => {
+      const scenes: unknown[] = await tx.table('scenes').toArray()
+      await tx.table('scenes').bulkPut(scenes.map(upgradeEncounterParty))
     })
   }
 }

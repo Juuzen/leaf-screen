@@ -22,7 +22,7 @@ import {
 } from '@/domain'
 import { resolveSlots } from '@/features/display'
 
-import { renderMaster } from '../renderMaster.test-utils'
+import { confirmParty, fakeDialogs, renderMaster } from '../renderMaster.test-utils'
 import { useRegia } from '../stage/regiaStore'
 
 const lyra = createUnit({ id: 'lyra', kind: 'party', name: 'Lyra', maxHp: 40 })
@@ -44,6 +44,7 @@ async function reset() {
 
 describe('Battle scene editor', () => {
   beforeEach(reset)
+  beforeEach(fakeDialogs)
 
   it('makes a new encounter from the Regia and sends it on air, on the Battle page', async () => {
     const user = userEvent.setup()
@@ -55,22 +56,24 @@ describe('Battle scene editor', () => {
     expect(name).toHaveFocus()
     await user.clear(name)
     await user.type(name, 'Agguato al porto')
-    await user.click(await within(editor).findByRole('checkbox', { name: /Lyra/ }))
+    // The party is chosen when it goes on air, not here.
+    expect(within(editor).queryByRole('checkbox', { name: /Lyra/ })).toBeNull()
     await user.selectOptions(within(editor).getByLabelText('Aggiungi nemico'), 'Goblin (Bestia)')
     await user.click(within(editor).getByRole('button', { name: 'Uno in più: Goblin' }))
-    expect(within(editor).getByText('1 PG · 2 nemici')).toBeInTheDocument()
+    expect(within(editor).getByText('2 nemici')).toBeInTheDocument()
 
     await waitFor(async () =>
       expect(await library.listScenes()).toMatchObject([
         {
           name: 'Agguato al porto',
-          partyUnitIds: ['lyra'],
+          labels: [],
           enemies: [{ unitId: 'gob', count: 2 }],
         },
       ]),
     )
 
     await user.click(within(editor).getByRole('button', { name: 'Manda in onda' }))
+    await confirmParty(user)
     await waitFor(() => expect(router.state.location.pathname).toBe('/master/battle'))
     expect(await screen.findByRole('region', { name: 'Campo' })).toBeInTheDocument()
     expect(battleStore.getState().battle.phase).toBe('active')
@@ -164,7 +167,7 @@ describe('Battle scene editor', () => {
       areaId: porto.id,
       order: 0,
       name: 'Bosco',
-      partyUnitIds: [],
+      labels: [],
       enemies: [{ unitId: 'gob', count: 3 }],
       backgroundAssetId: null,
       audio: NO_AUDIO,
@@ -189,7 +192,7 @@ describe('Battle scene editor', () => {
       areaId: porto.id,
       order: 0,
       name: 'Bosco',
-      partyUnitIds: ['lyra'],
+      labels: [],
       enemies: [{ unitId: 'gob', count: 2 }],
       backgroundAssetId: null,
       audio: NO_AUDIO,
@@ -245,10 +248,32 @@ describe('Battle scene editor', () => {
     expect(within(editor).getByText(/1 sprite disposto a mano/)).toBeInTheDocument()
 
     await user.click(within(editor).getByRole('button', { name: 'Manda in onda' }))
+    await confirmParty(user)
     await waitFor(() => {
       const goblin2 = battleStore.getState().battle.combatants.find((c) => c.name === 'Goblin 2')
       expect(goblin2).toMatchObject({ placement: { scale: 1.5 }, depth: 1, flipSprite: true })
     })
+  })
+
+  it('gives labels to an encounter, spelled as they already are elsewhere', async () => {
+    await library.addScene(
+      { ...(createEncounter('altro', 'Altro') as Encounter), labels: ['Porto'] },
+      null,
+    )
+    await library.addScene(createEncounter('e1', 'Agguato'), null)
+    const user = userEvent.setup()
+    renderMaster('/master/scenes/e1')
+    const field = await screen.findByLabelText('Etichette')
+    await waitFor(() =>
+      expect(document.querySelector('datalist option')).toHaveAttribute('value', 'Porto'),
+    )
+    await user.type(field, 'porto{Enter}notte,Boss')
+    await user.tab()
+    const saved = async () => ((await library.getScene('e1')) as Encounter).labels
+    await waitFor(async () => expect(await saved()).toEqual(['Porto', 'notte', 'Boss']))
+    await user.click(screen.getByRole('button', { name: 'Togli etichetta notte' }))
+    expect(field).toHaveFocus()
+    await waitFor(async () => expect(await saved()).toEqual(['Porto', 'Boss']))
   })
 
   it('restores the default layout, keeping the mirroring', async () => {
@@ -261,8 +286,8 @@ describe('Battle scene editor', () => {
       areaId: porto.id,
       order: 0,
       name: 'Bosco',
-      partyUnitIds: ['lyra'],
-      enemies: [{ unitId: 'gob', count: 1 }],
+      labels: [],
+      enemies: [{ unitId: 'gob', count: 2 }],
       backgroundAssetId: null,
       audio: NO_AUDIO,
       intro: null,
@@ -270,7 +295,7 @@ describe('Battle scene editor', () => {
       transition: null,
       layout: {
         'enemy:gob:1': { transform, depth: 2, flip: true },
-        'party:lyra': { transform: { ...transform, x: 1500 }, depth: null, flip: false },
+        'enemy:gob:2': { transform, depth: null, flip: false },
       },
       updatedAt: 0,
     })
@@ -289,17 +314,6 @@ describe('Battle scene editor', () => {
     expect(await within(editor).findByText(/Formazione automatica/)).toBeInTheDocument()
   })
 })
-
-/** jsdom has no modal dialogs. */
-function fakeDialogs() {
-  HTMLDialogElement.prototype.showModal = function () {
-    this.open = true
-  }
-  HTMLDialogElement.prototype.close = function () {
-    this.open = false
-    this.dispatchEvent(new Event('close'))
-  }
-}
 
 describe('Narrative scene editor', () => {
   beforeEach(async () => {

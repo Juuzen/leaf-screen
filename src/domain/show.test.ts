@@ -47,9 +47,7 @@ describe('scenes', () => {
     expect(SceneSchema.safeParse({ ...narrative(), kind: 'cutscene' }).success).toBe(false)
   })
 
-  it('keep their rules: a party member joins a battle once, text ids are unique', () => {
-    const battle = { ...createEncounter('agguato', 'Agguato'), ...placed }
-    expect(SceneSchema.safeParse({ ...battle, partyUnitIds: ['lyra', 'lyra'] }).success).toBe(false)
+  it('keep their rules: text ids are unique', () => {
     expect(SceneSchema.safeParse(narrative({ texts: [title, title] })).success).toBe(false)
   })
 

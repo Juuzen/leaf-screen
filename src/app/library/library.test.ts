@@ -1,7 +1,14 @@
 import { Dexie } from 'dexie'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { NO_AUDIO, createProfile, createUnit, NO_OWN_OUTCOMES, type Encounter } from '@/domain'
+import {
+  NO_AUDIO,
+  createNarrativeScene,
+  createProfile,
+  createUnit,
+  NO_OWN_OUTCOMES,
+  type Encounter,
+} from '@/domain'
 import { LibraryDb } from '@/infra/library/libraryDb'
 
 import { createLibrary, type Library } from './library'
@@ -21,7 +28,7 @@ const scene: Encounter = {
   areaId: 'area',
   order: 0,
   name: 'Agguato al porto',
-  partyUnitIds: ['lyra', 'bastian'],
+  labels: [],
   enemies: [{ unitId: 'gob', count: 3 }],
   backgroundAssetId: null,
   audio: NO_AUDIO,
@@ -118,9 +125,8 @@ describe('library', () => {
     await Promise.all([lib.saveUnit(lyra), lib.saveUnit(bastian), lib.saveUnit(goblin)])
     await lib.saveScene(scene)
     await lib.deleteUnit('gob')
-    await lib.deleteUnit('lyra')
     const [saved] = await lib.listScenes()
-    expect(saved).toMatchObject({ partyUnitIds: ['bastian'], enemies: [] })
+    expect(saved).toMatchObject({ enemies: [], layout: {} })
   })
 
   it('writes party PV/PM back (clamped) and Riposo restores everyone', async () => {
@@ -197,7 +203,8 @@ describe('library database upgrade', () => {
       effects: 'id, name',
       settings: 'key',
     })
-    const { layout: _none, ...oldScene } = scene
+    const { layout: _none, ...rest } = scene
+    const oldScene = { ...rest, partyUnitIds: ['lyra', 'bastian'] }
     await v2.table('units').bulkPut([
       { ...lyra, flipSprite: true },
       { ...bastian, flipSprite: false },
@@ -210,13 +217,52 @@ describe('library database upgrade', () => {
     const [saved] = await upgraded.listEncounters()
     const flipped = { transform: null, depth: null, flip: true }
     expect(saved?.layout).toEqual({
-      'party:lyra': flipped,
       'enemy:gob:1': flipped,
       'enemy:gob:2': flipped,
       'enemy:gob:3': flipped,
     })
     const raw = await upgraded.db.units.get('lyra')
     expect(raw).not.toHaveProperty('flipSprite')
+    await upgraded.db.delete()
+  })
+
+  it('v9 takes the party out of the encounters, leaving the enemies where they stand', async () => {
+    const name = `test-library-upgrade-${++dbCount}`
+    const v8 = new Dexie(name)
+    v8.version(8).stores({
+      units: 'id, kind, name',
+      areas: 'id, order',
+      scenes: 'id, areaId, [areaId+order], name',
+      assets: 'id, role, kind, name',
+      assetBlobs: 'id',
+      effects: 'id, name',
+      settings: 'key',
+    })
+    const sprite = { transform: { x: 300, y: 600, scale: 1, rotation: 0 }, depth: 1, flip: true }
+    const { labels: _none, ...old } = scene
+    const { formation: _formation, fielded: _fielded, ...oldLyra } = lyra
+    await v8.table('units').put(oldLyra)
+    await v8.table('scenes').bulkPut([
+      {
+        ...old,
+        partyUnitIds: ['lyra'],
+        layout: { 'party:lyra': { ...sprite, flip: false }, 'enemy:gob:2': sprite },
+      },
+      { ...createNarrativeScene('molo', 'Il molo'), areaId: null, order: 0, updatedAt: 0 },
+    ])
+    v8.close()
+
+    const upgraded = createLibrary(new LibraryDb(name))
+    const raw = await upgraded.db.scenes.get('porto')
+    expect(raw).not.toHaveProperty('partyUnitIds')
+    expect(raw).toMatchObject({ enemies: scene.enemies, layout: { 'enemy:gob:2': sprite } })
+    expect(Object.keys((raw as Encounter).layout)).toEqual(['enemy:gob:2'])
+    expect(await upgraded.listEncounters()).toMatchObject([{ name: scene.name, labels: [] }])
+    expect(await upgraded.getScene('molo')).toMatchObject({ kind: 'narrative' })
+    // The characters start again from the automatic formation, and take the field.
+    expect(await upgraded.listUnits('party')).toMatchObject([
+      { formation: { transform: null }, fielded: true },
+    ])
     await upgraded.db.delete()
   })
 })

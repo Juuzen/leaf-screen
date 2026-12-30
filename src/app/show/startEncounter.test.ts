@@ -24,11 +24,12 @@ const goblin = createUnit({ id: 'gob', kind: 'enemy', name: 'Goblin', maxHp: 20 
 
 const add = async (id: string, changes: Partial<Encounter> = {}) =>
   (await library.addScene(
-    { ...createEncounter(id, id), partyUnitIds: ['lyra'], ...changes } as NewScene,
+    { ...createEncounter(id, id), ...changes } as NewScene,
     null,
   )) as Encounter
 const battle = () => store.getState().battle
-const start = (encounter: Encounter) => startEncounter(encounter, { library, store })
+const start = (encounter: Encounter, party = ['lyra']) =>
+  startEncounter(encounter, party, { library, store })
 
 beforeEach(async () => {
   library = createLibrary(new LibraryDb(`test-start-${++dbCount}`))
@@ -53,6 +54,24 @@ describe('startEncounter', () => {
       ['Goblin 1', 20],
       ['Goblin 2', 20],
     ])
+  })
+
+  it('takes the field with whoever was chosen, in their place in the formation', async () => {
+    const formation = {
+      transform: { x: 1500, y: 700, scale: 1, rotation: 0 },
+      depth: null,
+      flip: false,
+    }
+    await library.saveFormations({ lyra: formation })
+    const agguato = await add('agguato', { enemies: [{ unitId: 'gob', count: 1 }] })
+    expect(await start(agguato, [])).toEqual({ ok: true, missing: 0 })
+    expect(battle().combatants.map((c) => c.name)).toEqual(['Goblin'])
+    store.getState().dispatch({ type: 'END_ENCOUNTER' })
+    await start(agguato, ['lyra'])
+    expect(battle().combatants[0]).toMatchObject({
+      name: 'Lyra',
+      placement: formation.transform,
+    })
   })
 
   it('each ending is as the encounter says, else as in the settings', async () => {

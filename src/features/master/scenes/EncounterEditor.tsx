@@ -26,11 +26,13 @@ import { SceneLayoutEditor } from './layout/SceneLayoutEditor'
 import { EditorHeader } from './EditorHeader'
 import { EditorSection, EmptyNote } from './EditorSection'
 import { EditorTabs } from './EditorTabs'
-import { EnemyRow, PartyPicker } from './EncounterLineup'
+import { EnemyRow } from './EnemyRow'
+import { LabelsField } from './LabelsField'
 import { LayoutSection } from './LayoutSection'
 import { PICTURE_FADE_CHOICES } from './secondsChoices'
 import { SecondsSelect } from './SecondsSelect'
 import { BattleInProgressNote, SendEncounterButton } from './SendEncounterButton'
+import { TransitionPreview } from './TransitionPreview'
 import { TransitionSelect } from './TransitionSelect'
 
 type Props = {
@@ -43,13 +45,11 @@ export function EncounterEditor({ scene, autoFocusName }: Props) {
   const { t } = useTranslation()
   const defaults = useShowDefaults() ?? DEFAULT_SHOW_DEFAULTS
   const sounds = useSoundSettings()
-  const partyRows = useUnits('party')
   const bestiaryRows = useUnits('enemy')
-  const party = useMemo(() => partyRows ?? [], [partyRows])
   const bestiary = useMemo(() => bestiaryRows ?? [], [bestiaryRows])
   const [draft, setDraft] = useState(() => ({
     name: scene.name,
-    partyUnitIds: scene.partyUnitIds,
+    labels: scene.labels,
     enemies: scene.enemies,
     backgroundAssetId: scene.backgroundAssetId,
     audio: scene.audio,
@@ -75,83 +75,71 @@ export function EncounterEditor({ scene, autoFocusName }: Props) {
 
   const parsed = EncounterSchema.safeParse({ ...scene, ...draft, updatedAt: 0 })
   const status = useAutosave(parsed.success ? parsed.data : null, library.saveScene)
-  const enemyById = new Map(bestiary.map((u) => [u.id, u]))
   const addable = bestiary.filter((u) => !draft.enemies.some((e) => e.unitId === u.id))
   const enemyCount = draft.enemies.reduce((sum, e) => sum + e.count, 0)
-  const units = useMemo(
-    () => new Map<UnitId, Unit>([...party, ...bestiary].map((u) => [u.id, u])),
-    [party, bestiary],
-  )
+  const units = useMemo(() => new Map<UnitId, Unit>(bestiary.map((u) => [u.id, u])), [bestiary])
   const setLayout = (layout: SceneLayout) => set({ layout })
   const preview = useCallback(
     (layout: SceneLayout) => previewBattle({ ...draft, layout }, units),
     [draft, units],
   )
+  const entering = useMemo(() => previewBattle(draft, units), [draft, units])
+  const entrance = draft.transition ?? defaults.transition
 
   const fighters = (
-    <div className="grid items-start gap-8 @4xl:grid-cols-2">
-      <EditorSection title={t('scenes.sections.party')} hint={t('scenes.party.hint')}>
-        <PartyPicker
-          party={party}
-          selected={draft.partyUnitIds}
-          onChange={(partyUnitIds) => set({ partyUnitIds })}
-        />
-      </EditorSection>
-
-      <EditorSection
-        title={t('scenes.sections.enemies')}
-        hint={t('scenes.enemies.hint')}
-        action={
-          addable.length > 0 && (
-            <div className="w-60 max-w-full">
-              <select
-                aria-label={t('scenes.enemies.add')}
-                className={SELECT}
-                value=""
-                onChange={(e) =>
-                  e.target.value &&
-                  set({ enemies: [...draft.enemies, { unitId: e.target.value, count: 1 }] })
-                }
-              >
-                <option value="">{t('scenes.enemies.choose')}</option>
-                {addable.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.tag ? `${u.name} (${u.tag})` : u.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )
-        }
-      >
-        {draft.enemies.length === 0 ? (
-          <EmptyNote>{t('scenes.enemies.none')}</EmptyNote>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {draft.enemies.map((row) => (
-              <EnemyRow
-                key={row.unitId}
-                row={row}
-                unit={enemyById.get(row.unitId)}
-                onChange={(count) =>
-                  set({
-                    enemies: draft.enemies.map((e) =>
-                      e.unitId === row.unitId ? { ...e, count } : e,
-                    ),
-                  })
-                }
-                onRemove={() =>
-                  set({ enemies: draft.enemies.filter((e) => e.unitId !== row.unitId) })
-                }
-              />
-            ))}
-          </ul>
-        )}
-        {bestiary.length === 0 && (
-          <p className="text-sm text-muted">{t('scenes.enemies.noBestiary')}</p>
-        )}
-      </EditorSection>
-    </div>
+    <EditorSection
+      title={t('scenes.sections.enemies')}
+      hint={t('scenes.enemies.hint')}
+      action={
+        addable.length > 0 && (
+          <div className="w-60 max-w-full">
+            <select
+              aria-label={t('scenes.enemies.add')}
+              className={SELECT}
+              value=""
+              onChange={(e) =>
+                e.target.value &&
+                set({ enemies: [...draft.enemies, { unitId: e.target.value, count: 1 }] })
+              }
+            >
+              <option value="">{t('scenes.enemies.choose')}</option>
+              {addable.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.tag ? `${u.name} (${u.tag})` : u.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )
+      }
+    >
+      {draft.enemies.length === 0 ? (
+        <EmptyNote>{t('scenes.enemies.none')}</EmptyNote>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {draft.enemies.map((row) => (
+            <EnemyRow
+              key={row.unitId}
+              row={row}
+              unit={units.get(row.unitId)}
+              onChange={(count) =>
+                set({
+                  enemies: draft.enemies.map((e) =>
+                    e.unitId === row.unitId ? { ...e, count } : e,
+                  ),
+                })
+              }
+              onRemove={() =>
+                set({ enemies: draft.enemies.filter((e) => e.unitId !== row.unitId) })
+              }
+            />
+          ))}
+        </ul>
+      )}
+      {bestiary.length === 0 && (
+        <p className="text-sm text-muted">{t('scenes.enemies.noBestiary')}</p>
+      )}
+    </EditorSection>
   )
 
   const setting = (
@@ -188,6 +176,11 @@ export function EncounterEditor({ scene, autoFocusName }: Props) {
             className="max-w-xs flex-1 basis-52"
           />
         </div>
+        <TransitionPreview
+          battle={entering}
+          transition={entrance === 'none' ? null : entrance}
+          fadeSeconds={draft.fadeSeconds ?? defaults.fadeSeconds}
+        />
       </EditorSection>
     </div>
   )
@@ -200,9 +193,10 @@ export function EncounterEditor({ scene, autoFocusName }: Props) {
         onName={(name) => set({ name })}
         autoFocus={autoFocusName}
         status={status}
-        note={t('scenes.summary', { party: draft.partyUnitIds.length, enemies: enemyCount })}
+        note={t('scenes.enemyCount', { count: enemyCount })}
         command={parsed.success && <SendEncounterButton scene={parsed.data} />}
       />
+      <LabelsField value={draft.labels} onChange={(labels) => set({ labels })} />
       <BattleInProgressNote besides={scene.id} />
 
       <EditorTabs

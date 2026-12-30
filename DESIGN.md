@@ -606,7 +606,11 @@ I comandi della battaglia (nella pagina Battaglia, mai nella barra in alto): dur
 
 **Esiti di battaglia.** Il pulsante secondario "Esiti" accanto a "Nuovo incontro" apre un dialogo largo (64rem al massimo) che salva da solo: testata ferma con lo stato del salvataggio e "Chiudi", sotto un riquadro per esito, su due colonne se c'è posto. Ogni riquadro ha l'icona e il nome dell'esito; per vittoria e sconfitta l'interruttore "Termina da sola" con l'attesa accanto, che sparisce da spento senza spostare il resto; testo e durata sulla stessa riga, poi la musica per vittoria e sconfitta. Il segnaposto del testo dice ciò che si leggerà lasciandolo vuoto. La scheda "Esiti" dell'incontro usa gli stessi riquadri con i valori generali già visibili ("Predefinita") e un comando per riquadro che ci torna, spento se non c'è nulla di proprio.
 
-**Eliminare una scena o un incontro.** Dall'editor e dal menu della card si apre lo stesso dialogo di conferma (`ConfirmDialog`): il nome nella domanda, che cosa resta sullo schermo dei giocatori, "Annulla" secondario col focus e il comando in rosa-700. Esc annulla e il focus torna da dove si era partiti.
+**Chi scende in campo.** "Manda in onda" di un incontro apre un dialogo da 34rem: titolo in domanda, nome dell'incontro, un riquadro con casella e PV per personaggio (scelto: tinta indaco al 20% con ring), "Annulla" e "Manda in onda", primario col focus. Invio conferma, Esc annulla.
+
+**La tabella degli incontri.** Una `<table>` senza riquadro: intestazioni in Section Label, righe divise da una linea, miniatura 80×48 e nome in Title (due righe al massimo), etichette in targhette da 13px, area, numero dei nemici a destra in cifre tabellari, "Manda in onda" secondario e menu "⋯". Sopra, la ricerca e le etichette come pulsanti da 32px (`aria-pressed`, stessa tinta della selezione); sotto, "1–10 di 23" e due frecce solo se serve un'altra pagina.
+
+**Eliminare una scena o un incontro.** Dall'editor e dal menu di una card o di una riga si apre lo stesso dialogo di conferma (`ConfirmDialog`): il nome nella domanda, che cosa resta sullo schermo dei giocatori, "Annulla" secondario col focus e il comando in rosa-700. Esc annulla e il focus torna da dove si era partiti.
 
 ### Comandi di gioco (Regia)
 
@@ -624,7 +628,7 @@ Sopra la griglia, accanto al nome dell'area e al conteggio, due pulsanti seconda
 
 ### Anteprima (Regia)
 
-Il monitor della scena selezionata: lo stage scalato dentro un ring indaco-500 al 70% di 2px. Sotto, nome in Title e una riga in Body Grigio Silenzio: un dato (dissolvenza in secondi o "Cambio netto"; per le battaglie la formazione), un punto e la nota musicale con traccia, suoni ambientali e suono del video in ardesia-200 ("Nessuna musica" resta grigia). Lo stage mostra anche gli effetti d'ambiente, il titolo e i testi che compaiono con la scena. Poi il comando primario a tutta larghezza, alto 48px a 17px con icona da 20px: **"Manda in onda"** con il tasto Invio accanto. Vale anche per un incontro; se c'è già una battaglia in corso è disabilitato e sotto una riga in ambra dice perché. Senza scena selezionata il monitor è un riquadro vuoto con una frase e il comando resta al suo posto, disabilitato.
+Il monitor della scena selezionata: lo stage scalato dentro un ring indaco-500 al 70% di 2px. Sotto, nome in Title e una riga in Body Grigio Silenzio: un dato (dissolvenza in secondi o "Cambio netto"; per le battaglie il numero dei nemici), un punto e la nota musicale con traccia, suoni ambientali e suono del video in ardesia-200 ("Nessuna musica" resta grigia). Lo stage mostra anche gli effetti d'ambiente, il titolo e i testi che compaiono con la scena. Poi il comando primario a tutta larghezza, alto 48px a 17px con icona da 20px: **"Manda in onda"** con il tasto Invio accanto. Vale anche per un incontro; se c'è già una battaglia in corso è disabilitato e sotto una riga in ambra dice perché. Senza scena selezionata il monitor è un riquadro vuoto con una frase e il comando resta al suo posto, disabilitato.
 
 ### Monitor "In onda" (Regia)
 

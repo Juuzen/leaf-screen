@@ -15,7 +15,6 @@ import {
   DEFAULT_SHOW_DEFAULTS,
   enemyLayoutKey,
   fontAssetRef,
-  partyLayoutKey,
   type Encounter,
   type NarrativeScene,
 } from '@/domain'
@@ -125,10 +124,9 @@ async function seedPorto(lib: Library) {
   await lib.addScene(
     {
       ...ambush,
-      partyUnitIds: ['lyra'],
+      labels: ['porto', 'imboscata'],
       enemies: [{ unitId: 'gob', count: 2 }],
       layout: {
-        [partyLayoutKey('lyra')]: { transform: null, depth: null, flip: true },
         [enemyLayoutKey('gob', 2)]: { transform: null, depth: 3, flip: false },
       },
     },
@@ -157,7 +155,7 @@ describe('export', () => {
     expect(fileName).toBe('porto-di-nerea.leaf')
     expect(manifest.areas.map((a) => a.name)).toEqual(['Porto di Nerea'])
     expect(manifest.scenes.map((s) => s.name).sort()).toEqual(['Agguato', 'Il molo'])
-    expect(manifest.units.map((u) => u.name).sort()).toEqual(['Goblin', 'Lyra'])
+    expect(manifest.units.map((u) => u.name).sort()).toEqual(['Goblin'])
     expect(manifest.effects.map((e) => e.name)).toEqual(['Fiamma nera'])
     expect(manifest.assets.map((a) => a.name).sort()).toEqual([
       'Alba',
@@ -206,7 +204,7 @@ describe('import', () => {
       scope: 'areas',
       areas: ['Porto di Nerea'],
       scenes: 2,
-      units: 2,
+      units: 1,
       assets: 6,
       hasSettings: false,
     })
@@ -214,7 +212,7 @@ describe('import', () => {
     const result = await importLeaf(contents, {}, { library: target })
     expect(result).toMatchObject({
       scenes: 2,
-      units: { added: 2, reused: 0 },
+      units: { added: 1, reused: 0 },
       effects: { added: 1, reused: 0 },
       assets: { added: 6, reused: 0 },
     })
@@ -237,14 +235,12 @@ describe('import', () => {
 
     const battle = scenes.find((s) => s.name === 'Agguato') as Encounter
     const enemies = await target.listUnits('enemy')
-    const party = await target.listUnits('party')
     const goblin = enemies[0]!
-    const lyra = party[0]!
-    expect(battle.partyUnitIds).toEqual([lyra.id])
+    // The party belongs to the campaign, not to the encounter: it stays home.
+    expect(await target.listUnits('party')).toEqual([])
+    expect(battle.labels).toEqual(['porto', 'imboscata'])
     expect(battle.enemies).toEqual([{ unitId: goblin.id, count: 2 }])
-    expect(Object.keys(battle.layout).sort()).toEqual(
-      [enemyLayoutKey(goblin.id, 2), partyLayoutKey(lyra.id)].sort(),
-    )
+    expect(Object.keys(battle.layout)).toEqual([enemyLayoutKey(goblin.id, 2)])
     expect((await target.getAsset(goblin.spriteAssetId!))?.name).toBe('Goblin')
     const [effect] = await target.listEffects()
     expect(goblin.abilities[0]?.effect).toBe(customEffectRef(effect!.id))
@@ -263,7 +259,7 @@ describe('import', () => {
     const again = await importLeaf(unpackLeaf(bytes), {}, { library: target })
 
     expect(again).toMatchObject({
-      units: { added: 0, reused: 2 },
+      units: { added: 0, reused: 1 },
       effects: { added: 0, reused: 1 },
       assets: { added: 0, reused: 6 },
     })
@@ -346,6 +342,43 @@ describe('import', () => {
     const bytes = packLeaf(old as never, new Map())
     await importLeaf(unpackLeaf(bytes), { settings: true }, { library: target })
     expect((await target.getShowDefaults()).rest).toEqual(DEFAULT_REST)
+  })
+
+  it('a backup carries the party with its formation and who takes the field', async () => {
+    await seedPorto(source)
+    const formation = { transform: null, depth: 2, flip: true }
+    await source.saveFormations({ lyra: formation })
+    await source.setFielded('loner', false)
+    const { bytes } = await exportLibrary({ kind: 'backup' }, { library: source })
+    await importLeaf(unpackLeaf(bytes), {}, { library: target })
+    expect(await target.listUnits('party')).toMatchObject([
+      { name: 'Lyra', formation, fielded: true },
+      { name: 'Solitario', fielded: false },
+    ])
+  })
+
+  it('a backup from when each encounter had its own party is read without it', async () => {
+    await seedPorto(source)
+    const { manifest, bytes } = await exportLibrary({ kind: 'backup' }, { library: source })
+    const sprite = { transform: null, depth: null, flip: true }
+    const old = {
+      ...manifest,
+      version: 1,
+      units: manifest.units.map(({ formation: _formation, fielded: _fielded, ...unit }) => unit),
+      scenes: manifest.scenes.map((scene) => {
+        if (scene.kind !== 'battle') return scene
+        const { labels: _none, ...rest } = scene
+        const layout = { ...rest.layout, 'party:lyra': sprite }
+        return { ...rest, partyUnitIds: ['lyra'], layout }
+      }),
+    }
+    const contents = unpackLeaf(packLeaf(old as never, unpackLeaf(bytes).files))
+    await importLeaf(contents, {}, { library: target })
+    const [battle] = await target.listEncounters()
+    expect(battle).toMatchObject({ name: 'Agguato', labels: [], enemies: [{ count: 2 }] })
+    expect(battle).not.toHaveProperty('partyUnitIds')
+    expect(Object.keys(battle!.layout)).toHaveLength(1)
+    expect(await target.listUnits('party')).toHaveLength(2)
   })
 
   it('a backup from before each ending had its own time gives them the one they shared', async () => {

@@ -14,6 +14,9 @@ import { previewBattle } from '../scenes/layout/previewBattle'
 import { SceneLayoutEditor } from '../scenes/layout/SceneLayoutEditor'
 import { useAutosave } from './useAutosave'
 
+const formationIn = (layout: SceneLayout, unit: Unit) =>
+  layout[partyLayoutKey(unit.id)] ?? DEFAULT_SCENE_SPRITE
+
 /**
  * Where the party stands in every encounter: the live preview without enemies. Who is hidden
  * leaves the preview only, and the automatic formation closes up as it would without them.
@@ -26,23 +29,14 @@ export function PartyLayoutEditor({ party, onClose }: { party: Unit[]; onClose: 
   const [hidden, setHidden] = useState<ReadonlySet<LayoutKey>>(new Set())
 
   const status = useAutosave(layout, (next) =>
-    library.saveFormations(
-      Object.fromEntries(
-        party.map((u) => [u.id, next[partyLayoutKey(u.id)] ?? DEFAULT_SCENE_SPRITE]),
-      ),
-    ),
+    library.saveFormations(Object.fromEntries(party.map((u) => [u.id, formationIn(next, u)]))),
   )
   const preview = useCallback(
     (shown: SceneLayout) =>
       previewBattle(
-        {
-          name: '',
-          partyUnitIds: party.map((u) => u.id).filter((id) => !hidden.has(partyLayoutKey(id))),
-          enemies: [],
-          backgroundAssetId: null,
-          layout: shown,
-        },
-        new Map(party.map((u) => [u.id, u])),
+        { name: '', enemies: [], backgroundAssetId: null, layout: {} },
+        new Map(party.map((u) => [u.id, { ...u, formation: formationIn(shown, u) }])),
+        party.map((u) => u.id).filter((id) => !hidden.has(partyLayoutKey(id))),
       ),
     [party, hidden],
   )

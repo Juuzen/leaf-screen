@@ -14,6 +14,7 @@ import {
   resolveOutcomes,
   sceneCombatants,
   type Encounter,
+  type UnitId,
 } from '@/domain'
 
 import { rememberArea } from './session'
@@ -21,13 +22,14 @@ import { rememberArea } from './session'
 export type StartEncounterResult = { ok: boolean; missing: number }
 
 /**
- * "Manda in onda" of an encounter: party members bring the PV/PM stored on their sheets,
- * enemies enter numbered and at full strength, and the battle takes the screen (see
- * linkBattleToShow). `missing` counts the sheets that no longer exist. Not over the black of a
+ * "Manda in onda" of an encounter, with the characters the GM chose: they bring the PV/PM stored
+ * on their sheets, enemies enter numbered and at full strength, and the battle takes the screen
+ * (see linkBattleToShow). `missing` counts the sheets that no longer exist. Not over the black of a
  * rest, as for the scenes (see goLive).
  */
 export async function startEncounter(
   scene: Encounter,
+  partyIds: readonly UnitId[],
   {
     library = defaultLibrary,
     store = battleStore,
@@ -36,9 +38,9 @@ export async function startEncounter(
 ): Promise<StartEncounterResult> {
   // Whoever is still on the field of an ended battle takes their PV/PM to the next one.
   await library.writeBackParty(partyLeavingField(store.getState().battle, createEmptyBattle()))
-  const ids = [...scene.partyUnitIds, ...scene.enemies.map((e) => e.unitId)]
+  const ids = [...partyIds, ...scene.enemies.map((e) => e.unitId)]
   const units = await library.getUnits(ids)
-  const { combatants, missing } = sceneCombatants(scene, units, () => crypto.randomUUID())
+  const { combatants, missing } = sceneCombatants(scene, partyIds, units, () => crypto.randomUUID())
   const defaults = await library.getShowDefaults()
   const tracks = await library.audioSources(scene.audio)
   const introFile = scene.intro ? await library.getAsset(scene.intro.assetId) : undefined

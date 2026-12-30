@@ -89,9 +89,8 @@ describe('while the party rests', () => {
     return goLive('molo', { library, store: showStore, battleStore })
   }
   const fight = async () => {
-    const encounter = { ...createEncounter('agguato', 'Agguato'), partyUnitIds: ['lyra'] }
-    const scene = (await library.addScene(encounter as Encounter, null)) as Encounter
-    return startEncounter(scene, { library, store: battleStore, showStore })
+    const scene = (await library.addScene(createEncounter('agguato', 'Agguato'), null)) as Encounter
+    return startEncounter(scene, ['lyra'], { library, store: battleStore, showStore })
   }
 
   it('on black, no scene nor encounter goes on air', async () => {

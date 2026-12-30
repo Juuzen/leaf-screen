@@ -92,7 +92,7 @@ describe('asset library', () => {
       areaId: 'area',
       order: 0,
       name: 'Porto',
-      partyUnitIds: [],
+      labels: [],
       enemies: [],
       backgroundAssetId: null,
       audio: singleTrack(theme.id),

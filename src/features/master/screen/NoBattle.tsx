@@ -36,9 +36,8 @@ export function NoBattle() {
                 {encounter.name}
               </span>
               <span className="text-sm text-muted tabular-nums">
-                {t('scenes.summary', {
-                  party: encounter.partyUnitIds.length,
-                  enemies: encounter.enemies.reduce((sum, e) => sum + e.count, 0),
+                {t('scenes.enemyCount', {
+                  count: encounter.enemies.reduce((sum, e) => sum + e.count, 0),
                 })}
               </span>
             </span>
