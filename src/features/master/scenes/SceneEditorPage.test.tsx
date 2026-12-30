@@ -7,6 +7,8 @@ import { battleStore, showStore } from '@/app/store'
 import {
   NO_AUDIO,
   DEFAULT_FRAMING,
+  DEFAULT_OUTCOMES,
+  DEFAULT_SHOW_DEFAULTS,
   createEncounter,
   createDefaultSoundSettings,
   createEmptyBattle,
@@ -110,6 +112,24 @@ describe('Battle scene editor', () => {
       await user.click(back)
       await waitFor(async () => expect(await outcomes()).toEqual(NO_OWN_OUTCOMES))
       expect(back).toBeDisabled()
+    })
+
+    it('one can end by itself, or not, against the general rule', async () => {
+      const victory = { ...DEFAULT_OUTCOMES.victory, auto: false, delaySeconds: 8 }
+      const general = { ...DEFAULT_OUTCOMES, victory }
+      await library.saveShowDefaults({ ...DEFAULT_SHOW_DEFAULTS, outcomes: general })
+      const { user, victory: card } = await openOutcomes()
+      const auto = card.getByRole('switch', { name: /Termina da sola/ })
+      await waitFor(() => expect(auto).not.toBeChecked())
+      await user.click(auto)
+      const after = card.getByLabelText('Banner dopo')
+      expect(within(after).getByRole('option', { selected: true })).toHaveTextContent(
+        'Predefinita (8 s)',
+      )
+      await waitFor(async () =>
+        expect((await outcomes()).victory).toEqual({ ...NO_OWN_OUTCOMES.victory, auto: true }),
+      )
+      await library.db.settings.clear()
     })
 
     it('the general music can be looped here, or silenced', async () => {

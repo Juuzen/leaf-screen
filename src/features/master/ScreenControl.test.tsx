@@ -261,6 +261,52 @@ describe('Screen Control', () => {
       expect(battle().outcome).toEqual({ kind: 'victory', text: 'Trionfo!' })
     })
 
+    describe('about to end by itself', () => {
+      const controls = () => screen.getByTestId('battle-phase')
+      const fell = () =>
+        act(() => {
+          battleStore.getState().dispatch({ type: 'DAMAGE', id: 'orc', amount: 99 })
+        })
+
+      it('says so, and the GM can go on fighting', async () => {
+        const user = setup()
+        fell()
+        expect(controls()).toHaveTextContent(/Vittoria tra (2|3) s/)
+        await user.click(screen.getByRole('button', { name: 'Continua a combattere' }))
+        expect(controls()).not.toHaveTextContent(/Vittoria tra/)
+        expect(battle()).toMatchObject({
+          phase: 'active',
+          outcomes: { victory: { auto: false }, defeat: { auto: true } },
+        })
+        // The shortcut is still there, for when the GM is ready.
+        await user.click(within(controls()).getByRole('button', { name: 'Vittoria' }))
+        expect(battle().outcome?.kind).toBe('victory')
+      })
+
+      it('waits while the GM chooses an ending', async () => {
+        const user = setup()
+        fell()
+        await user.click(screen.getByRole('button', { name: 'Termina battaglia' }))
+        expect(controls()).toHaveTextContent('Vittoria in attesa')
+        await user.keyboard('{Escape}')
+        expect(controls()).toHaveTextContent(/Vittoria tra (2|3) s/)
+      })
+
+      it('can be turned off beforehand, for this battle', async () => {
+        const user = setup()
+        await user.click(screen.getByRole('button', { name: 'Termina battaglia' }))
+        const auto = screen.getByRole('switch', { name: 'Con tutti i nemici KO' })
+        expect(auto).toBeChecked()
+        await user.click(auto)
+        expect(battle().outcomes.victory.auto).toBe(false)
+        await user.click(screen.getByRole('switch', { name: 'Con tutto il party KO' }))
+        expect(battle().outcomes.defeat.auto).toBe(false)
+        await user.keyboard('{Escape}')
+        fell()
+        expect(controls()).not.toHaveTextContent(/Vittoria tra/)
+      })
+    })
+
     it('can end without a banner', async () => {
       const user = setup()
       await user.click(screen.getByRole('button', { name: 'Termina battaglia' }))

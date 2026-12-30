@@ -46,6 +46,23 @@ describe('The outcomes of every battle', () => {
     await waitFor(async () => expect(await victory()).toMatchObject({ text: '', seconds: 20 }))
   })
 
+  it('victory and defeat may come by themselves, after a time of their own', async () => {
+    const { user, card } = await open()
+    const auto = card('Vittoria').getByRole('switch', { name: /Termina da sola/ })
+    expect(auto).toBeChecked()
+    await user.selectOptions(card('Vittoria').getByLabelText('Banner dopo'), 'Subito')
+    await waitFor(async () => expect(await victory()).toMatchObject({ delaySeconds: 0 }))
+
+    await user.click(auto)
+    expect(card('Vittoria').queryByLabelText('Banner dopo')).not.toBeInTheDocument()
+    expect(card('Vittoria').getByText('Il banner lo mostri tu.')).toBeInTheDocument()
+    await waitFor(async () =>
+      expect(await victory()).toMatchObject({ auto: false, delaySeconds: 0 }),
+    )
+    expect(card('Sconfitta').getByRole('switch', { name: /Termina da sola/ })).toBeChecked()
+    expect(card('Fuga').queryByRole('switch')).not.toBeInTheDocument()
+  })
+
   it('closed right after typing, keeps the last words', async () => {
     const { user, dialog, card } = await open()
     await user.type(card('Fuga').getByLabelText('Testo del banner'), 'Ritirata!')

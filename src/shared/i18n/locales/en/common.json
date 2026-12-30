@@ -106,6 +106,16 @@
       "intro": "Intro playing",
       "introHint": "The fighters come in when it ends.",
       "introLocked": "The intro is playing: the players only see the background. When it ends the fighters come in and you can act.",
+      "autoIn": "{{kind}} in {{seconds}} s",
+      "autoSoon": "{{kind}} coming up",
+      "autoHeld": "{{kind}} on hold",
+      "goOn": "Keep fighting",
+      "goOnHint": "This battle no longer ends by itself: you decide when.",
+      "autoHere": "This battle ends by itself",
+      "autoWhen": {
+        "victory": "With every enemy KO",
+        "defeat": "With the whole party KO"
+      },
       "endWithoutBanner": "Or end it without a banner",
       "giveUp": "Stop the encounter",
       "closeNow": "Close now",
@@ -781,7 +791,16 @@
       "seconds": "Duration",
       "later": "You write it when you end the battle",
       "music": "Music",
-      "generalMusic": "Default",
+      "auto": "Ends by itself",
+      "when": {
+        "victory": "When every enemy is KO.",
+        "defeat": "When the whole party is KO."
+      },
+      "byHand": "You show the banner.",
+      "delay": "Banner after",
+      "delayInfo": "From the end of the last animation on the player screen.",
+      "atOnce": "At once",
+      "general": "Default",
       "loop": "Loop",
       "reset": "Back to the general outcomes"
     }

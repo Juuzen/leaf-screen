@@ -16,7 +16,7 @@ import {
 import { TextField, Toggle } from '@/shared/ui/fields'
 
 import { AssetPicker } from '../assets/AssetPicker'
-import { OUTCOME_CHOICES } from '../scenes/secondsChoices'
+import { DELAY_CHOICES, OUTCOME_CHOICES } from '../scenes/secondsChoices'
 import { SecondsSelect } from '../scenes/SecondsSelect'
 import { ResetButton } from '../scenes/texts/ResetButton'
 import { OUTCOME_ICONS } from './outcomeIcons'
@@ -57,6 +57,14 @@ export function OutcomeCards({ value, general, onChange }: Props) {
               )
             }
           >
+            {isSide(kind) && (
+              <AutoEndField
+                kind={kind}
+                own={value[kind]}
+                general={general?.outcomes[kind]}
+                onChange={set}
+              />
+            )}
             <div className="flex flex-wrap gap-4">
               <TextField
                 label={t('master.battle.endText')}
@@ -121,6 +129,50 @@ function Card({
   )
 }
 
+type SideLook = Pick<EncounterOutcomes[SideOutcome], 'auto' | 'delaySeconds'>
+
+/** Whether the battle ends by itself with that side down, and how long after. */
+function AutoEndField({
+  kind,
+  own,
+  general,
+  onChange,
+}: {
+  kind: SideOutcome
+  own: SideLook
+  general?: OutcomeDefaults[SideOutcome]
+  onChange: (changes: Partial<SideLook>) => void
+}) {
+  const { t } = useTranslation()
+  const auto = own.auto ?? general?.auto ?? true
+  const when = auto ? t(`outcome.settings.when.${kind}`) : t('outcome.settings.byHand')
+  return (
+    // As tall as with the time, so nothing moves when it goes.
+    <div className="flex min-h-16 flex-wrap items-center gap-4">
+      <div className="min-w-0 flex-1 basis-44">
+        <Toggle
+          label={t('outcome.settings.auto')}
+          description={own.auto === null ? `${when} ${t('outcome.settings.general')}.` : when}
+          checked={auto}
+          onChange={(on) => onChange({ auto: on })}
+        />
+      </div>
+      {auto && (
+        <SecondsSelect
+          label={t('outcome.settings.delay')}
+          info={t('outcome.settings.delayInfo')}
+          className="w-44"
+          value={own.delaySeconds}
+          choices={DELAY_CHOICES}
+          zeroLabel={t('outcome.settings.atOnce')}
+          defaultSeconds={general?.delaySeconds}
+          onChange={(delaySeconds) => onChange({ delaySeconds })}
+        />
+      )}
+    </div>
+  )
+}
+
 const SILENCE: OutcomeMusic = { assetId: null, loop: false }
 
 /** Any change to the general music makes one of the encounter's own; removing it is silence. */
@@ -145,7 +197,7 @@ function MusicField({
         onChange={(assetId) => onChange({ ...music, assetId })}
       >
         {own === null && (
-          <span className="text-xs text-muted">{t('outcome.settings.generalMusic')}</span>
+          <span className="text-xs text-muted">{t('outcome.settings.general')}</span>
         )}
       </AssetPicker>
       <Toggle
