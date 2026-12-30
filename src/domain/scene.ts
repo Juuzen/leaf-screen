@@ -9,7 +9,7 @@ import { DEFAULT_FRAMING, FramingSchema } from './framing'
 import { EMPTY_HEADING, HeadingSchema } from './heading'
 import { DepthSchema, SpriteTransformSchema } from './placement'
 import { PictureFadeSchema } from './fades'
-import { OutcomeSecondsSchema } from './outcome'
+import { EncounterOutcomesSchema, NO_OWN_OUTCOMES } from './outcome'
 import { MAX_STORED_TEXTS, TextOverlaySchema } from './text'
 import { combatantFromUnit, numberedNames, UnitIdSchema, type Unit, type UnitId } from './unit'
 
@@ -87,8 +87,8 @@ export const EncounterSchema = z
     layout: SceneLayoutSchema.default({}),
     /** Crossfade when it takes the screen; null = the default. */
     fadeSeconds: PictureFadeSchema.nullable().default(null),
-    /** How long the banner of its ending stays; null = the default. */
-    outcomeSeconds: OutcomeSecondsSchema.nullable().default(null),
+    /** What its endings have of their own. Older encounters may not say. */
+    outcomes: EncounterOutcomesSchema.default(NO_OWN_OUTCOMES),
   })
   .refine((s) => new Set(s.partyUnitIds).size === s.partyUnitIds.length, {
     message: 'a party member can join only once',
@@ -166,7 +166,7 @@ export function createEncounter(id: string, name: string): NewScene {
     transition: null,
     layout: {},
     fadeSeconds: null,
-    outcomeSeconds: null,
+    outcomes: NO_OWN_OUTCOMES,
   }
 }
 

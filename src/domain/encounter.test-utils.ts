@@ -1,5 +1,6 @@
 import { SILENT_PLAN } from './audio'
 import type { BattleCommand } from './commands'
+import { DEFAULT_OUTCOMES } from './outcome'
 
 type StartEncounter = Extract<BattleCommand, { type: 'START_ENCOUNTER' }>
 
@@ -11,7 +12,7 @@ export const startEncounterCommand = (changes: Partial<StartEncounter> = {}): St
   backgroundAssetId: null,
   audio: SILENT_PLAN,
   fadeSeconds: null,
-  outcomeSeconds: 10,
+  outcomes: DEFAULT_OUTCOMES,
   combatants: [],
   ...changes,
 })

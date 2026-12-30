@@ -1,4 +1,10 @@
-import { createCombatant, createDefaultPresentation, SILENT_PLAN, type BattleState } from '@/domain'
+import {
+  createCombatant,
+  createDefaultPresentation,
+  DEFAULT_OUTCOMES,
+  SILENT_PLAN,
+  type BattleState,
+} from '@/domain'
 
 /**
  * Sample encounter shown with `#/display?demo=1`. Exercises every visual state:
@@ -9,7 +15,7 @@ export const demoBattle: BattleState = {
   name: 'Demo',
   phase: 'active',
   outcome: null,
-  outcomeSeconds: 10,
+  outcomes: DEFAULT_OUTCOMES,
   closesAt: null,
   // Halfway through a round.
   initiative: {

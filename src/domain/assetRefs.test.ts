@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import { assetsIn, mapSceneAssets, mapSoundAssets, mapUnitAssets } from './assetRefs'
 import { singleTrack } from './audio'
-import { createDefaultSoundSettings } from './asset'
-import { createNarrativeScene, SceneSchema } from './scene'
+import { createDefaultSoundSettings, type OutcomeMusic } from './asset'
+import { NO_OWN_OUTCOMES } from './outcome'
+import { createEncounter, createNarrativeScene, SceneSchema } from './scene'
 import { createTextOverlay, DEFAULT_FONT_ID, fontAssetRef } from './text'
 import { createUnit } from './unit'
 
@@ -30,6 +31,27 @@ describe('asset references', () => {
     expect(mapUnitAssets(unit, drop('other'))).toBe(unit)
     const sounds = createDefaultSoundSettings()
     expect(mapSoundAssets(sounds, drop('other'))).toBe(sounds)
+  })
+
+  it("covers the encounter's own ending music, which falls back to the general one", () => {
+    const encounter = (music: OutcomeMusic | null) =>
+      SceneSchema.parse({
+        ...createEncounter('e', 'Agguato'),
+        areaId: null,
+        order: 0,
+        updatedAt: 0,
+        outcomes: { ...NO_OWN_OUTCOMES, victory: { text: '', seconds: null, music } },
+      })
+    const own = encounter({ assetId: 'fanfare', loop: true })
+    expect(assetsIn(mapSceneAssets, own)).toEqual(['fanfare'])
+    expect(mapSceneAssets(own, () => 'copy')).toMatchObject({
+      outcomes: { victory: { music: { assetId: 'copy', loop: true } } },
+    })
+    expect(mapSceneAssets(own, drop('fanfare'))).toMatchObject({
+      outcomes: { victory: { music: null } },
+    })
+    const silent = encounter({ assetId: null, loop: false })
+    expect(mapSceneAssets(silent, drop('fanfare'))).toBe(silent)
   })
 
   it('drops a reference, falling back to the default font', () => {

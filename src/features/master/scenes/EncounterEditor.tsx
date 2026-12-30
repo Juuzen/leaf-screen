@@ -25,7 +25,7 @@ import { EditorSection, EmptyNote } from './EditorSection'
 import { EditorTabs } from './EditorTabs'
 import { EnemyRow, PartyPicker } from './EncounterLineup'
 import { LayoutSection } from './LayoutSection'
-import { OUTCOME_CHOICES, PICTURE_FADE_CHOICES } from './secondsChoices'
+import { PICTURE_FADE_CHOICES } from './secondsChoices'
 import { SecondsSelect } from './SecondsSelect'
 import { BattleInProgressNote, SendEncounterButton } from './SendEncounterButton'
 import { TransitionSelect } from './TransitionSelect'
@@ -54,7 +54,7 @@ export function EncounterEditor({ scene, autoFocusName }: Props) {
     transition: scene.transition,
     layout: scene.layout,
     fadeSeconds: scene.fadeSeconds,
-    outcomeSeconds: scene.outcomeSeconds,
+    outcomes: scene.outcomes,
   }))
   const [tab, setTab] = useState<'fighters' | 'layout' | 'setting' | 'effects' | 'audio'>(
     'fighters',
@@ -180,16 +180,6 @@ export function EncounterEditor({ scene, autoFocusName }: Props) {
             className="max-w-xs flex-1 basis-52"
           />
         </div>
-      </EditorSection>
-      <EditorSection title={t('sceneEditor.ending')} hint={t('sceneEditor.endingHint')} boxed>
-        <SecondsSelect
-          label={t('sceneEditor.outcomeSeconds')}
-          value={draft.outcomeSeconds}
-          onChange={(outcomeSeconds) => set({ outcomeSeconds })}
-          choices={OUTCOME_CHOICES}
-          defaultSeconds={defaults.outcomeSeconds}
-          className="max-w-xs"
-        />
       </EditorSection>
     </div>
   )

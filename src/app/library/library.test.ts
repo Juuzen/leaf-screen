@@ -1,7 +1,7 @@
 import { Dexie } from 'dexie'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { NO_AUDIO, createProfile, createUnit, type Encounter } from '@/domain'
+import { NO_AUDIO, createProfile, createUnit, NO_OWN_OUTCOMES, type Encounter } from '@/domain'
 import { LibraryDb } from '@/infra/library/libraryDb'
 
 import { createLibrary, type Library } from './library'
@@ -17,7 +17,7 @@ const scene: Encounter = {
   id: 'porto',
   kind: 'battle',
   fadeSeconds: null,
-  outcomeSeconds: null,
+  outcomes: NO_OWN_OUTCOMES,
   areaId: 'area',
   order: 0,
   name: 'Agguato al porto',

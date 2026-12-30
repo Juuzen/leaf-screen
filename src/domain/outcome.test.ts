@@ -3,7 +3,14 @@ import { describe, expect, it } from 'vitest'
 import { createDefaultSoundSettings } from './asset'
 import { createEmptyBattle, type BattleState } from './battle'
 import { createCombatant } from './combatant'
-import { OutcomeSchema, suggestedOutcome } from './outcome'
+import {
+  DEFAULT_OUTCOMES,
+  NO_OWN_OUTCOMES,
+  OutcomeSchema,
+  resolveOutcomes,
+  suggestedOutcome,
+  type EncounterOutcomes,
+} from './outcome'
 import { outcomeMusic } from './sounds'
 
 const fighters = (heroHp: number, orcHp: number[]): BattleState => ({
@@ -41,14 +48,51 @@ describe('OutcomeSchema', () => {
   })
 })
 
+describe('resolveOutcomes', () => {
+  const general = { ...DEFAULT_OUTCOMES, victory: { text: 'Vinto', seconds: 20 } }
+  const own = (victory: Partial<EncounterOutcomes['victory']>): EncounterOutcomes => ({
+    ...NO_OWN_OUTCOMES,
+    victory: { ...NO_OWN_OUTCOMES.victory, ...victory },
+  })
+
+  it('takes from the encounter what it says, and the rest from the settings', () => {
+    expect(resolveOutcomes(own({ text: 'Il drago cade!' }), general)).toEqual({
+      ...DEFAULT_OUTCOMES,
+      victory: { text: 'Il drago cade!', seconds: 20 },
+    })
+    expect(resolveOutcomes(own({ seconds: 5 }), general).victory).toEqual({
+      text: 'Vinto',
+      seconds: 5,
+    })
+  })
+
+  it('is the settings for an encounter with nothing of its own', () => {
+    expect(resolveOutcomes(NO_OWN_OUTCOMES, general)).toEqual(general)
+  })
+})
+
 describe('outcomeMusic', () => {
+  const settings = createDefaultSoundSettings()
+  settings.outcomes.victory = { assetId: 'fanfare', loop: false }
+  const own = (music: EncounterOutcomes['victory']['music']): EncounterOutcomes => ({
+    ...NO_OWN_OUTCOMES,
+    victory: { ...NO_OWN_OUTCOMES.victory, music },
+  })
+
   it('is the music chosen for victory and defeat; the other endings have none', () => {
-    const settings = createDefaultSoundSettings()
-    settings.outcomes.victory = { assetId: 'fanfare', loop: false }
-    const ended = (kind: 'victory' | 'defeat' | 'flee') => ({ outcome: { kind, text: '' } })
-    expect(outcomeMusic(ended('victory'), settings)).toEqual({ assetId: 'fanfare', loop: false })
-    expect(outcomeMusic(ended('defeat'), settings)?.assetId).toBeNull()
-    expect(outcomeMusic(ended('flee'), settings)).toBeNull()
-    expect(outcomeMusic({ outcome: null }, settings)).toBeNull()
+    expect(outcomeMusic('victory', undefined, settings)?.assetId).toBe('fanfare')
+    expect(outcomeMusic('defeat', undefined, settings)?.assetId).toBeNull()
+    expect(outcomeMusic('flee', NO_OWN_OUTCOMES, settings)).toBeNull()
+    expect(outcomeMusic(undefined, NO_OWN_OUTCOMES, settings)).toBeNull()
+  })
+
+  it("is the encounter's own when it has one, silence included", () => {
+    const hymn = { assetId: 'hymn', loop: true }
+    expect(outcomeMusic('victory', own(hymn), settings)).toEqual(hymn)
+    expect(outcomeMusic('victory', own({ assetId: null, loop: false }), settings)).toEqual({
+      assetId: null,
+      loop: false,
+    })
+    expect(outcomeMusic('victory', own(null), settings)?.assetId).toBe('fanfare')
   })
 })

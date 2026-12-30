@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useSoundSettings } from '@/app/library/assetHooks'
 import { library } from '@/app/library/library'
-import { BUILTIN_EFFECTS, OUTCOME_MUSIC_KINDS, SYSTEM_SOUNDS, type SoundSettings } from '@/domain'
+import { BUILTIN_EFFECTS, SIDE_OUTCOMES, SYSTEM_SOUNDS, type SoundSettings } from '@/domain'
 import { Toggle } from '@/shared/ui/fields'
 
 import { AssetPicker } from './AssetPicker'
@@ -44,7 +44,7 @@ function SoundSlots() {
         hint={t('master.audioLibrary.outcomesHint')}
       >
         <div className="grid gap-5 sm:grid-cols-2">
-          {OUTCOME_MUSIC_KINDS.map((kind) => {
+          {SIDE_OUTCOMES.map((kind) => {
             const music = settings.outcomes[kind]
             const set = (changes: Partial<typeof music>) =>
               void save({

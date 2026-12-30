@@ -9,6 +9,7 @@ import {
 } from '@/app/store'
 import {
   defaultTrack,
+  isEncounter,
   outcomeMusic,
   resolveTrack,
   type BattleState,
@@ -36,7 +37,9 @@ type Deps = { battleStore?: BattleStore; showStore?: ShowStore; library?: Librar
 async function playOutcome(battle: BattleState, store: ShowStore, library: Library) {
   const { cue, mode } = store.getState().show
   if (mode !== 'battle') return
-  const music = outcomeMusic(battle, await library.getSoundSettings())
+  const encounter = battle.encounterId ? await library.getScene(battle.encounterId) : undefined
+  const own = encounter && isEncounter(encounter) ? encounter.outcomes : undefined
+  const music = outcomeMusic(battle.outcome?.kind, own, await library.getSoundSettings())
   const asset = music?.assetId ? await library.getAsset(music.assetId) : undefined
   const { musicFadeSeconds } = await library.getShowDefaults()
   // The GM moved on while the library was being read.

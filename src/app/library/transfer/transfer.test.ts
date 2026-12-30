@@ -348,6 +348,25 @@ describe('import', () => {
     expect((await target.getShowDefaults()).rest).toEqual(DEFAULT_REST)
   })
 
+  it('a backup from before each ending had its own time gives them the one they shared', async () => {
+    await source.addScene(createEncounter('agguato', 'Agguato'), null)
+    const { manifest } = await exportLibrary({ kind: 'backup' }, { library: source })
+    const { outcomes: _show, ...show } = manifest.settings!.show
+    const old = {
+      ...manifest,
+      scenes: manifest.scenes.map((scene) => {
+        const { outcomes: _own, ...rest } = scene as Encounter
+        return { ...rest, outcomeSeconds: 30 }
+      }),
+      settings: { ...manifest.settings, show: { ...show, outcomeSeconds: 20 } },
+    }
+    const read = unpackLeaf(packLeaf(old as never, new Map())).manifest
+    const own = (read.scenes[0] as Encounter).outcomes
+    expect(Object.values(own).map((o) => o.seconds)).toEqual([30, 30, 30, 30])
+    const general = read.settings!.show.outcomes
+    expect(Object.values(general).map((o) => o.seconds)).toEqual([20, 20, 20, 20])
+  })
+
   it('a backup brings the look of the app, with the settings', async () => {
     setTheme({ style: 'natural', finish: 'pixel', palette: 'teal', mode: 'light' })
     const { bytes } = await exportLibrary({ kind: 'backup' }, { library: source })

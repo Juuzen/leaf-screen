@@ -201,7 +201,7 @@ describe('Screen Control', () => {
     })
 
     it('ends with an outcome, which can be taken back; then closes by itself or at once', async () => {
-      seed({ outcomeSeconds: 10 })
+      seed()
       const user = userEvent.setup()
       const router = renderMaster()
       await user.click(screen.getByRole('button', { name: 'Termina battaglia' }))

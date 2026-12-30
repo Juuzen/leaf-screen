@@ -243,11 +243,11 @@ describe('Master ↔ Display sync', () => {
       expect(screen.received).toHaveLength(before)
     })
 
-    // A Display left open during an update would not show the rest: it must reload.
-    it('is a protocol of its own since the rest of the party', () => {
+    // A Display left open during an update could not read the battle: it must reload.
+    it('is a protocol of its own since each ending has its words and time', () => {
       const hello = { type: 'HELLO', displayId: 'x' }
-      expect(parseSyncMessage({ ...hello, v: 8 })).toBeNull()
-      expect(parseSyncMessage({ ...hello, v: 9 })).not.toBeNull()
+      expect(parseSyncMessage({ ...hello, v: 9 })).toBeNull()
+      expect(parseSyncMessage({ ...hello, v: 10 })).not.toBeNull()
     })
 
     it('refuses a snapshot of the previous protocol', () => {

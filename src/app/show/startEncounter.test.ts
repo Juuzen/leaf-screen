@@ -5,7 +5,9 @@ import { createBattleStore, type BattleStore } from '@/app/store'
 import {
   createEncounter,
   createUnit,
+  DEFAULT_OUTCOMES,
   DEFAULT_SHOW_DEFAULTS,
+  NO_OWN_OUTCOMES,
   type Encounter,
   type NewScene,
 } from '@/domain'
@@ -53,13 +55,15 @@ describe('startEncounter', () => {
     ])
   })
 
-  it('the banner stays as long as the encounter says, else as in the settings', async () => {
-    await library.saveShowDefaults({ ...DEFAULT_SHOW_DEFAULTS, outcomeSeconds: 20 })
+  it('each ending is as the encounter says, else as in the settings', async () => {
+    const general = { ...DEFAULT_OUTCOMES, victory: { text: 'Vinto', seconds: 20 } }
+    await library.saveShowDefaults({ ...DEFAULT_SHOW_DEFAULTS, outcomes: general })
     await start(await add('uno'))
-    expect(battle().outcomeSeconds).toBe(20)
+    expect(battle().outcomes).toEqual(general)
     store.getState().dispatch({ type: 'END_ENCOUNTER' })
-    await start(await add('due', { outcomeSeconds: 5 }))
-    expect(battle().outcomeSeconds).toBe(5)
+    const victory = { ...NO_OWN_OUTCOMES.victory, seconds: 5 }
+    await start(await add('due', { outcomes: { ...NO_OWN_OUTCOMES, victory } }))
+    expect(battle().outcomes.victory).toEqual({ text: 'Vinto', seconds: 5 })
   })
 
   it('right after an ended battle, the party comes in with the PV it had left', async () => {

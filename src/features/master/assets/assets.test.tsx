@@ -12,6 +12,7 @@ import {
   createEmptyBattle,
   createNarrativeScene,
   createUnit,
+  NO_OWN_OUTCOMES,
 } from '@/domain'
 
 import { renderMaster } from '../renderMaster.test-utils'
@@ -87,7 +88,7 @@ describe('asset library', () => {
       id: 'porto',
       kind: 'battle',
       fadeSeconds: null,
-      outcomeSeconds: null,
+      outcomes: NO_OWN_OUTCOMES,
       areaId: 'area',
       order: 0,
       name: 'Porto',

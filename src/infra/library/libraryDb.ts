@@ -3,6 +3,8 @@ import { Dexie, type Table } from 'dexie'
 import {
   enemyLayoutKey,
   partyLayoutKey,
+  upgradeEncounterOutcomes,
+  upgradeOutcomes,
   upgradeScene,
   upgradeSceneAudio,
   upgradeShowDefaults,
@@ -124,6 +126,15 @@ export class LibraryDb extends Dexie {
     this.version(7).upgrade(async (tx) => {
       const effects: unknown[] = await tx.table('effects').toArray()
       await tx.table('effects').bulkPut(effects.map(upgradeVideoEffect))
+    })
+    // v8: each ending of a battle has its own words and time.
+    this.version(8).upgrade(async (tx) => {
+      const scenes: unknown[] = await tx.table('scenes').toArray()
+      await tx.table('scenes').bulkPut(scenes.map(upgradeEncounterOutcomes))
+      const defaults: SettingRow | undefined = await tx.table('settings').get('show')
+      if (defaults) {
+        await tx.table('settings').put({ ...defaults, value: upgradeOutcomes(defaults.value) })
+      }
     })
   }
 }

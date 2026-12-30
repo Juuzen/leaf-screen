@@ -13,6 +13,7 @@ import {
   createNarrativeScene,
   createTextOverlay,
   createUnit,
+  NO_OWN_OUTCOMES,
   type Area,
 } from '@/domain'
 import { resolveSlots } from '@/features/display'
@@ -76,26 +77,12 @@ describe('Battle scene editor', () => {
     ])
   }, 15_000) // the longest path of the Master: Regia, editor, Battle page
 
-  it('says how long the banner of the outcome stays, or follows the settings', async () => {
-    const scene = await library.addScene(createEncounter('s', 'Bosco'), porto.id)
-    const user = userEvent.setup()
-    renderMaster(`/master/scenes/${scene.id}`)
-    const editor = await screen.findByRole('article', { name: 'Bosco' })
-    await user.click(within(editor).getByRole('tab', { name: 'Ambientazione' }))
-    const time = within(editor).getByLabelText("Durata del banner dell'esito")
-    expect(within(time).getByRole('option', { selected: true })).toHaveTextContent('10 s')
-    await user.selectOptions(time, '30 s')
-    await waitFor(async () =>
-      expect(await library.getScene('s')).toMatchObject({ outcomeSeconds: 30 }),
-    )
-  })
-
   it('a deleted enemy sheet disappears from the scene', async () => {
     await library.saveScene({
       id: 's',
       kind: 'battle',
       fadeSeconds: null,
-      outcomeSeconds: null,
+      outcomes: NO_OWN_OUTCOMES,
       areaId: porto.id,
       order: 0,
       name: 'Bosco',
@@ -120,7 +107,7 @@ describe('Battle scene editor', () => {
       id: 's',
       kind: 'battle',
       fadeSeconds: null,
-      outcomeSeconds: null,
+      outcomes: NO_OWN_OUTCOMES,
       areaId: porto.id,
       order: 0,
       name: 'Bosco',
@@ -192,7 +179,7 @@ describe('Battle scene editor', () => {
       id: 's',
       kind: 'battle',
       fadeSeconds: null,
-      outcomeSeconds: null,
+      outcomes: NO_OWN_OUTCOMES,
       areaId: porto.id,
       order: 0,
       name: 'Bosco',
