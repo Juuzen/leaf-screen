@@ -46,7 +46,7 @@ describe('theme', () => {
   it('writes the choice on the page at once, and keeps it', () => {
     start()
     setTheme({ palette: 'teal' })
-    setTheme({ mode: 'light', style: 'high', finish: 'pixel' })
+    setTheme({ mode: 'light', style: 'high', finish: 'pixel', clocks: 'ring' })
     expect(root.dataset).toMatchObject({
       style: 'high',
       finish: 'pixel',
@@ -58,6 +58,7 @@ describe('theme', () => {
       finish: 'pixel',
       palette: 'teal',
       mode: 'light',
+      clocks: 'ring',
     })
   })
 

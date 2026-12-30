@@ -197,7 +197,8 @@
       "live": "In corso",
       "fonts": "Font",
       "encounters": "Incontri",
-      "effects": "Effetti"
+      "effects": "Effetti",
+      "clocks": "Orologi"
     },
     "strip": {
       "label": "Comandi della battaglia",
@@ -298,7 +299,8 @@
         "hit": "Colpo",
         "heal": "Cura",
         "ko": "KO",
-        "battleStart": "Inizio battaglia"
+        "battleStart": "Inizio battaglia",
+        "clock": "Orologio completato"
       },
       "effectSounds": "Suoni degli effetti predefiniti",
       "effectSoundsHint": "Suonano all'impatto. Gli effetti personalizzati hanno il loro nel pannello Video."
@@ -1015,7 +1017,14 @@
       "light": "Chiaro",
       "system": "Come il computer"
     },
-    "modeHint": "Lo schermo giocatori e le finestre di gioco restano scuri."
+    "modeHint": "Lo schermo giocatori e le finestre di gioco restano scuri.",
+    "clocksHint": "La forma vale per la plancia e per lo schermo giocatori.",
+    "clockShapes": {
+      "pie": "Torta unita",
+      "slices": "Spicchi staccati",
+      "ring": "Corona con numero"
+    },
+    "clockShape": "Forma degli orologi"
   },
   "settings": {
     "intro": "Aspetto dell'app, valori predefiniti di immagini e musica delle scene, backup e trasferimento della libreria e, nell'app desktop, il monitor dello schermo giocatori.",
@@ -1136,7 +1145,8 @@
       "assetsLabel": "File",
       "assets_one": "{{count}} file, {{size}}",
       "assets_other": "{{count}} file, {{size}}",
-      "effectsLabel": "Effetti"
+      "effectsLabel": "Effetti",
+      "clocksLabel": "Orologi"
     },
     "addsHint": "Tutto si aggiunge alla tua libreria: niente viene sovrascritto. I file e le schede che hai già non vengono duplicati.",
     "withSettings": "Sostituisci anche suoni, tempi e aspetto",
@@ -1166,7 +1176,9 @@
       "open": "Apri nella Regia",
       "effects_one": "{{count}} effetto",
       "effects_other": "{{count}} effetti",
-      "nothing": "Niente di nuovo da importare."
+      "nothing": "Niente di nuovo da importare.",
+      "clocks_one": "{{count}} orologio",
+      "clocks_other": "{{count}} orologi"
     },
     "scope": {
       "areas": "Aree esportate da una libreria.",
@@ -1819,5 +1831,49 @@
     "highRoll": "TM",
     "cost": "{{count}} PM",
     "part": "{{name}} ({{part}}/{{parts}})"
+  },
+  "clocks": {
+    "title": "Orologi",
+    "completedNow": "Completato!",
+    "progress": "{{done}} successi su {{total}}",
+    "more_one": "e un altro",
+    "more_other": "e altri {{count}}",
+    "intro": "I progressi della storia. Un Orologio della campagna resta finché non lo elimini; quello di una scena o di un incontro si elimina da solo quando la scena lascia lo schermo o l’incontro finisce.",
+    "new": "Nuovo orologio",
+    "newShort": "Nuovo",
+    "showAll": "Mostra ai giocatori",
+    "hide": "Togli dallo schermo",
+    "nothingToShow": "Non ci sono orologi in corso da mostrare.",
+    "campaign": "Campagna",
+    "onAir": "In onda: {{name}}",
+    "completed": "Completati",
+    "completedHint": "Li vedi solo tu. Togli un successo per riaprirne uno.",
+    "empty": "Nessun orologio. Creane uno: i giocatori vedranno uno spicchio riempirsi a ogni successo.",
+    "resting": "Il party riposa: gli orologi tornano disponibili alla fine.",
+    "add": "Aggiungi un successo a {{name}}",
+    "remove": "Togli un successo a {{name}}",
+    "show": "Mostra",
+    "showOne": "Mostra {{name}} ai giocatori",
+    "hideOne": "Togli {{name}} dallo schermo",
+    "actions": "Altre azioni per {{name}}",
+    "edit": "Modifica",
+    "delete": "Elimina…",
+    "confirmDelete": "Elimina «{{name}}»",
+    "moveToCampaign": "Sposta nella campagna",
+    "moveToOnAir": "Sposta in «{{name}}»",
+    "newTitle": "Nuovo orologio",
+    "editTitle": "Modifica orologio",
+    "name": "Nome",
+    "description": "Descrizione (facoltativa)",
+    "descriptionHint": "I giocatori la leggono solo nel dettaglio dell’orologio.",
+    "total": "Successi, da {{min}} a {{max}}",
+    "done": "Già raggiunti",
+    "owner": "Appartiene a",
+    "ownerHint": "Quando la scena lascia lo schermo, o l’incontro finisce, l’orologio si elimina.",
+    "noArea": "Senza area",
+    "encounter": "{{name}} (incontro)",
+    "save": "Salva",
+    "create": "Crea",
+    "cancel": "Annulla"
   }
 }

@@ -71,14 +71,18 @@ export function createSceneLibrary(
       return parsed as S
     },
 
-    /** A copy of a scene, right after it. */
+    /** A copy of a scene, right after it, with its own copy of its clocks. */
     async duplicateScene(id: string, name: string): Promise<Scene | undefined> {
-      return db.transaction('rw', db.scenes, async () => {
+      return db.transaction('rw', db.scenes, db.clocks, async () => {
         const scene = await this.getScene(id)
         if (!scene) return undefined
         const copy = await this.addScene({ ...scene, id: crypto.randomUUID(), name }, scene.areaId)
         const at = (await this.listScenes(scene.areaId)).findIndex((s) => s.id === id)
         await this.moveScene(copy.id, scene.areaId, at + 1)
+        const clocks = await db.clocks.where('sceneId').equals(id).toArray()
+        await db.clocks.bulkAdd(
+          clocks.map((c) => ({ ...c, id: crypto.randomUUID(), sceneId: copy.id })),
+        )
         return copy
       })
     },
@@ -93,8 +97,12 @@ export function createSceneLibrary(
       return counts
     },
 
+    /** Its clocks go with it. */
     async deleteScene(id: string): Promise<void> {
-      await db.scenes.delete(id)
+      await db.transaction('rw', db.scenes, db.clocks, async () => {
+        await db.scenes.delete(id)
+        await db.clocks.where('sceneId').equals(id).delete()
+      })
     },
 
     /**

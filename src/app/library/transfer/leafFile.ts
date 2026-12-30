@@ -4,6 +4,7 @@ import { z } from 'zod'
 import {
   AreaSchema,
   AssetMetaSchema,
+  ClockSchema,
   SceneSchema,
   ShowDefaultsSchema,
   SoundSettingsSchema,
@@ -26,7 +27,7 @@ const ASSET_DIR = 'assets/'
 
 /**
  * What a .leaf file holds. `areas`: some areas with their scenes and what those use (sheets,
- * effects, files). `effects`: some effects with their files. `backup`: the whole library, with its sound settings, timings and the look of the app.
+ * effects, files, clocks). `effects`: some effects with their files. `backup`: the whole library, with its sound settings, timings and the look of the app.
  */
 export const LeafManifestSchema = z.object({
   format: z.literal(LEAF_FORMAT),
@@ -38,6 +39,8 @@ export const LeafManifestSchema = z.object({
   units: z.array(UnitSchema),
   effects: z.array(StudioEffectSchema),
   assets: z.array(AssetMetaSchema),
+  /** Missing in the files made before the clocks. */
+  clocks: z.array(ClockSchema).default([]),
   settings: z
     .object({
       sounds: SoundSettingsSchema,

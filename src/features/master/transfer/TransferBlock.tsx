@@ -60,6 +60,8 @@ function Review({
         <dd className="text-ink tabular-nums">{preview.units}</dd>
         <dt className="text-muted">{t('transfer.counts.effectsLabel')}</dt>
         <dd className="text-ink tabular-nums">{preview.effects}</dd>
+        <dt className="text-muted">{t('transfer.counts.clocksLabel')}</dt>
+        <dd className="text-ink tabular-nums">{preview.clocks}</dd>
         <dt className="text-muted">{t('transfer.counts.assetsLabel')}</dt>
         <dd className="text-ink tabular-nums">
           {t('transfer.counts.assets', { count: preview.assets, size: formatBytes(preview.bytes) })}
@@ -94,6 +96,7 @@ function importedWords(t: TFunction, result: ImportResult): string[] {
     scenes: result.scenes,
     units: result.units.added,
     effects: result.effects.added,
+    clocks: result.clocks,
     assets: result.assets.added,
   }
   return (Object.keys(added) as (keyof typeof added)[])
