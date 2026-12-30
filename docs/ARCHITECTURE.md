@@ -48,7 +48,7 @@ Dalla fase 18 i confini di `domain`, `shared`, `infra` e `display` sono controll
 - Si è in **Crisi** quando `0 < hp ≤ floor(maxHp / 2)`. A 0 PV il combattente è **KO** e non conta come in Crisi.
 - Gli status (`slow`, `dazed`, `weak`, `shaken`, `enraged`, `poisoned`) sono solo marcatori visivi.
 - `applyCommand(state, command)` è un riduttore puro che restituisce `{ ok, state, events }` oppure `{ ok: false, error }`. Non modifica mai l'input.
-- I comandi disponibili sono `ADD_COMBATANT`, `UPDATE_COMBATANT`, `REMOVE_COMBATANT`, `MOVE_COMBATANT`, `DAMAGE`, `HEAL`, `SET_HP`, `SPEND_MP`, `RESTORE_MP`, `SET_MP`, `SET_STATUS`, `SET_REVEAL_STATS`, `SET_PRESENTATION`, `SET_BACKGROUND`, `RENAME_BATTLE`, `LOAD_BATTLE`, `PERFORM_ACTION`, `SYNC_UNIT`, `START_ENCOUNTER`, `END_BATTLE`, `RESUME_BATTLE` e `END_ENCOUNTER`. `SYNC_UNIT` porta sui combattenti schierati da una scheda le modifiche fatte in libreria (nome, PV/PM massimi, aspetto), tenendo il numero delle copie ("Goblin 2" → "Orco 2") e limitando PV/PM attuali ai nuovi massimi. `END_BATTLE` mette l'esito (fase 8); `END_ENCOUNTER` toglie tutti dal campo e nasconde di nuovo le informazioni sui nemici.
+- I comandi disponibili sono `ADD_COMBATANT`, `UPDATE_COMBATANT`, `REMOVE_COMBATANT`, `MOVE_COMBATANT`, `DAMAGE`, `HEAL`, `SET_HP`, `SPEND_MP`, `RESTORE_MP`, `SET_MP`, `SET_STATUS`, `SET_REVEAL_STATS`, `SET_PRESENTATION`, `SET_BACKGROUND`, `RENAME_BATTLE`, `LOAD_BATTLE`, `PERFORM_ACTION`, `SYNC_UNIT`, `START_ENCOUNTER`, `SET_AUTO_END`, `END_BATTLE`, `RESUME_BATTLE` e `END_ENCOUNTER`. `SYNC_UNIT` porta sui combattenti schierati da una scheda le modifiche fatte in libreria (nome, PV/PM massimi, aspetto), tenendo il numero delle copie ("Goblin 2" → "Orco 2") e limitando PV/PM attuali ai nuovi massimi. `END_BATTLE` mette l'esito (fase 8); `END_ENCOUNTER` toglie tutti dal campo e nasconde di nuovo le informazioni sui nemici.
 - Gli eventi (`DAMAGED`, `HEALED`, `CRISIS_ENTERED`, `KNOCKED_OUT`, `REVIVED`…) descrivono cosa è successo. Riportano l'importo effettivamente applicato, cioè senza l'eccesso di danno o di cura. Il Display li userà per la coreografia.
 
 **Store (`src/app/store`).** Usa Zustand (vanilla), un'istanza sola e solo nel Master.
@@ -569,6 +569,15 @@ Il progetto si chiama **Leaf Screen**: "Fable" era troppo vicino a "Fabula", che
 - **Dove**: pulsante "Esiti" nella pagina Incontri (`outcomes/OutcomesDialog`) e scheda "Esiti" nell'editor dell'incontro, con gli stessi riquadri (`OutcomeCards`). I campi in Impostazioni e in Audio non ci sono più.
 - **Versioni**: Dexie v8, battaglia v16, protocollo v10. L'unica durata di prima (`outcomeSeconds`) diventa quella di ogni esito, anche nei file `.leaf` già esportati: `LEAF_VERSION` resta 1, perché un'app precedente li legge ancora (ignora gli esiti). Una battaglia salvata prima della v15 si scarta, come già deciso.
 
+## Fine automatica (fase 40)
+
+- **Regola** (`domain/outcome.ts`): vittoria e sconfitta hanno `auto` e `delaySeconds`, nei generali (accesa, 3 s) e nell'incontro (`null` = come nei generali). `autoOutcome(state)` è l'esito ovvio, se il suo `auto` è acceso. Fuga e personalizzato restano al GM.
+- **Conto alla rovescia** (`features/master/screen/autoEnd.ts`, montato nella shell): parte quando un lato va tutto KO **mentre si combatte**. Un party che entra già a terra, una battaglia ripresa o una ricarica della plancia non lo fanno partire: resta il comando a mano.
+- **Dopo l'animazione**: lo schermo non risponde alla plancia, quindi è lei a calcolare quanto dura ciò che i giocatori stanno vedendo, con lo stesso piano del Display (`sequenceMs`). Le azioni si sommano, perché il Display le mette in coda; con "riduci movimento" durano zero. Per questo sta in `features/master`: `app` non può usare il Display.
+- **Fermarlo**: "Continua a combattere" manda `SET_AUTO_END`, che vale solo per la battaglia in corso. Rinforzi e cure lo annullano; un'altra azione lo allunga; con "Termina battaglia" aperto aspetta e poi riparte da capo.
+- Alla scadenza manda il solito `END_BATTLE` senza testo: banner, musica e ritorno in scena non cambiano.
+- **Versioni**: nessuna nuova, bastano i valori predefiniti dello schema. Anche gli incontri già salvati finiscono da soli.
+
 Le sezioni sopra che parlano di preparazione, "Inizia battaglia", "Termina scena" e richiamo rapido descrivono le fasi in cui sono nate.
 
 ## Roadmap
@@ -614,3 +623,4 @@ Le sezioni sopra che parlano di preparazione, "Inizia battaglia", "Termina scena
 | 37   | Incontri in onda come le scene: un solo "Manda in onda", banner a tempo e ritorno automatico, conferma se una scena interrompe la battaglia                                      | ✅    |
 | 38   | Riposo del party in Regia: messaggio, oppure schermo al nero per la durata di una musica, con l'audio della scena che sfuma e torna                                              | ✅    |
 | 39   | Esiti configurabili: testo, durata e musica di ognuno, in generale dalla pagina Incontri e nel singolo incontro                                                                  | ✅    |
+| 40   | Fine automatica della battaglia con un lato tutto KO: attesa dopo l'animazione, conto in plancia, interruttori per vittoria e sconfitta                                          | ✅    |

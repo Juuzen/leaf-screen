@@ -26,7 +26,7 @@ import {
 import { domainError, type DomainError } from './errors'
 import type { BattleEvent } from './events'
 import { freeLastTurn, settleRound, takeTurn } from './initiative'
-import { OutcomeSchema, type Outcome, type OutcomeDefaults } from './outcome'
+import { OutcomeSchema, type Outcome, type OutcomeDefaults, type SideOutcome } from './outcome'
 import type { StatusId } from './status'
 import type { StudyLevel } from './study'
 import { AbilitySchema, renamedCopy, type Ability } from './unit'
@@ -133,6 +133,8 @@ export type BattleCommand =
    * Whoever keeps the time then sends END_ENCOUNTER.
    */
   | { type: 'END_BATTLE'; outcome: Outcome; now: number }
+  /** Whether this battle, and only this one, ends by itself with that side down. */
+  | { type: 'SET_AUTO_END'; kind: SideOutcome; auto: boolean }
   /** Takes the banner down and goes on fighting (e.g. an ending chosen by mistake). */
   | { type: 'RESUME_BATTLE' }
   /** Everyone leaves the field, with or without an outcome: the scene returns. */
@@ -629,6 +631,13 @@ function reduce(state: BattleState, command: BattleCommand): CommandResult {
       return ok({ ...state, phase: 'ended', outcome: parsed.data, closesAt }, [
         { type: 'BATTLE_ENDED', outcome: parsed.data },
       ])
+    }
+
+    case 'SET_AUTO_END': {
+      const { kind, auto } = command
+      if (state.outcomes[kind].auto === auto) return ok(state, [])
+      const outcome = { ...state.outcomes[kind], auto }
+      return ok({ ...state, outcomes: { ...state.outcomes, [kind]: outcome } }, [])
     }
 
     case 'RESUME_BATTLE':

@@ -41,6 +41,17 @@ export type Sequencer = {
 
 const defaultWait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
+/**
+ * The action these events play, if any. One of the GM with neither a name nor an effect has
+ * nothing to show: just the numbers.
+ */
+export function sequenceOf(events: readonly BattleEvent[]): ActionEvent | null {
+  const opening = events[0]
+  if (opening?.type !== 'ACTION_PERFORMED') return null
+  const { actorId, effect, name } = opening
+  return actorId !== null || effect !== null || name !== '' ? opening : null
+}
+
 /** The events of an action, shared out: what lands on each target, and what is left for the end. */
 export function shareOut(action: ActionEvent, events: readonly BattleEvent[]) {
   if (action.split.hits.length === 0) return { hits: [], aftermath: [...events] }
@@ -145,14 +156,6 @@ export function createSequencer({
       run()
     }
     setStage(null)
-  }
-
-  /** A GM action with neither a name nor an effect has nothing to show: just the numbers. */
-  const sequenceOf = (events: BattleEvent[]): ActionEvent | null => {
-    const opening = events[0]
-    if (opening?.type !== 'ACTION_PERFORMED') return null
-    const { actorId, effect, name } = opening
-    return actorId !== null || effect !== null || name !== '' ? opening : null
   }
 
   const run = async () => {

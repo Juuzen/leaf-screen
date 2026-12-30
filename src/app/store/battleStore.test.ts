@@ -134,7 +134,8 @@ describe('battle store', () => {
       const { battle } = createBattleStore({ storage }).getState()
       expect(battle).toMatchObject({ phase: 'active', combatants: [{ name: 'Lyra', hp: 7 }] })
       const same = { text: '', seconds: 15 }
-      expect(battle.outcomes).toEqual({ victory: same, defeat: same, flee: same, custom: same })
+      const side = { ...same, auto: true, delaySeconds: 3 }
+      expect(battle.outcomes).toEqual({ victory: side, defeat: side, flee: same, custom: same })
     })
 
     it('starts over from an empty field when the save is of an older version', () => {

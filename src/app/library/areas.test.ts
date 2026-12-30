@@ -427,7 +427,7 @@ describe('library database upgrade to v8', () => {
 
     const upgraded = createLibrary(new LibraryDb(name))
     const [lungo, normale, scene] = await upgraded.listScenes('porto')
-    const side = { text: '', seconds: 30, music: null }
+    const side = { ...NO_OWN_OUTCOMES.victory, seconds: 30 }
     const other = { text: '', seconds: 30 }
     expect(lungo).toMatchObject({
       outcomes: { victory: side, defeat: side, flee: other, custom: other },
@@ -435,9 +435,10 @@ describe('library database upgrade to v8', () => {
     expect(normale).toMatchObject({ outcomes: NO_OWN_OUTCOMES })
     expect(scene).toEqual(molo)
     const general = { text: '', seconds: 20 }
+    const generalSide = { ...general, auto: true, delaySeconds: 3 }
     expect((await upgraded.getShowDefaults()).outcomes).toEqual({
-      victory: general,
-      defeat: general,
+      victory: generalSide,
+      defeat: generalSide,
       flee: general,
       custom: general,
     })

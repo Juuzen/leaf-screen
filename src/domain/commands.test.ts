@@ -330,7 +330,7 @@ describe('applyCommand', () => {
     it('END_BATTLE without words takes those set for that ending', () => {
       const outcomes = {
         ...DEFAULT_OUTCOMES,
-        victory: { text: 'Trionfo!', seconds: 10 },
+        victory: { ...DEFAULT_OUTCOMES.victory, text: 'Trionfo!' },
         custom: { text: 'Tregua', seconds: 10 },
       }
       const started = { ...fighting(), outcomes }
@@ -340,6 +340,15 @@ describe('applyCommand', () => {
       expect(words('victory', 'Salvi!')).toBe('Salvi!')
       expect(words('defeat', '')).toBe('')
       expect(words('custom', '')).toBe('Tregua')
+    })
+
+    it('SET_AUTO_END says whether this battle ends by itself, one ending at a time', () => {
+      const started = fighting()
+      const off = run(started, { type: 'SET_AUTO_END', kind: 'victory', auto: false }).state
+      const victory = { ...DEFAULT_OUTCOMES.victory, auto: false }
+      expect(off).toEqual({ ...started, outcomes: { ...DEFAULT_OUTCOMES, victory } })
+      expect(run(off, { type: 'SET_AUTO_END', kind: 'victory', auto: false }).state).toBe(off)
+      expect(run(off, { type: 'SET_AUTO_END', kind: 'victory', auto: true }).state).toEqual(started)
     })
 
     it('RESUME_BATTLE takes the banner down and goes on fighting', () => {

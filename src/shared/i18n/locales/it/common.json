@@ -106,6 +106,16 @@
       "intro": "Intro in corso",
       "introHint": "I combattenti entrano quando finisce.",
       "introLocked": "Suona l'intro: i giocatori vedono solo lo sfondo. Quando finisce entrano i combattenti e puoi agire.",
+      "autoIn": "{{kind}} tra {{seconds}} s",
+      "autoSoon": "{{kind}} tra poco",
+      "autoHeld": "{{kind}} in attesa",
+      "goOn": "Continua a combattere",
+      "goOnHint": "Questa battaglia non finisce più da sola: decidi tu quando.",
+      "autoHere": "Questa battaglia termina da sola",
+      "autoWhen": {
+        "victory": "Con tutti i nemici KO",
+        "defeat": "Con tutto il party KO"
+      },
       "endWithoutBanner": "Oppure termina senza banner",
       "giveUp": "Interrompi incontro",
       "closeNow": "Chiudi subito",
@@ -781,7 +791,16 @@
       "seconds": "Durata",
       "later": "Lo scrivi quando termini la battaglia",
       "music": "Musica",
-      "generalMusic": "Predefinita",
+      "auto": "Termina da sola",
+      "when": {
+        "victory": "Quando tutti i nemici sono KO.",
+        "defeat": "Quando tutto il party è KO."
+      },
+      "byHand": "Il banner lo mostri tu.",
+      "delay": "Banner dopo",
+      "delayInfo": "Dalla fine dell'ultima animazione sullo schermo dei giocatori.",
+      "atOnce": "Subito",
+      "general": "Predefinita",
       "loop": "In loop",
       "reset": "Torna agli esiti generali"
     }

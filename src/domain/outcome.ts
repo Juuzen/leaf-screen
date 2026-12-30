@@ -22,22 +22,36 @@ export const MAX_OUTCOME_TEXT = 40
 export const DEFAULT_OUTCOME_SECONDS = 10
 export const OutcomeSecondsSchema = z.number().min(1).max(300)
 
+/** How long after the last animation a battle that ends by itself shows the banner. */
+const DEFAULT_DELAY_SECONDS = 3
+const DelaySecondsSchema = z.number().min(0).max(60)
+
 const OutcomeTextSchema = z.string().trim().max(MAX_OUTCOME_TEXT)
 
 /** How an ending shows, as in the settings: no text = the kind's own words ("Vittoria!"). */
 const OutcomeLookSchema = z.object({ text: OutcomeTextSchema, seconds: OutcomeSecondsSchema })
+/** With a whole side down the battle may end by itself. Older data does not say: it does. */
+const SideLookSchema = OutcomeLookSchema.extend({
+  auto: z.boolean().default(true),
+  delaySeconds: DelaySecondsSchema.default(DEFAULT_DELAY_SECONDS),
+})
 export const OutcomeDefaultsSchema = z.object({
-  victory: OutcomeLookSchema,
-  defeat: OutcomeLookSchema,
+  victory: SideLookSchema,
+  defeat: SideLookSchema,
   flee: OutcomeLookSchema,
   custom: OutcomeLookSchema,
 })
 export type OutcomeDefaults = z.infer<typeof OutcomeDefaultsSchema>
 
 const DEFAULT_LOOK = { text: '', seconds: DEFAULT_OUTCOME_SECONDS }
+const DEFAULT_SIDE_LOOK = {
+  ...DEFAULT_LOOK,
+  auto: true,
+  delaySeconds: DEFAULT_DELAY_SECONDS,
+}
 export const DEFAULT_OUTCOMES: OutcomeDefaults = {
-  victory: DEFAULT_LOOK,
-  defeat: DEFAULT_LOOK,
+  victory: DEFAULT_SIDE_LOOK,
+  defeat: DEFAULT_SIDE_LOOK,
   flee: DEFAULT_LOOK,
   custom: DEFAULT_LOOK,
 }
@@ -48,7 +62,11 @@ const OwnLookSchema = z.object({
   seconds: OutcomeSecondsSchema.nullable(),
 })
 /** Music without a file is a choice too: silence. */
-const OwnSideLookSchema = OwnLookSchema.extend({ music: OutcomeMusicSchema.nullable() })
+const OwnSideLookSchema = OwnLookSchema.extend({
+  music: OutcomeMusicSchema.nullable(),
+  auto: z.boolean().nullable().default(null),
+  delaySeconds: DelaySecondsSchema.nullable().default(null),
+})
 export const EncounterOutcomesSchema = z.object({
   victory: OwnSideLookSchema,
   defeat: OwnSideLookSchema,
@@ -58,9 +76,10 @@ export const EncounterOutcomesSchema = z.object({
 export type EncounterOutcomes = z.infer<typeof EncounterOutcomesSchema>
 
 const NO_OWN_LOOK = { text: '', seconds: null }
+const NO_OWN_SIDE_LOOK = { ...NO_OWN_LOOK, music: null, auto: null, delaySeconds: null }
 export const NO_OWN_OUTCOMES: EncounterOutcomes = {
-  victory: { ...NO_OWN_LOOK, music: null },
-  defeat: { ...NO_OWN_LOOK, music: null },
+  victory: NO_OWN_SIDE_LOOK,
+  defeat: NO_OWN_SIDE_LOOK,
   flee: NO_OWN_LOOK,
   custom: NO_OWN_LOOK,
 }
@@ -71,9 +90,14 @@ export function resolveOutcomes(own: EncounterOutcomes, general: OutcomeDefaults
     text: own[kind].text || general[kind].text,
     seconds: own[kind].seconds ?? general[kind].seconds,
   })
+  const resolveSide = (kind: SideOutcome) => ({
+    ...resolve(kind),
+    auto: own[kind].auto ?? general[kind].auto,
+    delaySeconds: own[kind].delaySeconds ?? general[kind].delaySeconds,
+  })
   return {
-    victory: resolve('victory'),
-    defeat: resolve('defeat'),
+    victory: resolveSide('victory'),
+    defeat: resolveSide('defeat'),
     flee: resolve('flee'),
     custom: resolve('custom'),
   }
@@ -93,7 +117,7 @@ export type Outcome = z.infer<typeof OutcomeSchema>
 
 /**
  * The obvious ending, if any: every enemy KO is a victory, the whole party KO a defeat (a
- * side with nobody on it does not count). Only offered as a shortcut: the GM decides.
+ * side with nobody on it does not count).
  */
 export function suggestedOutcome(state: BattleState): SideOutcome | null {
   if (state.phase !== 'active') return null
@@ -104,4 +128,10 @@ export function suggestedOutcome(state: BattleState): SideOutcome | null {
   if (allDown('ally')) return 'defeat'
   if (allDown('enemy')) return 'victory'
   return null
+}
+
+/** The ending this battle comes to by itself, if any; otherwise the GM calls it. */
+export function autoOutcome(state: BattleState): SideOutcome | null {
+  const kind = suggestedOutcome(state)
+  return kind && state.outcomes[kind].auto ? kind : null
 }
