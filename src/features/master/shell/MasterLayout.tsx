@@ -8,6 +8,7 @@ import { useRestTimer } from '@/app/show/rest'
 import { useTextAutoHide } from '@/app/show/textAutoHide'
 
 import { FloatingPreview } from '../preview/FloatingPreview'
+import { useAutoEnd } from '../screen/autoEnd'
 import { InterruptBattleDialog } from '../stage/InterruptBattleDialog'
 import { useMasterSync } from '../useMasterSync'
 import { CommandStrip } from './CommandStrip'
@@ -28,6 +29,7 @@ export function MasterLayout() {
   useBattleShowLink()
   // After the link: it reads the intro that the link has just put on air.
   useBattleTimer()
+  useAutoEnd()
   useRestTimer()
   useTextAutoHide()
   useCloseGuard()

@@ -1,7 +1,7 @@
 // Public API of the Display feature, for use by other features (e.g. the Master's preview).
 export { StatusIcon, StatusIcons } from './hud/StatusIcons'
 export { PlaceholderPortrait } from './hud/PlaceholderPortrait'
-export { bodyIn, planOnStage, stepOf } from './effects/planAction'
+export { bodyIn, planOnStage, sequenceMs, stepOf } from './effects/planAction'
 export { ResourceGauge } from './hud/ResourceGauge'
 export { TurnTrack } from './hud/TurnTrack'
 export { StateTag } from './hud/StateTag'
