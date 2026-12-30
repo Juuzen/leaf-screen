@@ -445,6 +445,12 @@
       "party": "Party sheets",
       "enemy": "Enemy sheets"
     },
+    "formation": {
+      "open": "Encounter layout",
+      "fielded": "On the field by default",
+      "fieldedHint": "Already picked when you send an encounter on air: you can always change it there.",
+      "fieldedOf": "Field {{name}} by default"
+    },
     "search": "Search by name",
     "allTags": "All categories",
     "noTag": "No category",
@@ -641,6 +647,9 @@
       },
       "list": {
         "label": "Sprites in the scene",
+        "show": "Show {{name}}",
+        "hide": "Hide {{name}}",
+        "hideHint": "Only in this preview: as if they were not in the battle.",
         "enemies": "Enemies",
         "party": "Party"
       },

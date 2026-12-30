@@ -113,7 +113,7 @@ function clampText(value: string, max: string): string {
 function useSaveAndSync(initialName: string) {
   const synced = useRef(initialName)
   return useCallback(async (next: Unit) => {
-    const saved = await library.saveUnit(next)
+    const saved = await library.saveSheet(next)
     const { battle, dispatch } = battleStore.getState()
     if (battle.combatants.some((c) => c.unitId === saved.id)) {
       dispatch({
@@ -284,6 +284,15 @@ export function UnitEditor({ unit, autoFocusName, onDeleted }: Props) {
             <p className="text-sm text-muted">
               {t(live ? 'library.onField' : 'library.currentHint')}
             </p>
+          )}
+          {/* Saved on its own, as from the list: it is not part of the draft. */}
+          {party && (
+            <Toggle
+              label={t('library.formation.fielded')}
+              description={t('library.formation.fieldedHint')}
+              checked={unit.fielded}
+              onChange={(on) => void library.setFielded(unit.id, on)}
+            />
           )}
         </Section>
 

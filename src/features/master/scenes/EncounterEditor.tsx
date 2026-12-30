@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useSoundSettings } from '@/app/library/assetHooks'
@@ -21,6 +21,7 @@ import { IntroField } from '../audio/IntroField'
 import { EffectsPickList } from '../effects/EffectsPickList'
 import { useAutosave } from '../library/useAutosave'
 import { OutcomeCards } from '../outcomes/OutcomeCards'
+import { previewBattle } from './layout/previewBattle'
 import { SceneLayoutEditor } from './layout/SceneLayoutEditor'
 import { EditorHeader } from './EditorHeader'
 import { EditorSection, EmptyNote } from './EditorSection'
@@ -82,6 +83,10 @@ export function EncounterEditor({ scene, autoFocusName }: Props) {
     [party, bestiary],
   )
   const setLayout = (layout: SceneLayout) => set({ layout })
+  const preview = useCallback(
+    (layout: SceneLayout) => previewBattle({ ...draft, layout }, units),
+    [draft, units],
+  )
 
   const fighters = (
     <div className="grid items-start gap-8 @4xl:grid-cols-2">
@@ -265,8 +270,9 @@ export function EncounterEditor({ scene, autoFocusName }: Props) {
 
       {editingLayout && (
         <SceneLayoutEditor
-          scene={draft}
-          units={units}
+          name={draft.name}
+          layout={draft.layout}
+          preview={preview}
           saveStatus={status}
           onChange={setLayout}
           onClose={() => setEditingLayout(false)}

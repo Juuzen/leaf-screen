@@ -445,6 +445,12 @@
       "party": "Schede del party",
       "enemy": "Schede dei nemici"
     },
+    "formation": {
+      "open": "Disposizione incontro",
+      "fielded": "Schierato di default",
+      "fieldedHint": "Già scelto quando mandi in onda un incontro: lì puoi sempre cambiare.",
+      "fieldedOf": "Schiera {{name}} di default"
+    },
     "search": "Cerca per nome",
     "allTags": "Tutte le categorie",
     "noTag": "Senza categoria",
@@ -641,6 +647,9 @@
       },
       "list": {
         "label": "Sprite della scena",
+        "show": "Mostra {{name}}",
+        "hide": "Nascondi {{name}}",
+        "hideHint": "Solo in questa anteprima: come se in battaglia non ci fosse.",
         "enemies": "Nemici",
         "party": "Party"
       },

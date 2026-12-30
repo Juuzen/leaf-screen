@@ -3,6 +3,7 @@ import {
   pruneLayout,
   UnitSchema,
   type PartyWriteBack,
+  type SceneSprite,
   type Unit,
   type UnitId,
   type UnitKind,
@@ -27,6 +28,31 @@ export function createUnitLibrary(db: LibraryDb, now: () => number) {
       const parsed = UnitSchema.parse({ ...unit, updatedAt: now() })
       await db.units.put(parsed)
       return parsed
+    },
+
+    /**
+     * A sheet from its editor. Its place on the field is changed elsewhere, even while the
+     * editor is open: what is stored wins over what the editor last saw.
+     */
+    async saveSheet(unit: Unit): Promise<Unit> {
+      return db.transaction('rw', db.units, async () => {
+        const { formation, fielded } = { ...unit, ...(await db.units.get(unit.id)) }
+        return this.saveUnit({ ...unit, formation, fielded })
+      })
+    },
+
+    /** Whether a character takes the field unless the GM says otherwise. */
+    async setFielded(id: UnitId, fielded: boolean): Promise<void> {
+      await db.units.update(id, { fielded, updatedAt: now() })
+    },
+
+    /** Where the characters stand in every encounter. The rest of their sheets stays as it is. */
+    async saveFormations(formations: Readonly<Record<UnitId, SceneSprite>>): Promise<void> {
+      await db.transaction('rw', db.units, async () => {
+        for (const [id, formation] of Object.entries(formations)) {
+          await db.units.update(id, { formation, updatedAt: now() })
+        }
+      })
     },
 
     /** Deletes a sheet and drops it from every scene that used it. */

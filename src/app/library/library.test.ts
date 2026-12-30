@@ -138,6 +138,53 @@ describe('library', () => {
   })
 })
 
+describe('party formation', () => {
+  beforeEach(async () => {
+    lib = createLibrary(new LibraryDb(`test-library-${++dbCount}`), () => 1000)
+    await lib.saveUnit(lyra)
+    await lib.saveUnit(bastian)
+  })
+  afterEach(async () => {
+    await lib.db.delete()
+  })
+
+  it('saves where the characters stand, leaving the rest of their sheets alone', async () => {
+    await lib.writeBackParty([{ unitId: 'lyra', hp: 7, mp: 3 }])
+    const formation = {
+      transform: { x: 1500, y: 700, scale: 1, rotation: 0 },
+      depth: null,
+      flip: false,
+    }
+    await lib.saveFormations({ lyra: formation, gone: formation })
+    const units = await lib.getUnits(['lyra', 'bastian', 'gone'])
+    expect(units.get('lyra')).toMatchObject({ formation, hp: 7, mp: 3 })
+    expect(units.get('bastian')?.formation.transform).toBeNull()
+    expect(units.has('gone')).toBe(false)
+  })
+
+  it('an older copy of the sheet does not bring back an older place on the field', async () => {
+    const [, open] = await lib.listUnits('party')
+    const formation = { transform: null, depth: 2, flip: true }
+    await lib.saveFormations({ lyra: formation })
+    await lib.setFielded('lyra', false)
+    await lib.saveSheet({ ...open!, name: 'Lyra la Rossa' })
+    expect((await lib.getUnits(['lyra'])).get('lyra')).toMatchObject({
+      name: 'Lyra la Rossa',
+      formation,
+      fielded: false,
+    })
+  })
+
+  it('remembers who takes the field unless the GM says otherwise', async () => {
+    await lib.setFielded('lyra', false)
+    const party = await lib.listUnits('party')
+    expect(party.map((u) => [u.name, u.fielded])).toEqual([
+      ['Bastian', true],
+      ['Lyra', false],
+    ])
+  })
+})
+
 describe('library database upgrade', () => {
   it('v3 moves mirroring from the sheets to the scenes that use them', async () => {
     const name = `test-library-upgrade-${++dbCount}`

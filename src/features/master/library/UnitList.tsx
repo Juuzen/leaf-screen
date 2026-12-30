@@ -2,6 +2,7 @@ import { Search } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { library } from '@/app/library/library'
 import { isInCrisis, isKnockedOut, type Unit, type UnitKind } from '@/domain'
 import { GameTerm } from '@/features/display'
 
@@ -35,12 +36,26 @@ function UnitRow({
         : undefined
 
   return (
-    <li>
+    <li className="flex items-center gap-1">
+      {party && (
+        <label
+          title={t('library.formation.fielded')}
+          className="inline-flex h-10 w-9 shrink-0 cursor-pointer items-center justify-center rounded-md hover:bg-raised/70"
+        >
+          <input
+            type="checkbox"
+            className="h-4 w-4 accent-accent"
+            aria-label={t('library.formation.fieldedOf', { name: unit.name })}
+            checked={unit.fielded}
+            onChange={(e) => void library.setFielded(unit.id, e.target.checked)}
+          />
+        </label>
+      )}
       <button
         type="button"
         aria-current={selected || undefined}
         onClick={onSelect}
-        className={`flex w-full flex-col gap-1 rounded-md px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus ${
+        className={`flex min-w-0 flex-1 flex-col gap-1 rounded-md px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus ${
           selected ? 'bg-command/20 ring-1 ring-accent/60' : 'hover:bg-raised/70'
         }`}
       >

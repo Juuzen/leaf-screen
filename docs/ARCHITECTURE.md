@@ -578,6 +578,14 @@ Il progetto si chiama **Leaf Screen**: "Fable" era troppo vicino a "Fabula", che
 - Alla scadenza manda il solito `END_BATTLE` senza testo: banner, musica e ritorno in scena non cambiano.
 - **Versioni**: nessuna nuova, bastano i valori predefiniti dello schema. Anche gli incontri già salvati finiscono da soli.
 
+## Disposizione del party (fase 41)
+
+- **Una sola per tutti gli incontri**, sulla scheda (`Unit.formation`: posizione, livello, specchio) e non in una tabella a parte: segue esportazione, importazione ed eliminazione della scheda. `combatantFromUnit` la applica, quindi vale anche per chi entra da "Schiera".
+- **`Unit.fielded`**: chi scende in campo di default. Si cambia dall'elenco del Party e dalla scheda.
+- **Pagina Party → "Disposizione incontro"** (`library/PartyLayoutEditor`): la stessa anteprima live degli incontri, senza nemici. `SceneLayoutEditor` non sa più cosa dispone: riceve un layout e una funzione che ne fa una battaglia. Chi viene nascosto conta come assente (la formazione automatica si richiude) e solo lì: non si salva.
+- **Chi scrive cosa**: `saveFormations` e `setFielded` toccano solo il loro campo; l'editor della scheda salva con `saveSheet`, che li rilegge dal database. Così un autosalvataggio in ritardo non riporta indietro una posizione.
+- **Versioni**: nessuna nuova, bastano i valori predefiniti dello schema.
+
 Le sezioni sopra che parlano di preparazione, "Inizia battaglia", "Termina scena" e richiamo rapido descrivono le fasi in cui sono nate.
 
 ## Roadmap
@@ -624,3 +632,4 @@ Le sezioni sopra che parlano di preparazione, "Inizia battaglia", "Termina scena
 | 38   | Riposo del party in Regia: messaggio, oppure schermo al nero per la durata di una musica, con l'audio della scena che sfuma e torna                                              | ✅    |
 | 39   | Esiti configurabili: testo, durata e musica di ognuno, in generale dalla pagina Incontri e nel singolo incontro                                                                  | ✅    |
 | 40   | Fine automatica della battaglia con un lato tutto KO: attesa dopo l'animazione, conto in plancia, interruttori per vittoria e sconfitta                                          | ✅    |
+| 41   | Disposizione del party una volta per tutti gli incontri, dalla pagina Party, e chi scende in campo di default                                                                    | ✅    |
