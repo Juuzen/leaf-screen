@@ -1,4 +1,5 @@
 // Public API of the Display feature, for use by other features (e.g. the Master's preview).
+export { ClockPies } from './clock/ClockPies'
 export { StatusIcon, StatusIcons } from './hud/StatusIcons'
 export { PlaceholderPortrait } from './hud/PlaceholderPortrait'
 export { bodyIn, planOnStage, sequenceMs, stepOf } from './effects/planAction'

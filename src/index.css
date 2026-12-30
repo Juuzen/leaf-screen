@@ -3,6 +3,7 @@
 @import './styles/tokens.css';
 @import './styles/styles.css';
 @import './styles/finish.css';
+@import './styles/clocks.css';
 
 /* A laptop window: the Regia's right column tightens to keep every command in sight. */
 @custom-variant short (@media (max-height: 50rem));

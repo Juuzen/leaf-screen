@@ -5,6 +5,7 @@ import type { BattleState, LiveScene, ShowState } from '@/domain'
 
 import { TransitionEffect } from '@/effects'
 
+import { ClockLayer } from '../clock/ClockLayer'
 import { hasTurnTracker } from '../hud/hudLayout'
 import { BattleField, BattleHud } from '../scene/BattleScene'
 import { StudyWindow } from '../study/StudyWindow'
@@ -126,7 +127,7 @@ type Props = {
 
 /**
  * Everything on the player screen: the scene on air, the battle or black, crossfading from
- * one to the next, the texts over them, the rest of the party, and the blackout over all of it.
+ * one to the next, the texts and the clocks over them, the rest of the party, and the blackout over all of it.
  */
 export function ProgramScreen({ battle, show }: Props) {
   const reducedMotion = useReducedMotion() ?? false
@@ -187,6 +188,15 @@ export function ProgramScreen({ battle, show }: Props) {
       />
 
       <TextOverlayLayer show={show} />
+
+      {show && (
+        <ClockLayer
+          clocks={show.clocks}
+          covered={show.rest !== null || show.blackout.on}
+          inBattle={program.kind === 'battle'}
+          tracked={hasTurnTracker(battle)}
+        />
+      )}
 
       <TransitionLayer show={show} />
 
