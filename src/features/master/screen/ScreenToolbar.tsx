@@ -9,6 +9,7 @@ import { Button } from '@/shared/ui/Button'
 import { NumberField, Toggle } from '@/shared/ui/fields'
 import { Popover } from '@/shared/ui/Popover'
 
+import { ClocksPopover } from '../clocks/ClocksPopover'
 import { BattlePhaseControls } from './BattlePhaseControls'
 import { LiveAudio, MuteButton } from './LiveAudio'
 
@@ -145,6 +146,7 @@ export function ScreenToolbar() {
         {idle ? t('master.nav.battle') : name || t('master.screen.untitled')}
       </h1>
       {!idle && <EnemyWindowToggle />}
+      <ClocksPopover />
       <LiveAudio />
       <MuteButton />
       <ScreenSettings />
