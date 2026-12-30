@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { library } from '@/app/library/library'
+import { DEFAULT_OUTCOMES } from '@/domain'
 
 import { renderMaster } from '../renderMaster.test-utils'
 
@@ -36,11 +37,13 @@ describe('The outcomes of every battle', () => {
     expect(text).toHaveAttribute('placeholder', 'Vittoria!')
     await user.type(text, 'Trionfo!')
     await user.selectOptions(card('Vittoria').getByLabelText('Durata'), '20 s')
-    await waitFor(async () => expect(await victory()).toEqual({ text: 'Trionfo!', seconds: 20 }))
-    expect((await library.getShowDefaults()).outcomes.defeat).toEqual({ text: '', seconds: 10 })
+    await waitFor(async () =>
+      expect(await victory()).toMatchObject({ text: 'Trionfo!', seconds: 20 }),
+    )
+    expect((await library.getShowDefaults()).outcomes.defeat).toEqual(DEFAULT_OUTCOMES.defeat)
 
     await user.clear(text)
-    await waitFor(async () => expect(await victory()).toEqual({ text: '', seconds: 20 }))
+    await waitFor(async () => expect(await victory()).toMatchObject({ text: '', seconds: 20 }))
   })
 
   it('closed right after typing, keeps the last words', async () => {

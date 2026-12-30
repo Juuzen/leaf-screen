@@ -4,8 +4,11 @@ import { createDefaultSoundSettings } from './asset'
 import { createEmptyBattle, type BattleState } from './battle'
 import { createCombatant } from './combatant'
 import {
+  autoOutcome,
   DEFAULT_OUTCOMES,
+  EncounterOutcomesSchema,
   NO_OWN_OUTCOMES,
+  OutcomeDefaultsSchema,
   OutcomeSchema,
   resolveOutcomes,
   suggestedOutcome,
@@ -37,6 +40,36 @@ describe('suggestedOutcome', () => {
   })
 })
 
+describe('autoOutcome', () => {
+  it('is the obvious ending, unless the GM wants to call it', () => {
+    const won = fighters(30, [0, 0])
+    expect(autoOutcome(won)).toBe('victory')
+    expect(autoOutcome(fighters(30, [0, 5]))).toBeNull()
+    expect(autoOutcome({ ...won, phase: 'ended' })).toBeNull()
+    const victory = { ...DEFAULT_OUTCOMES.victory, auto: false }
+    const outcomes = { ...DEFAULT_OUTCOMES, victory }
+    expect(autoOutcome({ ...won, outcomes })).toBeNull()
+    expect(autoOutcome({ ...fighters(0, [5]), outcomes })).toBe('defeat')
+  })
+})
+
+describe('outcomes saved before a battle could end by itself', () => {
+  const look = { text: '', seconds: 10 }
+
+  it('do, after three seconds', () => {
+    const saved = { victory: look, defeat: look, flee: look, custom: look }
+    const side = { ...look, auto: true, delaySeconds: 3 }
+    expect(OutcomeDefaultsSchema.parse(saved)).toEqual({ ...saved, victory: side, defeat: side })
+  })
+
+  it('follow the general ones, in an encounter', () => {
+    const own = { text: '', seconds: null }
+    const side = { ...own, music: null }
+    const saved = { victory: side, defeat: side, flee: own, custom: own }
+    expect(EncounterOutcomesSchema.parse(saved)).toEqual(NO_OWN_OUTCOMES)
+  })
+})
+
 describe('OutcomeSchema', () => {
   it('trims the text, and wants it for custom endings only', () => {
     expect(OutcomeSchema.parse({ kind: 'victory', text: ' ' })).toEqual({
@@ -49,7 +82,8 @@ describe('OutcomeSchema', () => {
 })
 
 describe('resolveOutcomes', () => {
-  const general = { ...DEFAULT_OUTCOMES, victory: { text: 'Vinto', seconds: 20 } }
+  const vinto = { ...DEFAULT_OUTCOMES.victory, text: 'Vinto', seconds: 20 }
+  const general = { ...DEFAULT_OUTCOMES, victory: vinto }
   const own = (victory: Partial<EncounterOutcomes['victory']>): EncounterOutcomes => ({
     ...NO_OWN_OUTCOMES,
     victory: { ...NO_OWN_OUTCOMES.victory, ...victory },
@@ -58,12 +92,10 @@ describe('resolveOutcomes', () => {
   it('takes from the encounter what it says, and the rest from the settings', () => {
     expect(resolveOutcomes(own({ text: 'Il drago cade!' }), general)).toEqual({
       ...DEFAULT_OUTCOMES,
-      victory: { text: 'Il drago cade!', seconds: 20 },
+      victory: { ...vinto, text: 'Il drago cade!' },
     })
-    expect(resolveOutcomes(own({ seconds: 5 }), general).victory).toEqual({
-      text: 'Vinto',
-      seconds: 5,
-    })
+    const changes = { seconds: 5, auto: false, delaySeconds: 0 }
+    expect(resolveOutcomes(own(changes), general).victory).toEqual({ ...vinto, ...changes })
   })
 
   it('is the settings for an encounter with nothing of its own', () => {

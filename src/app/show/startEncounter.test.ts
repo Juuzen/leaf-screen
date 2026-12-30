@@ -56,14 +56,15 @@ describe('startEncounter', () => {
   })
 
   it('each ending is as the encounter says, else as in the settings', async () => {
-    const general = { ...DEFAULT_OUTCOMES, victory: { text: 'Vinto', seconds: 20 } }
+    const vinto = { ...DEFAULT_OUTCOMES.victory, text: 'Vinto', seconds: 20 }
+    const general = { ...DEFAULT_OUTCOMES, victory: vinto }
     await library.saveShowDefaults({ ...DEFAULT_SHOW_DEFAULTS, outcomes: general })
     await start(await add('uno'))
     expect(battle().outcomes).toEqual(general)
     store.getState().dispatch({ type: 'END_ENCOUNTER' })
     const victory = { ...NO_OWN_OUTCOMES.victory, seconds: 5 }
     await start(await add('due', { outcomes: { ...NO_OWN_OUTCOMES, victory } }))
-    expect(battle().outcomes.victory).toEqual({ text: 'Vinto', seconds: 5 })
+    expect(battle().outcomes.victory).toEqual({ ...vinto, seconds: 5 })
   })
 
   it('right after an ended battle, the party comes in with the PV it had left', async () => {

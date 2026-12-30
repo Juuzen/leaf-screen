@@ -237,7 +237,7 @@ describe('Screen Control', () => {
     it('the banner is already worded as set for each ending, until the GM writes', async () => {
       const outcomes = {
         ...DEFAULT_OUTCOMES,
-        victory: { text: 'Trionfo!', seconds: 10 },
+        victory: { ...DEFAULT_OUTCOMES.victory, text: 'Trionfo!' },
         custom: { text: 'Tregua', seconds: 10 },
       }
       seed({ outcomes })
