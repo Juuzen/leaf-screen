@@ -5,6 +5,7 @@ import { EffectRefSchema } from './effect'
 import { ElementSchema } from './element'
 import { TurnsSchema, type NewCombatant } from './combatant'
 import { AttributeSchema, ProfileSchema, rankTurns } from './profile'
+import { DEFAULT_SCENE_SPRITE, SceneSpriteSchema } from './placement'
 import { StatusIdSchema } from './status'
 
 /** Which library a sheet belongs to. Party sheets keep their current PV/PM between battles. */
@@ -115,6 +116,10 @@ export const UnitSchema = z
     abilities: z.array(AbilitySchema),
     /** What the rules know of an enemy; null = PV and PM typed by hand. Older sheets have none. */
     profile: ProfileSchema.nullable().default(null),
+    /** Party: where the character stands in every encounter. Older sheets have none. */
+    formation: SceneSpriteSchema.default(DEFAULT_SCENE_SPRITE),
+    /** Party: takes the field unless the GM says otherwise. Older sheets may not say. */
+    fielded: z.boolean().default(true),
     updatedAt: z.number(),
   })
   .refine((u) => u.hp <= u.maxHp, { message: 'hp cannot exceed maxHp', path: ['hp'] })
@@ -142,6 +147,8 @@ export function createUnit(input: NewUnit): Unit {
     notes: '',
     abilities: [],
     profile: null,
+    formation: DEFAULT_SCENE_SPRITE,
+    fielded: true,
     updatedAt: 0,
     ...input,
   }
@@ -152,8 +159,8 @@ export const turnsOf = (unit: Pick<Unit, 'profile' | 'turns'>): number =>
   unit.profile ? rankTurns(unit.profile.rank) : unit.turns
 
 /**
- * The combatant a sheet puts on the field. Party members bring their current PV/PM;
- * enemies always enter at full strength.
+ * The combatant a sheet puts on the field. Party members bring their current PV/PM and take
+ * their place in the formation; enemies always enter at full strength.
  */
 export function combatantFromUnit(unit: Unit, id: string, name = unit.name): NewCombatant {
   const party = unit.kind === 'party'
@@ -169,6 +176,11 @@ export function combatantFromUnit(unit: Unit, id: string, name = unit.name): New
     turns: turnsOf(unit),
     spriteAssetId: unit.spriteAssetId,
     portraitAssetId: unit.portraitAssetId,
+    ...(party && {
+      placement: unit.formation.transform,
+      depth: unit.formation.depth,
+      flipSprite: unit.formation.flip,
+    }),
   }
 }
 

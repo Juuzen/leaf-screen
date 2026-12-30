@@ -7,7 +7,7 @@ import type { BattleState } from './battle'
 import type { NewCombatant, Side } from './combatant'
 import { DEFAULT_FRAMING, FramingSchema } from './framing'
 import { EMPTY_HEADING, HeadingSchema } from './heading'
-import { DepthSchema, SpriteTransformSchema } from './placement'
+import { DEFAULT_SCENE_SPRITE, SceneSpriteSchema, type SceneSprite } from './placement'
 import { PictureFadeSchema } from './fades'
 import { EncounterOutcomesSchema, NO_OWN_OUTCOMES } from './outcome'
 import { MAX_STORED_TEXTS, TextOverlaySchema } from './text'
@@ -20,18 +20,6 @@ export const SceneEnemySchema = z.object({
   count: z.int().min(1).max(MAX_ENEMY_COPIES),
 })
 export type SceneEnemy = z.infer<typeof SceneEnemySchema>
-
-/** How one sprite of the scene is laid out. The defaults mean "as the automatic formation". */
-export const SceneSpriteSchema = z.object({
-  /** null = automatic formation slot. */
-  transform: SpriteTransformSchema.nullable(),
-  /** null = no manual depth layer. */
-  depth: DepthSchema.nullable(),
-  flip: z.boolean(),
-})
-export type SceneSprite = z.infer<typeof SceneSpriteSchema>
-
-export const DEFAULT_SCENE_SPRITE: SceneSprite = { transform: null, depth: null, flip: false }
 
 /**
  * Identifies one sprite of a scene across edits: `party:<unitId>`, or `enemy:<unitId>:<n>`
@@ -243,8 +231,12 @@ export function sceneCombatants(
   const combatants: NewCombatant[] = []
   const missing: UnitId[] = []
   const layout = scene.layout ?? {}
-  const withLayout = (c: NewCombatant, key: LayoutKey): NewCombatant => {
-    const sprite = layout[key] ?? DEFAULT_SCENE_SPRITE
+  const withLayout = (
+    c: NewCombatant,
+    key: LayoutKey,
+    own = DEFAULT_SCENE_SPRITE,
+  ): NewCombatant => {
+    const sprite = layout[key] ?? own
     return { ...c, placement: sprite.transform, depth: sprite.depth, flipSprite: sprite.flip }
   }
 
@@ -252,7 +244,7 @@ export function sceneCombatants(
     const unit = units.get(unitId)
     const key = partyLayoutKey(unitId)
     if (unit?.kind === 'party')
-      combatants.push(withLayout(combatantFromUnit(unit, newId(key)), key))
+      combatants.push(withLayout(combatantFromUnit(unit, newId(key)), key, unit.formation))
     else missing.push(unitId)
   }
 
