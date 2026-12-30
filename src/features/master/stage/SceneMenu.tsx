@@ -11,7 +11,15 @@ import { scenePath } from '../shell/sections'
 import { useRegia } from './regiaStore'
 
 /** What can be done with a scene or an encounter without opening it. A copy is selected. */
-export function SceneMenu({ scene, areas }: { scene: Scene; areas: Area[] }) {
+export function SceneMenu({
+  scene,
+  areas,
+  triggerClassName,
+}: {
+  scene: Scene
+  areas: Area[]
+  triggerClassName?: string
+}) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const select = useRegia((s) => s.select)
@@ -29,7 +37,7 @@ export function SceneMenu({ scene, areas }: { scene: Scene; areas: Area[] }) {
     <>
       <Menu
         label={t('stage.scenes.actions', { name: scene.name })}
-        triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md bg-scrim/80 text-scrim-ink transition-colors hover:bg-raised hover:text-ink-strong focus-visible:outline-2 focus-visible:outline-focus aria-expanded:bg-raised"
+        triggerClassName={triggerClassName}
         items={[
           {
             label: t(encounter ? 'encounters.edit' : 'scenes.edit'),
