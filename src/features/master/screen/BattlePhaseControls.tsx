@@ -1,13 +1,4 @@
-import {
-  DoorOpen,
-  Flag,
-  Hourglass,
-  PenLine,
-  Play,
-  Skull,
-  Trophy,
-  type LucideIcon,
-} from 'lucide-react'
+import { Flag, Hourglass, Play } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -23,14 +14,8 @@ import {
 import { Button } from '@/shared/ui/Button'
 import { Popover } from '@/shared/ui/Popover'
 
+import { OUTCOME_ICONS } from '../outcomes/outcomeIcons'
 import { useSecondsLeft } from './useSecondsLeft'
-
-const OUTCOME_ICONS: Record<OutcomeKind, LucideIcon> = {
-  victory: Trophy,
-  defeat: Skull,
-  flee: DoorOpen,
-  custom: PenLine,
-}
 
 const DANGER_TRIGGER =
   'control relief inline-flex h-10 shrink-0 items-center justify-center gap-1.5 bg-danger px-4 text-sm font-medium text-on-signal hover:bg-danger-hover focus-visible:outline-danger-focus aria-expanded:bg-danger-hover'
@@ -43,8 +28,13 @@ function EndBattleForm({ onDone }: { onDone: () => void }) {
   const hintId = useId()
   const suggested = useBattleStore((s) => suggestedOutcome(s.battle))
   const [kind, setKind] = useState<OutcomeKind>(suggested ?? 'victory')
-  const [text, setText] = useState('')
-  const missing = kind === 'custom' && text.trim() === ''
+  const outcomes = useBattleStore((s) => s.battle.outcomes)
+  /** null until the GM writes: the words set for the ending chosen. */
+  const [written, setWritten] = useState<string | null>(null)
+  const text = written ?? outcomes[kind].text
+  /** What the banner says when left empty. */
+  const fallback = outcomes[kind].text || (kind === 'custom' ? '' : t(`outcome.default.${kind}`))
+  const missing = text.trim() === '' && fallback === ''
 
   const submit = () => {
     if (missing) return
@@ -98,14 +88,14 @@ function EndBattleForm({ onDone }: { onDone: () => void }) {
           maxLength={MAX_OUTCOME_TEXT}
           aria-describedby={hintId}
           aria-invalid={missing || undefined}
-          placeholder={kind === 'custom' ? '' : t(`outcome.default.${kind}`)}
-          onChange={(e) => setText(e.target.value)}
+          placeholder={fallback}
+          onChange={(e) => setWritten(e.target.value)}
           className="h-10 rounded-md bg-field px-3 text-sm text-ink ring-1 ring-edge placeholder:text-faint focus:ring-focus focus:outline-none"
         />
         <p id={hintId} className="text-xs text-muted">
-          {kind === 'custom'
-            ? t('master.battle.endTextRequired')
-            : t('master.battle.endTextDefault', { text: t(`outcome.default.${kind}`) })}
+          {fallback
+            ? t('master.battle.endTextDefault', { text: fallback })
+            : t('master.battle.endTextRequired')}
         </p>
       </div>
       <Button type="submit" variant="primary" disabled={missing}>

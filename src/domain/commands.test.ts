@@ -5,6 +5,7 @@ import { battleAbilitiesOf, createEmptyBattle, type BattleState } from './battle
 import { createCombatant } from './combatant'
 import { applyCommand, type BattleCommand, type CommandResult } from './commands'
 import { startEncounterCommand } from './encounter.test-utils'
+import { DEFAULT_OUTCOMES, type OutcomeKind } from './outcome'
 import { projectForPlayers } from './projection'
 import { abilityFromAction } from './unit'
 
@@ -302,7 +303,8 @@ describe('applyCommand', () => {
     })
 
     it('END_BATTLE puts the outcome up for its time and keeps the field; END_ENCOUNTER clears it', () => {
-      const started = { ...fighting(), outcomeSeconds: 15 }
+      const outcomes = { ...DEFAULT_OUTCOMES, flee: { text: '', seconds: 15 } }
+      const started = { ...fighting(), outcomes }
       const ended = run(started, {
         type: 'END_BATTLE',
         outcome: { kind: 'flee', text: '  Ritirata!  ' },
@@ -323,6 +325,21 @@ describe('applyCommand', () => {
         closesAt: null,
         combatants: [],
       })
+    })
+
+    it('END_BATTLE without words takes those set for that ending', () => {
+      const outcomes = {
+        ...DEFAULT_OUTCOMES,
+        victory: { text: 'Trionfo!', seconds: 10 },
+        custom: { text: 'Tregua', seconds: 10 },
+      }
+      const started = { ...fighting(), outcomes }
+      const words = (kind: OutcomeKind, text: string) =>
+        run(started, { type: 'END_BATTLE', outcome: { kind, text }, now: 0 }).state.outcome?.text
+      expect(words('victory', ' ')).toBe('Trionfo!')
+      expect(words('victory', 'Salvi!')).toBe('Salvi!')
+      expect(words('defeat', '')).toBe('')
+      expect(words('custom', '')).toBe('Tregua')
     })
 
     it('RESUME_BATTLE takes the banner down and goes on fighting', () => {

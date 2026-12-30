@@ -6,7 +6,7 @@ import { desktopBridge } from '@/app/platform/desktop'
 import type { HeadingLook } from '@/domain'
 
 import { LibraryBlock } from '../assets/LibraryPage'
-import { FADE_CHOICES, OUTCOME_CHOICES, PICTURE_FADE_CHOICES } from '../scenes/secondsChoices'
+import { FADE_CHOICES, PICTURE_FADE_CHOICES } from '../scenes/secondsChoices'
 import { SecondsSelect } from '../scenes/SecondsSelect'
 import { PlaceGrid } from '../scenes/texts/PlaceGrid'
 import { StyleBar } from '../scenes/texts/StyleBar'
@@ -16,7 +16,7 @@ import { TransferBlock } from '../transfer/TransferBlock'
 import { AppearanceBlock } from './AppearanceBlock'
 import { LicenseBlock } from './LicenseBlock'
 
-type Key = 'fadeSeconds' | 'musicFadeSeconds' | 'outcomeSeconds'
+type Key = 'fadeSeconds' | 'musicFadeSeconds'
 
 /** The timings every scene uses unless it sets its own: the picture's, or the music's. */
 function SceneDefaults({ part }: { part: 'picture' | 'music' }) {
@@ -54,7 +54,6 @@ function SceneDefaults({ part }: { part: 'picture' | 'music' }) {
             })
           }
         />
-        {field('outcomeSeconds', t('sceneEditor.outcomeSeconds'), undefined, OUTCOME_CHOICES)}
       </div>
     )
   }

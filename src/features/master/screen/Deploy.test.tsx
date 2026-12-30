@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { library } from '@/app/library/library'
 import { battleStore } from '@/app/store'
-import { NO_AUDIO, createEmptyBattle, createUnit, type Encounter } from '@/domain'
+import { NO_AUDIO, createEmptyBattle, createUnit, NO_OWN_OUTCOMES, type Encounter } from '@/domain'
 
 import { useActionDraft } from '../action/actionDraft'
 import { usePreviewWindow } from '../preview/previewWindowStore'
@@ -51,7 +51,7 @@ const scene: Encounter = {
   id: 'porto',
   kind: 'battle',
   fadeSeconds: null,
-  outcomeSeconds: null,
+  outcomes: NO_OWN_OUTCOMES,
   areaId: 'area',
   order: 0,
   name: 'Agguato al porto',

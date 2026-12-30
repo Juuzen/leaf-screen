@@ -291,10 +291,7 @@
         "battleStart": "Inizio battaglia"
       },
       "effectSounds": "Suoni degli effetti predefiniti",
-      "effectSoundsHint": "Suonano all'impatto. Gli effetti personalizzati hanno il loro nel pannello Video.",
-      "outcomes": "Fine della battaglia",
-      "outcomesHint": "Sostituiscono la musica della battaglia, in dissolvenza. Fuga ed esiti personalizzati non hanno musica: la battaglia sfuma nel silenzio.",
-      "loopOf": "{{kind}} in loop"
+      "effectSoundsHint": "Suonano all'impatto. Gli effetti personalizzati hanno il loro nel pannello Video."
     },
     "liveAudio": {
       "mute": "Silenzia",
@@ -774,6 +771,19 @@
       "victory": "Vittoria!",
       "defeat": "Sconfitta…",
       "flee": "Fuga!"
+    },
+    "settings": {
+      "open": "Esiti",
+      "ownIntro": "Come finisce questo incontro. Ciò che non cambi resta come negli esiti generali, che trovi nella pagina Incontri.",
+      "title": "Esiti di battaglia",
+      "intro": "Valgono per ogni incontro che non ne indica di propri. Passata la durata, il banner se ne va e lo schermo torna alla scena di prima, o al nero.",
+      "close": "Chiudi",
+      "seconds": "Durata",
+      "later": "Lo scrivi quando termini la battaglia",
+      "music": "Musica",
+      "generalMusic": "Predefinita",
+      "loop": "In loop",
+      "reset": "Torna agli esiti generali"
     }
   },
   "rest": {
@@ -918,7 +928,8 @@
       "texts": "Testi",
       "audio": "Audio",
       "fighters": "Combattenti",
-      "layout": "Disposizione"
+      "layout": "Disposizione",
+      "outcomes": "Esiti"
     },
     "background": "Immagine di sfondo",
     "entrance": "Entrata in scena",
@@ -942,10 +953,7 @@
     "default": "Predefinita ({{value}})",
     "videoSound": "Suono del video",
     "videoSoundHint": "Il video suona insieme alla musica, con gli stessi volumi e le stesse dissolvenze.",
-    "noFade": "Nessuna",
-    "ending": "Fine della battaglia",
-    "endingHint": "Passato questo tempo il banner dell'esito se ne va e lo schermo torna alla scena di prima, o al nero.",
-    "outcomeSeconds": "Durata del banner dell'esito"
+    "noFade": "Nessuna"
   },
   "appearance": {
     "title": "Aspetto",

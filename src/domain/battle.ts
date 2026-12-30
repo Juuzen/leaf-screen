@@ -4,7 +4,7 @@ import { SceneEffectsSchema, TransitionSchema } from './ambience'
 import { AudioPlanSchema, IntroSchema, MAX_VOLUME, SILENT_PLAN } from './audio'
 import { CombatantSchema, type Combatant, type CombatantId, type Side } from './combatant'
 import { InitiativeSchema } from './initiative'
-import { DEFAULT_OUTCOME_SECONDS, OutcomeSchema, OutcomeSecondsSchema } from './outcome'
+import { DEFAULT_OUTCOMES, OutcomeDefaultsSchema, OutcomeSchema } from './outcome'
 import { PictureFadeSchema } from './fades'
 import { StudyLevelSchema } from './study'
 import { AbilitySchema, type Ability } from './unit'
@@ -80,8 +80,8 @@ export const BattleStateSchema = z
     fadeSeconds: PictureFadeSchema.nullable(),
     /** How the battle ended: set only in the ended phase. */
     outcome: OutcomeSchema.nullable(),
-    /** How long the banner of the outcome stays, already resolved. */
-    outcomeSeconds: OutcomeSecondsSchema,
+    /** The words and the time of each ending's banner, already resolved. */
+    outcomes: OutcomeDefaultsSchema,
     /** When the ended battle leaves the screen by itself: set only in the ended phase. */
     closesAt: z.number().nullable(),
     /** The turns of the round; null until the GM says who won the initiative. */
@@ -126,7 +126,7 @@ export function createEmptyBattle(name = ''): BattleState {
     combatants: [],
     presentation: createDefaultPresentation(),
     outcome: null,
-    outcomeSeconds: DEFAULT_OUTCOME_SECONDS,
+    outcomes: DEFAULT_OUTCOMES,
     closesAt: null,
     initiative: null,
     fadeSeconds: null,

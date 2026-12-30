@@ -5,10 +5,13 @@ import { createLibrary } from '@/app/library/library'
 import { createBattleStore, createShowStore, type BattleStore, type ShowStore } from '@/app/store'
 import {
   upgradeAudioPlan,
+  createEncounter,
   createNarrativeScene,
   DEFAULT_SHOW_DEFAULTS,
   resolveLiveScene,
+  NO_OWN_OUTCOMES,
   type NarrativeScene,
+  type NewScene,
 } from '@/domain'
 import { startEncounterCommand } from '@/domain/encounter.test-utils'
 
@@ -122,6 +125,38 @@ describe('the screen follows the battle', () => {
     await library.db.delete()
   })
 
+  it("an encounter's own ending music comes before the general one", async () => {
+    const library = createLibrary(new LibraryDb('test-battle-link-own'))
+    const music = (name: string) =>
+      library.addAsset({ name, blob: new Blob([name], { type: 'audio/ogg' }), role: 'music' })
+    const [fanfare, hymn] = [await music('Fanfara'), await music('Inno')]
+    const sounds = await library.getSoundSettings()
+    sounds.outcomes.victory = { assetId: fanfare.id, loop: false }
+    await library.saveSoundSettings(sounds)
+    const victory = { ...NO_OWN_OUTCOMES.victory, music: { assetId: hymn.id, loop: true } }
+    await library.addScene(
+      {
+        ...createEncounter('agguato', 'Agguato'),
+        outcomes: { ...NO_OWN_OUTCOMES, victory },
+      } as NewScene,
+      null,
+    )
+
+    const stop = linkBattleToShow({ battleStore: battle, showStore: show, library })
+    const heard = () => show.getState().show.audio.music
+    start()
+    end()
+    await vi.waitFor(() => expect(heard()).toMatchObject({ assetId: hymn.id, loop: true }))
+
+    // The encounter was deleted while it was on air.
+    battle.getState().dispatch({ type: 'RESUME_BATTLE' })
+    await library.deleteScene('agguato')
+    end()
+    await vi.waitFor(() => expect(heard()).toMatchObject({ assetId: fanfare.id, loop: false }))
+    stop()
+    await library.db.delete()
+  })
+
   it('with an intro, the fighters come in when it ends, after a reload too', () => {
     vi.useFakeTimers()
     const links = [linkBattleToShow({ battleStore: battle, showStore: show })]
@@ -164,7 +199,7 @@ describe('the screen follows the battle', () => {
     })
 
     it('leaves the screen when the banner has been up long enough, after a reload too', () => {
-      start({ outcomeSeconds: 10 })
+      start()
       end(Date.now())
       vi.advanceTimersByTime(6000)
       links.pop()!()
@@ -177,7 +212,7 @@ describe('the screen follows the battle', () => {
     })
 
     it('closes at once if its time went by while the Master was closed', () => {
-      start({ outcomeSeconds: 10 })
+      start()
       links.pop()!()
       end(Date.now())
       vi.advanceTimersByTime(60_000)
@@ -187,7 +222,7 @@ describe('the screen follows the battle', () => {
     })
 
     it('does not close a battle that was resumed, nor the encounter that came next', () => {
-      start({ outcomeSeconds: 10 })
+      start()
       end(Date.now())
       battle.getState().dispatch({ type: 'RESUME_BATTLE' })
       vi.advanceTimersByTime(60_000)

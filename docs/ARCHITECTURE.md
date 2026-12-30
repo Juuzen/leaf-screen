@@ -561,6 +561,14 @@ Il progetto si chiama **Leaf Screen**: "Fable" era troppo vicino a "Fabula", che
 - **Audio** (`audioEngine.setRest`): musica, ambientali e suono dei video passano da un gain in più, `scene`, che scende con la dissolvenza in entrata e risale con quella in uscita; intanto continuano a scorrere. La musica del riposo ha un canale suo, al volume della musica. Uno schermo aperto a metà entra nel punto giusto, come per l'intro.
 - **Versioni**: protocollo v9. Dexie, `.leaf` e show non cambiano: basta il valore predefinito dello schema.
 
+## Esiti configurabili (fase 39)
+
+- **Ogni esito ha testo e durata suoi**, vittoria e sconfitta anche la musica (`domain/outcome.ts`). Due livelli: gli esiti generali (`ShowDefaults.outcomes`, la musica resta in `SoundSettings.outcomes`) e quelli dell'incontro (`Encounter.outcomes`), dove testo vuoto e `null` vogliono dire "come nei generali". Una musica senza file è una scelta: silenzio.
+- **Quando si decidono**: `startEncounter` risolve testi e durate (`resolveOutcomes`) e la battaglia li tiene in `BattleState.outcomes`, quindi cambiarli a battaglia in corso vale dalla prossima. La musica si legge dalla libreria alla fine (`outcomeMusic`), come prima. Se il file di un incontro viene eliminato, torna quella generale.
+- **`END_BATTLE`** senza testo prende quello configurato per quell'esito; un personalizzato vuoto è valido solo se ne ha uno.
+- **Dove**: pulsante "Esiti" nella pagina Incontri (`outcomes/OutcomesDialog`) e scheda "Esiti" nell'editor dell'incontro, con gli stessi riquadri (`OutcomeCards`). I campi in Impostazioni e in Audio non ci sono più.
+- **Versioni**: Dexie v8, battaglia v16, protocollo v10. L'unica durata di prima (`outcomeSeconds`) diventa quella di ogni esito, anche nei file `.leaf` già esportati: `LEAF_VERSION` resta 1, perché un'app precedente li legge ancora (ignora gli esiti). Una battaglia salvata prima della v15 si scarta, come già deciso.
+
 Le sezioni sopra che parlano di preparazione, "Inizia battaglia", "Termina scena" e richiamo rapido descrivono le fasi in cui sono nate.
 
 ## Roadmap
@@ -605,3 +613,4 @@ Le sezioni sopra che parlano di preparazione, "Inizia battaglia", "Termina scena
 | 36   | Tracker dell'iniziativa sullo schermo dei giocatori e in plancia, turni per rango, azioni comuni e salto del turno                                                               | ✅    |
 | 37   | Incontri in onda come le scene: un solo "Manda in onda", banner a tempo e ritorno automatico, conferma se una scena interrompe la battaglia                                      | ✅    |
 | 38   | Riposo del party in Regia: messaggio, oppure schermo al nero per la durata di una musica, con l'audio della scena che sfuma e torna                                              | ✅    |
+| 39   | Esiti configurabili: testo, durata e musica di ognuno, in generale dalla pagina Incontri e nel singolo incontro                                                                  | ✅    |

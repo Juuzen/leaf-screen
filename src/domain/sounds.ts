@@ -1,7 +1,7 @@
 import type { AssetId, OutcomeMusic, SoundSettings } from './asset'
-import type { BattleState } from './battle'
 import { isBuiltinEffect, type EffectRef } from './effect'
 import type { BattleEvent } from './events'
+import type { EncounterOutcomes, OutcomeKind } from './outcome'
 
 /**
  * What the Display plays when something lands. An action sounds like its own sound; else like
@@ -43,11 +43,15 @@ export function soundCues(
   return cues
 }
 
-/** The music of an ending: victory and defeat may have theirs; the others are silent. */
+/**
+ * The music of an ending: victory and defeat may have theirs, the encounter's own (`own`) before
+ * the one of the settings; the others are silent.
+ */
 export function outcomeMusic(
-  battle: Pick<BattleState, 'outcome'>,
+  kind: OutcomeKind | undefined,
+  own: EncounterOutcomes | undefined,
   settings: SoundSettings,
 ): OutcomeMusic | null {
-  const kind = battle.outcome?.kind
-  return kind === 'victory' || kind === 'defeat' ? settings.outcomes[kind] : null
+  if (kind !== 'victory' && kind !== 'defeat') return null
+  return own?.[kind].music ?? settings.outcomes[kind]
 }

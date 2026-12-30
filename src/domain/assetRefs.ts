@@ -1,5 +1,5 @@
 import type { Area } from './area'
-import type { AssetId, SoundSettings } from './asset'
+import type { AssetId, OutcomeMusic, SoundSettings } from './asset'
 import { ambientAssetId, ambientAssetRef, type SceneEffect } from './ambience'
 import type { IntroLink, MusicLink, SceneAudio } from './audio'
 import { isEncounter, type Scene } from './scene'
@@ -53,6 +53,12 @@ function tracked(map: MapAsset) {
         ambient: links(audio.ambient),
       }
     },
+    /** An encounter's own music goes with its file; one without a file is silence, and stays. */
+    ownMusic(music: OutcomeMusic | null): OutcomeMusic | null {
+      if (!music?.assetId) return music
+      const assetId = this.ref(music.assetId)
+      return assetId ? { ...music, assetId } : null
+    },
     /** null when the font was an uploaded one and is dropped. */
     font(id: FontId): FontId | null {
       const uploaded = fontAssetId(id)
@@ -73,12 +79,18 @@ export function mapSceneAssets(scene: Scene, map: MapAsset): Scene {
   const refs = tracked(map)
   const { ref, result } = refs
   if (isEncounter(scene)) {
+    const { victory, defeat } = scene.outcomes
     return result<Scene>(scene, {
       ...scene,
       backgroundAssetId: ref(scene.backgroundAssetId),
       audio: refs.audio(scene.audio),
       intro: refs.intro(scene.intro),
       effects: refs.effects(scene.effects),
+      outcomes: {
+        ...scene.outcomes,
+        victory: { ...victory, music: refs.ownMusic(victory.music) },
+        defeat: { ...defeat, music: refs.ownMusic(defeat.music) },
+      },
     })
   }
   const pictureId = ref(scene.media?.assetId)

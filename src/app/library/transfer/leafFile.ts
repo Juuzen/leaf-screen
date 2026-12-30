@@ -8,6 +8,8 @@ import {
   ShowDefaultsSchema,
   SoundSettingsSchema,
   UnitSchema,
+  upgradeEncounterOutcomes,
+  upgradeOutcomes,
 } from '@/domain'
 import { StudioEffectSchema } from '@/effects'
 import { ThemeSchema } from '@/shared/theme/theme'
@@ -76,6 +78,19 @@ export function packLeaf(
 
 export type LeafContents = { manifest: LeafManifest; files: Map<string, Uint8Array> }
 
+/** Files made when all the endings of a battle shared one time. The input is unvalidated. */
+function upgradeManifest(json: Record<string, unknown>): unknown {
+  const { scenes, settings } = json
+  return {
+    ...json,
+    scenes: Array.isArray(scenes) ? scenes.map(upgradeEncounterOutcomes) : scenes,
+    settings:
+      typeof settings === 'object' && settings !== null && 'show' in settings
+        ? { ...settings, show: upgradeOutcomes(settings.show) }
+        : settings,
+  }
+}
+
 /** Reads and checks a .leaf file; throws a LeafFileError saying what is wrong with it. */
 export function unpackLeaf(bytes: Uint8Array): LeafContents {
   let entries: Record<string, Uint8Array>
@@ -93,12 +108,12 @@ export function unpackLeaf(bytes: Uint8Array): LeafContents {
   } catch (error) {
     throw new LeafFileError('invalid', error)
   }
-  const head = json as { format?: unknown; version?: unknown } | null
+  const head = json as Record<string, unknown> | null
   if (head?.format !== LEAF_FORMAT) throw new LeafFileError('notLeaf')
   if (typeof head.version === 'number' && head.version > LEAF_VERSION) {
     throw new LeafFileError('newer')
   }
-  const parsed = LeafManifestSchema.safeParse(json)
+  const parsed = LeafManifestSchema.safeParse(upgradeManifest(head))
   if (!parsed.success) throw new LeafFileError('invalid', parsed.error)
 
   const files = new Map<string, Uint8Array>()

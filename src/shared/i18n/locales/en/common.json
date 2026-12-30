@@ -291,10 +291,7 @@
         "battleStart": "Battle start"
       },
       "effectSounds": "Built-in effect sounds",
-      "effectSoundsHint": "They play on impact. Custom effects have their own in the Video section.",
-      "outcomes": "End of battle",
-      "outcomesHint": "They replace the battle music with a crossfade. Escape and custom endings have no music: the battle fades into silence.",
-      "loopOf": "Loop {{kind}}"
+      "effectSoundsHint": "They play on impact. Custom effects have their own in the Video section."
     },
     "liveAudio": {
       "mute": "Mute",
@@ -774,6 +771,19 @@
       "victory": "Victory!",
       "defeat": "Defeat…",
       "flee": "Escaped!"
+    },
+    "settings": {
+      "open": "Outcomes",
+      "ownIntro": "How this encounter ends. What you leave alone stays as in the general outcomes, on the Encounters page.",
+      "title": "Battle outcomes",
+      "intro": "They apply to every encounter that sets none of its own. Once its time is up, the banner leaves and the screen goes back to the scene before, or to black.",
+      "close": "Close",
+      "seconds": "Duration",
+      "later": "You write it when you end the battle",
+      "music": "Music",
+      "generalMusic": "Default",
+      "loop": "Loop",
+      "reset": "Back to the general outcomes"
     }
   },
   "rest": {
@@ -918,7 +928,8 @@
       "texts": "Texts",
       "audio": "Audio",
       "fighters": "Fighters",
-      "layout": "Layout"
+      "layout": "Layout",
+      "outcomes": "Outcomes"
     },
     "background": "Background picture",
     "entrance": "Entrance",
@@ -942,10 +953,7 @@
     "default": "Default ({{value}})",
     "videoSound": "Video sound",
     "videoSoundHint": "The video plays its sound along with the music, at the same volumes and with the same fades.",
-    "noFade": "None",
-    "ending": "End of the battle",
-    "endingHint": "After this time the outcome banner goes away and the screen returns to the previous scene, or to black.",
-    "outcomeSeconds": "Outcome banner duration"
+    "noFade": "None"
   },
   "appearance": {
     "title": "Appearance",

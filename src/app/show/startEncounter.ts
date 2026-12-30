@@ -11,6 +11,7 @@ import {
   partyLeavingField,
   resolveAudio,
   resolveIntro,
+  resolveOutcomes,
   sceneCombatants,
   type Encounter,
 } from '@/domain'
@@ -50,7 +51,7 @@ export async function startEncounter(
     backgroundAssetId: scene.backgroundAssetId,
     audio: resolveAudio(scene.audio, tracks, defaults.musicFadeSeconds),
     fadeSeconds: scene.fadeSeconds ?? defaults.fadeSeconds,
-    outcomeSeconds: scene.outcomeSeconds ?? defaults.outcomeSeconds,
+    outcomes: resolveOutcomes(scene.outcomes, defaults.outcomes),
     intro: resolveIntro(scene.intro, introFile, defaults.musicFadeSeconds),
     effects: scene.effects,
     transition: transition === 'none' ? null : transition,

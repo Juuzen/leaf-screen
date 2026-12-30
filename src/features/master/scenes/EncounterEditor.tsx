@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useSoundSettings } from '@/app/library/assetHooks'
 import { useShowDefaults, useUnits } from '@/app/library/hooks'
 import { library } from '@/app/library/library'
 import {
@@ -19,13 +20,14 @@ import { AudioSection } from '../audio/AudioSection'
 import { IntroField } from '../audio/IntroField'
 import { EffectsPickList } from '../effects/EffectsPickList'
 import { useAutosave } from '../library/useAutosave'
+import { OutcomeCards } from '../outcomes/OutcomeCards'
 import { SceneLayoutEditor } from './layout/SceneLayoutEditor'
 import { EditorHeader } from './EditorHeader'
 import { EditorSection, EmptyNote } from './EditorSection'
 import { EditorTabs } from './EditorTabs'
 import { EnemyRow, PartyPicker } from './EncounterLineup'
 import { LayoutSection } from './LayoutSection'
-import { OUTCOME_CHOICES, PICTURE_FADE_CHOICES } from './secondsChoices'
+import { PICTURE_FADE_CHOICES } from './secondsChoices'
 import { SecondsSelect } from './SecondsSelect'
 import { BattleInProgressNote, SendEncounterButton } from './SendEncounterButton'
 import { TransitionSelect } from './TransitionSelect'
@@ -39,6 +41,7 @@ type Props = {
 export function EncounterEditor({ scene, autoFocusName }: Props) {
   const { t } = useTranslation()
   const defaults = useShowDefaults() ?? DEFAULT_SHOW_DEFAULTS
+  const sounds = useSoundSettings()
   const partyRows = useUnits('party')
   const bestiaryRows = useUnits('enemy')
   const party = useMemo(() => partyRows ?? [], [partyRows])
@@ -54,11 +57,11 @@ export function EncounterEditor({ scene, autoFocusName }: Props) {
     transition: scene.transition,
     layout: scene.layout,
     fadeSeconds: scene.fadeSeconds,
-    outcomeSeconds: scene.outcomeSeconds,
+    outcomes: scene.outcomes,
   }))
-  const [tab, setTab] = useState<'fighters' | 'layout' | 'setting' | 'effects' | 'audio'>(
-    'fighters',
-  )
+  const [tab, setTab] = useState<
+    'fighters' | 'layout' | 'setting' | 'effects' | 'audio' | 'outcomes'
+  >('fighters')
   const [editingLayout, setEditingLayout] = useState(false)
   const set = (changes: Partial<typeof draft>) => setDraft((d) => ({ ...d, ...changes }))
   // A file deleted from the library is cleared here too.
@@ -181,16 +184,6 @@ export function EncounterEditor({ scene, autoFocusName }: Props) {
           />
         </div>
       </EditorSection>
-      <EditorSection title={t('sceneEditor.ending')} hint={t('sceneEditor.endingHint')} boxed>
-        <SecondsSelect
-          label={t('sceneEditor.outcomeSeconds')}
-          value={draft.outcomeSeconds}
-          onChange={(outcomeSeconds) => set({ outcomeSeconds })}
-          choices={OUTCOME_CHOICES}
-          defaultSeconds={defaults.outcomeSeconds}
-          className="max-w-xs"
-        />
-      </EditorSection>
     </div>
   )
 
@@ -249,6 +242,20 @@ export function EncounterEditor({ scene, autoFocusName }: Props) {
                   audio={draft.audio}
                   defaultFade={defaults.musicFadeSeconds}
                   onChange={(audio) => set({ audio })}
+                />
+              </>
+            ),
+          },
+          {
+            key: 'outcomes',
+            label: t('sceneEditor.tabs.outcomes'),
+            content: (
+              <>
+                <p className="max-w-prose text-sm text-muted">{t('outcome.settings.ownIntro')}</p>
+                <OutcomeCards
+                  value={draft.outcomes}
+                  general={{ outcomes: defaults.outcomes, music: sounds.outcomes }}
+                  onChange={(outcomes) => set({ outcomes })}
                 />
               </>
             ),
