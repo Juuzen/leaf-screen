@@ -1,6 +1,6 @@
 import type { LeafScreenBridge } from '../../../electron/bridge'
 
-export { FABULA_LICENSE_URL } from '../../../electron/license'
+export { FABULA_LICENSE_URL, ISSUES_URL, REPOSITORY_URL } from '../../../electron/externalLinks'
 export type { DisplayInfo, LeafScreenBridge, UpdateStatus } from '../../../electron/bridge'
 
 declare global {
