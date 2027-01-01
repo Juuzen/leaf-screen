@@ -3,6 +3,7 @@
 @import './styles/tokens.css';
 @import './styles/styles.css';
 @import './styles/finish.css';
+@import './styles/clocks.css';
 
 /* A laptop window: the Regia's right column tightens to keep every command in sight. */
 @custom-variant short (@media (max-height: 50rem));
@@ -23,6 +24,12 @@
   /* The sidebar is a menu of its own and keeps its own text. */
   --font-sidebar: 'Inter Variable', system-ui, sans-serif;
   --font-symbols: 'Fabula Ultima Icons';
+  /* One pixel over Tailwind's: 13, 15, 17, 19, 21. The stage keeps its own (see .game-fonts). */
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-base: 1.0625rem;
+  --text-lg: 1.1875rem;
+  --text-xl: 1.3125rem;
 }
 
 @layer components {
@@ -36,6 +43,15 @@
     --font-heading: var(--game-font-heading);
     --font-sans: var(--game-font-text);
     font-family: var(--game-font-text);
+  }
+
+  /* The stage is laid out in pixels of its own: the larger text of the console is not for it. */
+  .game-fonts {
+    --text-xs: 0.75rem;
+    --text-sm: 0.875rem;
+    --text-base: 1rem;
+    --text-lg: 1.125rem;
+    --text-xl: 1.25rem;
   }
 
   /* The game window: the palette's gradient, in the frame of the style. */

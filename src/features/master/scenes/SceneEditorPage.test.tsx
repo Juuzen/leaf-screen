@@ -7,17 +7,22 @@ import { battleStore, showStore } from '@/app/store'
 import {
   NO_AUDIO,
   DEFAULT_FRAMING,
+  DEFAULT_OUTCOMES,
+  DEFAULT_SHOW_DEFAULTS,
   createEncounter,
+  createDefaultSoundSettings,
   createEmptyBattle,
   createEmptyShow,
   createNarrativeScene,
   createTextOverlay,
   createUnit,
+  NO_OWN_OUTCOMES,
   type Area,
+  type Encounter,
 } from '@/domain'
 import { resolveSlots } from '@/features/display'
 
-import { renderMaster } from '../renderMaster.test-utils'
+import { confirmParty, fakeDialogs, renderMaster } from '../renderMaster.test-utils'
 import { useRegia } from '../stage/regiaStore'
 
 const lyra = createUnit({ id: 'lyra', kind: 'party', name: 'Lyra', maxHp: 40 })
@@ -39,6 +44,7 @@ async function reset() {
 
 describe('Battle scene editor', () => {
   beforeEach(reset)
+  beforeEach(fakeDialogs)
 
   it('makes a new encounter from the Regia and sends it on air, on the Battle page', async () => {
     const user = userEvent.setup()
@@ -50,22 +56,24 @@ describe('Battle scene editor', () => {
     expect(name).toHaveFocus()
     await user.clear(name)
     await user.type(name, 'Agguato al porto')
-    await user.click(await within(editor).findByRole('checkbox', { name: /Lyra/ }))
+    // The party is chosen when it goes on air, not here.
+    expect(within(editor).queryByRole('checkbox', { name: /Lyra/ })).toBeNull()
     await user.selectOptions(within(editor).getByLabelText('Aggiungi nemico'), 'Goblin (Bestia)')
     await user.click(within(editor).getByRole('button', { name: 'Uno in più: Goblin' }))
-    expect(within(editor).getByText('1 PG · 2 nemici')).toBeInTheDocument()
+    expect(within(editor).getByText('2 nemici')).toBeInTheDocument()
 
     await waitFor(async () =>
       expect(await library.listScenes()).toMatchObject([
         {
           name: 'Agguato al porto',
-          partyUnitIds: ['lyra'],
+          labels: [],
           enemies: [{ unitId: 'gob', count: 2 }],
         },
       ]),
     )
 
     await user.click(within(editor).getByRole('button', { name: 'Manda in onda' }))
+    await confirmParty(user)
     await waitFor(() => expect(router.state.location.pathname).toBe('/master/battle'))
     expect(await screen.findByRole('region', { name: 'Campo' })).toBeInTheDocument()
     expect(battleStore.getState().battle.phase).toBe('active')
@@ -76,18 +84,78 @@ describe('Battle scene editor', () => {
     ])
   }, 15_000) // the longest path of the Master: Regia, editor, Battle page
 
-  it('says how long the banner of the outcome stays, or follows the settings', async () => {
-    const scene = await library.addScene(createEncounter('s', 'Bosco'), porto.id)
-    const user = userEvent.setup()
-    renderMaster(`/master/scenes/${scene.id}`)
-    const editor = await screen.findByRole('article', { name: 'Bosco' })
-    await user.click(within(editor).getByRole('tab', { name: 'Ambientazione' }))
-    const time = within(editor).getByLabelText("Durata del banner dell'esito")
-    expect(within(time).getByRole('option', { selected: true })).toHaveTextContent('10 s')
-    await user.selectOptions(time, '30 s')
-    await waitFor(async () =>
-      expect(await library.getScene('s')).toMatchObject({ outcomeSeconds: 30 }),
-    )
+  describe('its outcomes', () => {
+    const saved = async () => (await library.getScene('s')) as Encounter
+    const outcomes = async () => (await saved()).outcomes
+
+    async function openOutcomes() {
+      await library.addScene(createEncounter('s', 'Bosco'), porto.id)
+      const user = userEvent.setup()
+      renderMaster('/master/scenes/s')
+      const editor = await screen.findByRole('article', { name: 'Bosco' })
+      await user.click(within(editor).getByRole('tab', { name: 'Esiti' }))
+      const victory = within(within(editor).getByRole('region', { name: 'Vittoria' }))
+      return { user, victory }
+    }
+
+    it('follow the general ones until changed, one by one', async () => {
+      const { user, victory } = await openOutcomes()
+      const time = victory.getByLabelText('Durata')
+      expect(within(time).getByRole('option', { selected: true })).toHaveTextContent(
+        'Predefinita (10 s)',
+      )
+      const back = victory.getByRole('button', { name: 'Torna agli esiti generali' })
+      expect(back).toBeDisabled()
+
+      await user.selectOptions(time, '30 s')
+      const own = { ...NO_OWN_OUTCOMES.victory, seconds: 30 }
+      await waitFor(async () =>
+        expect(await outcomes()).toEqual({ ...NO_OWN_OUTCOMES, victory: own }),
+      )
+      await user.click(back)
+      await waitFor(async () => expect(await outcomes()).toEqual(NO_OWN_OUTCOMES))
+      expect(back).toBeDisabled()
+    })
+
+    it('one can end by itself, or not, against the general rule', async () => {
+      const victory = { ...DEFAULT_OUTCOMES.victory, auto: false, delaySeconds: 8 }
+      const general = { ...DEFAULT_OUTCOMES, victory }
+      await library.saveShowDefaults({ ...DEFAULT_SHOW_DEFAULTS, outcomes: general })
+      const { user, victory: card } = await openOutcomes()
+      const auto = card.getByRole('switch', { name: /Termina da sola/ })
+      await waitFor(() => expect(auto).not.toBeChecked())
+      await user.click(auto)
+      const after = card.getByLabelText('Banner dopo')
+      expect(within(after).getByRole('option', { selected: true })).toHaveTextContent(
+        'Predefinita (8 s)',
+      )
+      await waitFor(async () =>
+        expect((await outcomes()).victory).toEqual({ ...NO_OWN_OUTCOMES.victory, auto: true }),
+      )
+      await library.db.settings.clear()
+    })
+
+    it('the general music can be looped here, or silenced', async () => {
+      const blob = new Blob(['x'], { type: 'audio/ogg' })
+      const fanfare = await library.addAsset({ name: 'Fanfara', blob, role: 'music' })
+      const sounds = createDefaultSoundSettings()
+      sounds.outcomes.victory = { assetId: fanfare.id, loop: false }
+      await library.saveSoundSettings(sounds)
+
+      const { user, victory } = await openOutcomes()
+      expect(await victory.findByText('Fanfara')).toBeInTheDocument()
+      expect(victory.getByText('Predefinita')).toBeInTheDocument()
+      await user.click(victory.getByRole('switch', { name: 'In loop' }))
+      await waitFor(async () =>
+        expect((await outcomes()).victory.music).toEqual({ assetId: fanfare.id, loop: true }),
+      )
+      expect(victory.queryByText('Predefinita')).not.toBeInTheDocument()
+
+      await user.click(victory.getByRole('button', { name: 'Musica: Togli' }))
+      await waitFor(async () => expect((await outcomes()).victory.music?.assetId).toBeNull())
+      expect((await library.getSoundSettings()).outcomes.victory.assetId).toBe(fanfare.id)
+      await library.db.settings.clear()
+    })
   })
 
   it('a deleted enemy sheet disappears from the scene', async () => {
@@ -95,11 +163,11 @@ describe('Battle scene editor', () => {
       id: 's',
       kind: 'battle',
       fadeSeconds: null,
-      outcomeSeconds: null,
+      outcomes: NO_OWN_OUTCOMES,
       areaId: porto.id,
       order: 0,
       name: 'Bosco',
-      partyUnitIds: [],
+      labels: [],
       enemies: [{ unitId: 'gob', count: 3 }],
       backgroundAssetId: null,
       audio: NO_AUDIO,
@@ -120,11 +188,11 @@ describe('Battle scene editor', () => {
       id: 's',
       kind: 'battle',
       fadeSeconds: null,
-      outcomeSeconds: null,
+      outcomes: NO_OWN_OUTCOMES,
       areaId: porto.id,
       order: 0,
       name: 'Bosco',
-      partyUnitIds: ['lyra'],
+      labels: [],
       enemies: [{ unitId: 'gob', count: 2 }],
       backgroundAssetId: null,
       audio: NO_AUDIO,
@@ -180,10 +248,32 @@ describe('Battle scene editor', () => {
     expect(within(editor).getByText(/1 sprite disposto a mano/)).toBeInTheDocument()
 
     await user.click(within(editor).getByRole('button', { name: 'Manda in onda' }))
+    await confirmParty(user)
     await waitFor(() => {
       const goblin2 = battleStore.getState().battle.combatants.find((c) => c.name === 'Goblin 2')
       expect(goblin2).toMatchObject({ placement: { scale: 1.5 }, depth: 1, flipSprite: true })
     })
+  })
+
+  it('gives labels to an encounter, spelled as they already are elsewhere', async () => {
+    await library.addScene(
+      { ...(createEncounter('altro', 'Altro') as Encounter), labels: ['Porto'] },
+      null,
+    )
+    await library.addScene(createEncounter('e1', 'Agguato'), null)
+    const user = userEvent.setup()
+    renderMaster('/master/scenes/e1')
+    const field = await screen.findByLabelText('Etichette')
+    await waitFor(() =>
+      expect(document.querySelector('datalist option')).toHaveAttribute('value', 'Porto'),
+    )
+    await user.type(field, 'porto{Enter}notte,Boss')
+    await user.tab()
+    const saved = async () => ((await library.getScene('e1')) as Encounter).labels
+    await waitFor(async () => expect(await saved()).toEqual(['Porto', 'notte', 'Boss']))
+    await user.click(screen.getByRole('button', { name: 'Togli etichetta notte' }))
+    expect(field).toHaveFocus()
+    await waitFor(async () => expect(await saved()).toEqual(['Porto', 'Boss']))
   })
 
   it('restores the default layout, keeping the mirroring', async () => {
@@ -192,12 +282,12 @@ describe('Battle scene editor', () => {
       id: 's',
       kind: 'battle',
       fadeSeconds: null,
-      outcomeSeconds: null,
+      outcomes: NO_OWN_OUTCOMES,
       areaId: porto.id,
       order: 0,
       name: 'Bosco',
-      partyUnitIds: ['lyra'],
-      enemies: [{ unitId: 'gob', count: 1 }],
+      labels: [],
+      enemies: [{ unitId: 'gob', count: 2 }],
       backgroundAssetId: null,
       audio: NO_AUDIO,
       intro: null,
@@ -205,7 +295,7 @@ describe('Battle scene editor', () => {
       transition: null,
       layout: {
         'enemy:gob:1': { transform, depth: 2, flip: true },
-        'party:lyra': { transform: { ...transform, x: 1500 }, depth: null, flip: false },
+        'enemy:gob:2': { transform, depth: null, flip: false },
       },
       updatedAt: 0,
     })
@@ -266,11 +356,12 @@ describe('Narrative scene editor', () => {
       battleStore.setState({ battle: { ...createEmptyBattle('Agguato'), phase: 'active' } })
       showStore.getState().dispatch({ type: 'ENTER_BATTLE' })
     })
-    HTMLDialogElement.prototype.showModal = function () {
-      this.open = true
-    }
+    fakeDialogs()
     await user.click(within(editor).getByRole('button', { name: 'Manda in onda' }))
-    expect(await screen.findByRole('alertdialog')).toHaveTextContent("Il molo all'alba")
+    const question = await screen.findByRole('alertdialog')
+    expect(question).toHaveTextContent("Il molo all'alba")
+    await user.click(within(question).getByRole('button', { name: 'Continua la battaglia' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(showStore.getState().show.mode).toBe('battle')
   })
 
@@ -296,14 +387,39 @@ describe('Narrative scene editor', () => {
     )
   })
 
-  it('deleting the scene goes back to the Regia', async () => {
+  it.each([
+    ['molo', 'Molo', 'Elimina scena', '/master/stage'],
+    ['agguato', 'Agguato', 'Elimina incontro', '/master/encounters'],
+  ])('asks before deleting %s, then goes back to its section', async (id, name, action, home) => {
+    fakeDialogs()
     const user = userEvent.setup()
-    const router = renderMaster('/master/scenes/molo')
-    await screen.findByRole('article', { name: 'Molo' })
-    await user.click(screen.getByRole('button', { name: 'Elimina scena' }))
-    await user.click(screen.getByRole('button', { name: 'Conferma: elimina Molo' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/master/stage'))
-    expect(await library.getScene('molo')).toBeUndefined()
+    const router = renderMaster(`/master/scenes/${id}`)
+    await screen.findByRole('article', { name })
+
+    await user.click(screen.getByRole('button', { name: action }))
+    const dialog = screen.getByRole('alertdialog', { name: `Eliminare «${name}»?` })
+    await user.click(within(dialog).getByRole('button', { name: 'Annulla' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(await library.getScene(id)).toBeDefined()
+
+    await user.click(screen.getByRole('button', { name: action }))
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: action }))
+    await waitFor(() => expect(router.state.location.pathname).toBe(home))
+    expect(await library.getScene(id)).toBeUndefined()
+  })
+
+  it.each([
+    ['molo', 'Elimina scena'],
+    ['agguato', 'Elimina incontro'],
+  ])('%s: on air comes last in the top bar, the area sits by the name', async (id, remove) => {
+    renderMaster(`/master/scenes/${id}`)
+    const onAir = await screen.findByRole('button', { name: 'Manda in onda' })
+    const bar = screen.getByRole('button', { name: remove }).closest('header')!
+    expect(within(bar).getAllByRole('button').at(-1)).toBe(onAir)
+    expect(within(bar).queryByLabelText('Area')).not.toBeInTheDocument()
+    const name = screen.getByLabelText(/^Nome dell/)
+    const area = await screen.findByLabelText('Area')
+    expect(name.compareDocumentPosition(area)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
   it('duplicates an encounter from the top of its page', async () => {
@@ -327,10 +443,7 @@ describe('Narrative scene editor', () => {
   })
 
   it('a text picked on the preview opens its tab, and moves in the dialog too', async () => {
-    // jsdom has no modal dialogs.
-    HTMLDialogElement.prototype.showModal = function () {
-      this.open = true
-    }
+    fakeDialogs()
     const text = createTextOverlay('insegna', 'Locanda')
     const scene = await library.getScene('molo')
     if (scene?.kind !== 'narrative') throw new Error('expected a scene')

@@ -15,11 +15,10 @@ import {
 import {
   EncounterSchema,
   enemyLayoutKey,
-  partyLayoutKey,
   pruneLayout,
   resetLayout,
   sceneCombatants,
-  sceneSlotRefs,
+  enemyLayoutKeys,
   type SceneLayout,
 } from './scene'
 import { SILENT_PLAN } from './audio'
@@ -65,7 +64,6 @@ const units = new Map<string, Unit>([
 
 describe('scene layout', () => {
   const base = {
-    partyUnitIds: ['lyra'],
     enemies: [
       { unitId: 'gob', count: 2 },
       { unitId: 'gob', count: 1 },
@@ -73,20 +71,22 @@ describe('scene layout', () => {
   }
 
   it('gives every sprite a stable key, numbering copies across rows', () => {
-    expect(sceneSlotRefs(base).map((r) => r.key)).toEqual([
-      'party:lyra',
-      'enemy:gob:1',
-      'enemy:gob:2',
-      'enemy:gob:3',
-    ])
+    expect(enemyLayoutKeys(base.enemies)).toEqual(['enemy:gob:1', 'enemy:gob:2', 'enemy:gob:3'])
   })
 
   it('applies the layout to the combatants it deploys', () => {
     const layout: SceneLayout = {
       [enemyLayoutKey('gob', 2)]: { transform: at(300, 500, 1.5, -10), depth: 2, flip: true },
-      [partyLayoutKey('lyra')]: { transform: null, depth: null, flip: true },
     }
-    const { combatants } = sceneCombatants({ ...base, layout }, units, (key) => key)
+    const { combatants } = sceneCombatants(
+      { ...base, layout },
+      ['lyra'],
+      new Map(units).set('lyra', {
+        ...lyra,
+        formation: { transform: null, depth: null, flip: true },
+      }),
+      (key) => key,
+    )
     expect(combatants.map((c) => c.id)).toEqual([
       'party:lyra',
       'enemy:gob:1',
@@ -107,11 +107,11 @@ describe('scene layout', () => {
     const layout: SceneLayout = {
       'enemy:gob:3': { transform: at(300), depth: null, flip: false },
       'enemy:gob:1': { transform: null, depth: null, flip: false },
-      'party:lyra': { transform: null, depth: 1, flip: false },
-      'party:gone': { transform: null, depth: null, flip: true },
+      'enemy:gob:2': { transform: null, depth: 1, flip: false },
+      'party:lyra': { transform: null, depth: null, flip: true },
     }
-    const fewer = { partyUnitIds: ['lyra'], enemies: [{ unitId: 'gob', count: 2 }], layout }
-    expect(pruneLayout(fewer)).toEqual({ 'party:lyra': layout['party:lyra'] })
+    const fewer = { enemies: [{ unitId: 'gob', count: 2 }], layout }
+    expect(pruneLayout(fewer)).toEqual({ 'enemy:gob:2': layout['enemy:gob:2'] })
   })
 
   it('resets position, size, rotation and depth, keeping the mirroring', () => {
@@ -136,7 +136,6 @@ describe('scene layout', () => {
       areaId: 'area',
       order: 0,
       name: 'Bosco',
-      partyUnitIds: [],
       enemies: [],
       backgroundAssetId: null,
       audio: SILENT_PLAN,

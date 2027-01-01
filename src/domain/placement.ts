@@ -34,6 +34,18 @@ export type SpriteTransform = z.infer<typeof SpriteTransformSchema>
 
 export const DepthSchema = z.int().min(MIN_DEPTH).max(MAX_DEPTH)
 
+/** How one sprite of the scene is laid out. The defaults mean "as the automatic formation". */
+export const SceneSpriteSchema = z.object({
+  /** null = automatic formation slot. */
+  transform: SpriteTransformSchema.nullable(),
+  /** null = no manual depth layer. */
+  depth: DepthSchema.nullable(),
+  flip: z.boolean(),
+})
+export type SceneSprite = z.infer<typeof SceneSpriteSchema>
+
+export const DEFAULT_SCENE_SPRITE: SceneSprite = { transform: null, depth: null, flip: false }
+
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max)
 
 /** Horizontal room of a side: enemies keep to the left half of the stage, the party to the right. */

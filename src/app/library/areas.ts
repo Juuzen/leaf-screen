@@ -44,11 +44,13 @@ export function createAreaLibrary(db: LibraryDb, now: () => number) {
      * stay: they have a section of their own.
      */
     async deleteArea(id: string, scenes: 'delete' | 'keep'): Promise<void> {
-      await db.transaction('rw', db.areas, db.scenes, async () => {
+      await db.transaction('rw', db.areas, db.scenes, db.clocks, async () => {
         await db.areas.delete(id)
         const inArea = await db.scenes.where('areaId').equals(id).toArray()
         const goes = (s: Scene) => scenes === 'delete' && !isEncounter(s)
-        await db.scenes.bulkDelete(inArea.filter(goes).map((s) => s.id))
+        const gone = inArea.filter(goes).map((s) => s.id)
+        await db.scenes.bulkDelete(gone)
+        await db.clocks.where('sceneId').anyOf(gone).delete()
         await db.scenes.bulkPut(inArea.filter((s) => !goes(s)).map((s) => ({ ...s, areaId: null })))
       })
     },

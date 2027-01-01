@@ -143,7 +143,11 @@ export function SceneCard({ scene, areas, selected, onAir, onSelect, onGoLive }:
         </span>
       </button>
       <div ref={menu} className="absolute top-3 right-3">
-        <SceneMenu scene={scene} areas={areas} />
+        <SceneMenu
+          scene={scene}
+          areas={areas}
+          triggerClassName="inline-flex h-7 w-7 items-center justify-center rounded-md bg-scrim/80 text-scrim-ink transition-colors hover:bg-raised hover:text-ink-strong focus-visible:outline-2 focus-visible:outline-focus aria-expanded:bg-raised"
+        />
       </div>
       <button
         type="button"

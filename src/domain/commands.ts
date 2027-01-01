@@ -26,7 +26,7 @@ import {
 import { domainError, type DomainError } from './errors'
 import type { BattleEvent } from './events'
 import { freeLastTurn, settleRound, takeTurn } from './initiative'
-import { OutcomeSchema, type Outcome } from './outcome'
+import { OutcomeSchema, type Outcome, type OutcomeDefaults, type SideOutcome } from './outcome'
 import type { StatusId } from './status'
 import type { StudyLevel } from './study'
 import { AbilitySchema, renamedCopy, type Ability } from './unit'
@@ -48,14 +48,14 @@ export type SheetFields = 'name' | 'maxHp' | 'maxMp' | 'turns' | 'spriteAssetId'
 export type PresentationChanges = {
   revealAllEnemyStats?: boolean
   enemyPanel?: Partial<EnemyPanel>
-  /** Volumes and mute; volumes are clamped to 0–100. */
+  /** Volumes and mute; volumes are clamped to 0â€“100. */
   audio?: Partial<AudioSettings>
 }
 
 /** Everything the Game Master can do to a battle. Serializable, so it can be logged or sent. */
 export type BattleCommand =
   | { type: 'ADD_COMBATANT'; combatant: NewCombatant }
-  /** Adds several combatants at once (e.g. "Goblin ×3" from the bestiary): one undo step. */
+  /** Adds several combatants at once (e.g. "Goblin Ã—3" from the bestiary): one undo step. */
   | { type: 'DEPLOY'; combatants: NewCombatant[] }
   /**
    * An encounter goes on air: both sides, name, background and sound. With an intro its field
@@ -73,7 +73,7 @@ export type BattleCommand =
       effects?: SceneEffect[]
       transition?: Transition | null
       fadeSeconds: number | null
-      outcomeSeconds: number
+      outcomes: OutcomeDefaults
       combatants: NewCombatant[]
     }
   | { type: 'UPDATE_COMBATANT'; id: CombatantId; changes: Partial<Pick<Combatant, EditableFields>> }
@@ -105,7 +105,7 @@ export type BattleCommand =
   | { type: 'LOAD_BATTLE'; state: BattleState }
   /** The intro track is over: the fighters come in and the battle begins. */
   | { type: 'END_INTRO' }
-  /** A choreographed action (attack, spell…) on one or more targets: one undo step. */
+  /** A choreographed action (attack, spellâ€¦) on one or more targets: one undo step. */
   | {
       type: 'PERFORM_ACTION'
       action: Action
@@ -128,10 +128,13 @@ export type BattleCommand =
   /** How much the players have learnt of this enemy, kept until the encounter ends. */
   | { type: 'SET_STUDY_LEVEL'; id: CombatantId; level: StudyLevel }
   /**
-   * The battle is over: its banner goes up and the screen stays as it is, for the encounter's
-   * `outcomeSeconds` from `now` (epoch ms). Whoever keeps the time then sends END_ENCOUNTER.
+   * The battle is over: its banner goes up and the screen stays as it is, for the time that
+   * ending has in `outcomes`, from `now` (epoch ms). Without a text it takes the one set there.
+   * Whoever keeps the time then sends END_ENCOUNTER.
    */
   | { type: 'END_BATTLE'; outcome: Outcome; now: number }
+  /** Whether this battle, and only this one, ends by itself with that side down. */
+  | { type: 'SET_AUTO_END'; kind: SideOutcome; auto: boolean }
   /** Takes the banner down and goes on fighting (e.g. an ending chosen by mistake). */
   | { type: 'RESUME_BATTLE' }
   /** Everyone leaves the field, with or without an outcome: the scene returns. */
@@ -423,7 +426,7 @@ function reduce(state: BattleState, command: BattleCommand): CommandResult {
           phase: intro ? 'intro' : 'active',
           backgroundAssetId: command.backgroundAssetId,
           fadeSeconds: command.fadeSeconds,
-          outcomeSeconds: command.outcomeSeconds,
+          outcomes: command.outcomes,
           audio: command.audio,
           intro,
           effects: command.effects ?? [],
@@ -620,12 +623,21 @@ function reduce(state: BattleState, command: BattleCommand): CommandResult {
       if (state.phase !== 'active') {
         return fail(domainError('BATTLE_NOT_ACTIVE', 'Only a battle in progress can end'))
       }
-      const parsed = OutcomeSchema.safeParse(command.outcome)
+      const { kind, text } = command.outcome
+      const set = state.outcomes[kind]
+      const parsed = OutcomeSchema.safeParse({ kind, text: text.trim() || set.text })
       if (!parsed.success) return fail(domainError('INVALID_OUTCOME', parsed.error.message))
-      const closesAt = command.now + state.outcomeSeconds * 1000
+      const closesAt = command.now + set.seconds * 1000
       return ok({ ...state, phase: 'ended', outcome: parsed.data, closesAt }, [
         { type: 'BATTLE_ENDED', outcome: parsed.data },
       ])
+    }
+
+    case 'SET_AUTO_END': {
+      const { kind, auto } = command
+      if (state.outcomes[kind].auto === auto) return ok(state, [])
+      const outcome = { ...state.outcomes[kind], auto }
+      return ok({ ...state, outcomes: { ...state.outcomes, [kind]: outcome } }, [])
     }
 
     case 'RESUME_BATTLE':

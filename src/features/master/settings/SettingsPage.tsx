@@ -6,7 +6,7 @@ import { desktopBridge } from '@/app/platform/desktop'
 import type { HeadingLook } from '@/domain'
 
 import { LibraryBlock } from '../assets/LibraryPage'
-import { FADE_CHOICES, OUTCOME_CHOICES, PICTURE_FADE_CHOICES } from '../scenes/secondsChoices'
+import { FADE_CHOICES, PICTURE_FADE_CHOICES } from '../scenes/secondsChoices'
 import { SecondsSelect } from '../scenes/SecondsSelect'
 import { PlaceGrid } from '../scenes/texts/PlaceGrid'
 import { StyleBar } from '../scenes/texts/StyleBar'
@@ -14,9 +14,9 @@ import { TransitionSelect } from '../scenes/TransitionSelect'
 import { MonitorPicker } from '../shell/DesktopControls'
 import { TransferBlock } from '../transfer/TransferBlock'
 import { AppearanceBlock } from './AppearanceBlock'
-import { LicenseBlock } from './LicenseBlock'
+import { BrowserMonitorBlock } from './BrowserMonitorBlock'
 
-type Key = 'fadeSeconds' | 'musicFadeSeconds' | 'outcomeSeconds'
+type Key = 'fadeSeconds' | 'musicFadeSeconds'
 
 /** The timings every scene uses unless it sets its own: the picture's, or the music's. */
 function SceneDefaults({ part }: { part: 'picture' | 'music' }) {
@@ -54,7 +54,6 @@ function SceneDefaults({ part }: { part: 'picture' | 'music' }) {
             })
           }
         />
-        {field('outcomeSeconds', t('sceneEditor.outcomeSeconds'), undefined, OUTCOME_CHOICES)}
       </div>
     )
   }
@@ -92,8 +91,8 @@ function HeadingDefaults() {
 }
 
 /**
- * The app's own settings: its look, defaults of the scenes, backup and transfer of the library, in the
- * desktop app the monitor, and the notices about the app.
+ * The app's own settings: its look, defaults of the scenes, backup and transfer of the library, and
+ * the monitor of the player screen.
  */
 export function SettingsPage() {
   const { t } = useTranslation()
@@ -122,13 +121,14 @@ export function SettingsPage() {
       <LibraryBlock title={t('settings.music')} hint={t('settings.musicHint')}>
         <SceneDefaults part="music" />
       </LibraryBlock>
-      {desktop && (
+      {desktop ? (
         <LibraryBlock title={t('settings.display')} hint={t('settings.displayHint')}>
-          <MonitorPicker desktop={desktop} />
+          <MonitorPicker source={desktop} />
         </LibraryBlock>
+      ) : (
+        <BrowserMonitorBlock />
       )}
       <TransferBlock />
-      <LicenseBlock />
     </section>
   )
 }

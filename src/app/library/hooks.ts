@@ -5,6 +5,7 @@ import {
   isNarrativeScene,
   partyLeavingField,
   type Area,
+  type Clock,
   type Encounter,
   type Scene,
   type ShowDefaults,
@@ -56,6 +57,16 @@ export function useSceneCounts(): Record<string, number> | undefined {
 /** One scene by id (null = none); undefined while loading or when it does not exist. */
 export function useScene(id: string | null): Scene | undefined {
   return useLiveQuery(async () => (id ? library.getScene(id) : undefined), `scene:${id ?? ''}`)
+}
+
+/** Every clock, whatever it belongs to. */
+export function useClocks(): Clock[] | undefined {
+  return useLiveQuery(() => library.listClocks(), 'clocks')
+}
+
+/** Every scene and encounter, area by area. */
+export function useAllScenes(): Scene[] | undefined {
+  return useLiveQuery(() => library.listScenes(), 'scenes:all')
 }
 
 export function useShowDefaults(): ShowDefaults | undefined {

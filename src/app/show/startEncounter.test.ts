@@ -5,7 +5,9 @@ import { createBattleStore, type BattleStore } from '@/app/store'
 import {
   createEncounter,
   createUnit,
+  DEFAULT_OUTCOMES,
   DEFAULT_SHOW_DEFAULTS,
+  NO_OWN_OUTCOMES,
   type Encounter,
   type NewScene,
 } from '@/domain'
@@ -22,11 +24,12 @@ const goblin = createUnit({ id: 'gob', kind: 'enemy', name: 'Goblin', maxHp: 20 
 
 const add = async (id: string, changes: Partial<Encounter> = {}) =>
   (await library.addScene(
-    { ...createEncounter(id, id), partyUnitIds: ['lyra'], ...changes } as NewScene,
+    { ...createEncounter(id, id), ...changes } as NewScene,
     null,
   )) as Encounter
 const battle = () => store.getState().battle
-const start = (encounter: Encounter) => startEncounter(encounter, { library, store })
+const start = (encounter: Encounter, party = ['lyra']) =>
+  startEncounter(encounter, party, { library, store })
 
 beforeEach(async () => {
   library = createLibrary(new LibraryDb(`test-start-${++dbCount}`))
@@ -53,13 +56,34 @@ describe('startEncounter', () => {
     ])
   })
 
-  it('the banner stays as long as the encounter says, else as in the settings', async () => {
-    await library.saveShowDefaults({ ...DEFAULT_SHOW_DEFAULTS, outcomeSeconds: 20 })
-    await start(await add('uno'))
-    expect(battle().outcomeSeconds).toBe(20)
+  it('takes the field with whoever was chosen, in their place in the formation', async () => {
+    const formation = {
+      transform: { x: 1500, y: 700, scale: 1, rotation: 0 },
+      depth: null,
+      flip: false,
+    }
+    await library.saveFormations({ lyra: formation })
+    const agguato = await add('agguato', { enemies: [{ unitId: 'gob', count: 1 }] })
+    expect(await start(agguato, [])).toEqual({ ok: true, missing: 0 })
+    expect(battle().combatants.map((c) => c.name)).toEqual(['Goblin'])
     store.getState().dispatch({ type: 'END_ENCOUNTER' })
-    await start(await add('due', { outcomeSeconds: 5 }))
-    expect(battle().outcomeSeconds).toBe(5)
+    await start(agguato, ['lyra'])
+    expect(battle().combatants[0]).toMatchObject({
+      name: 'Lyra',
+      placement: formation.transform,
+    })
+  })
+
+  it('each ending is as the encounter says, else as in the settings', async () => {
+    const vinto = { ...DEFAULT_OUTCOMES.victory, text: 'Vinto', seconds: 20 }
+    const general = { ...DEFAULT_OUTCOMES, victory: vinto }
+    await library.saveShowDefaults({ ...DEFAULT_SHOW_DEFAULTS, outcomes: general })
+    await start(await add('uno'))
+    expect(battle().outcomes).toEqual(general)
+    store.getState().dispatch({ type: 'END_ENCOUNTER' })
+    const victory = { ...NO_OWN_OUTCOMES.victory, seconds: 5 }
+    await start(await add('due', { outcomes: { ...NO_OWN_OUTCOMES, victory } }))
+    expect(battle().outcomes.victory).toEqual({ ...vinto, seconds: 5 })
   })
 
   it('right after an ended battle, the party comes in with the PV it had left', async () => {

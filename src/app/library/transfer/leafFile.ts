@@ -4,10 +4,14 @@ import { z } from 'zod'
 import {
   AreaSchema,
   AssetMetaSchema,
+  ClockSchema,
   SceneSchema,
   ShowDefaultsSchema,
   SoundSettingsSchema,
   UnitSchema,
+  upgradeEncounterOutcomes,
+  upgradeEncounterParty,
+  upgradeOutcomes,
 } from '@/domain'
 import { StudioEffectSchema } from '@/effects'
 import { ThemeSchema } from '@/shared/theme/theme'
@@ -15,15 +19,15 @@ import { ThemeSchema } from '@/shared/theme/theme'
 /** Extension of the files the app exports: a zip with a manifest and the files. */
 export const LEAF_EXTENSION = '.leaf'
 export const LEAF_FORMAT = 'leaf-screen'
-/** Bumped when the manifest changes in a way older apps cannot read. */
-export const LEAF_VERSION = 1
+/** Bumped when the manifest changes in a way older apps cannot read. 2: encounters without a party. */
+export const LEAF_VERSION = 2
 
 const MANIFEST = 'manifest.json'
 const ASSET_DIR = 'assets/'
 
 /**
  * What a .leaf file holds. `areas`: some areas with their scenes and what those use (sheets,
- * effects, files). `effects`: some effects with their files. `backup`: the whole library, with its sound settings, timings and the look of the app.
+ * effects, files, clocks). `effects`: some effects with their files. `backup`: the whole library, with its sound settings, timings and the look of the app.
  */
 export const LeafManifestSchema = z.object({
   format: z.literal(LEAF_FORMAT),
@@ -35,6 +39,8 @@ export const LeafManifestSchema = z.object({
   units: z.array(UnitSchema),
   effects: z.array(StudioEffectSchema),
   assets: z.array(AssetMetaSchema),
+  /** Missing in the files made before the clocks. */
+  clocks: z.array(ClockSchema).default([]),
   settings: z
     .object({
       sounds: SoundSettingsSchema,
@@ -76,6 +82,25 @@ export function packLeaf(
 
 export type LeafContents = { manifest: LeafManifest; files: Map<string, Uint8Array> }
 
+/**
+ * Files made when all the endings of a battle shared one time, or when each encounter had its own
+ * party (version 1). The input is unvalidated.
+ */
+function upgradeManifest(json: Record<string, unknown>): unknown {
+  const { version, scenes, settings } = json
+  return {
+    ...json,
+    version: version === 1 ? LEAF_VERSION : version,
+    scenes: Array.isArray(scenes)
+      ? scenes.map((scene) => upgradeEncounterParty(upgradeEncounterOutcomes(scene)))
+      : scenes,
+    settings:
+      typeof settings === 'object' && settings !== null && 'show' in settings
+        ? { ...settings, show: upgradeOutcomes(settings.show) }
+        : settings,
+  }
+}
+
 /** Reads and checks a .leaf file; throws a LeafFileError saying what is wrong with it. */
 export function unpackLeaf(bytes: Uint8Array): LeafContents {
   let entries: Record<string, Uint8Array>
@@ -93,12 +118,12 @@ export function unpackLeaf(bytes: Uint8Array): LeafContents {
   } catch (error) {
     throw new LeafFileError('invalid', error)
   }
-  const head = json as { format?: unknown; version?: unknown } | null
+  const head = json as Record<string, unknown> | null
   if (head?.format !== LEAF_FORMAT) throw new LeafFileError('notLeaf')
   if (typeof head.version === 'number' && head.version > LEAF_VERSION) {
     throw new LeafFileError('newer')
   }
-  const parsed = LeafManifestSchema.safeParse(json)
+  const parsed = LeafManifestSchema.safeParse(upgradeManifest(head))
   if (!parsed.success) throw new LeafFileError('invalid', parsed.error)
 
   const files = new Map<string, Uint8Array>()

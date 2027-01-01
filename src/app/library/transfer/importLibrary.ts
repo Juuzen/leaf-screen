@@ -7,6 +7,7 @@ import {
   SoundSettingsSchema,
   type Area,
   type AssetMeta,
+  type Clock,
   type Scene,
   type Unit,
 } from '@/domain'
@@ -23,6 +24,7 @@ export type ImportPreview = {
   scenes: number
   units: number
   effects: number
+  clocks: number
   assets: number
   bytes: number
   hasSettings: boolean
@@ -35,6 +37,7 @@ export function previewImport({ manifest }: LeafContents): ImportPreview {
     scenes: manifest.scenes.length,
     units: manifest.units.length,
     effects: manifest.effects.length,
+    clocks: manifest.clocks.length,
     assets: manifest.assets.length,
     bytes: manifest.assets.reduce((n, a) => n + a.size, 0),
     hasSettings: manifest.settings !== null,
@@ -48,6 +51,7 @@ export type ImportResult = {
   units: { added: number; reused: number }
   effects: { added: number; reused: number }
   assets: { added: number; reused: number }
+  clocks: number
   settings: boolean
 }
 
@@ -114,6 +118,7 @@ export async function importLeaf(
   const effectIds = ids.effects as Map<string, string>
   const unitIds = ids.units as Map<string, string>
   const areaIds = ids.areas as Map<string, string>
+  const sceneIds = ids.scenes as Map<string, string>
 
   // Custom effects, then the sheets whose abilities use them.
   const knownEffects = new Map(
@@ -158,15 +163,23 @@ export async function importLeaf(
       areaIds.set(area.id, id)
       return { ...mapAreaAssets(area, assetIn(ids)), id, order: firstOrder + i, updatedAt: time }
     })
-  const newScenes: Scene[] = manifest.scenes.map((scene) => ({
-    ...remapScene(scene, newId(), ids),
+  const newScenes: Scene[] = manifest.scenes.map((scene) => {
+    const id = newId()
+    sceneIds.set(scene.id, id)
+    return { ...remapScene(scene, id, ids), updatedAt: time }
+  })
+  // A clock whose scene did not come with it becomes the campaign's.
+  const newClocks: Clock[] = manifest.clocks.map((clock) => ({
+    ...clock,
+    id: newId(),
+    sceneId: clock.sceneId === null ? null : (sceneIds.get(clock.sceneId) ?? null),
     updatedAt: time,
   }))
 
   const applySettings = withSettings && manifest.settings !== null
   await db.transaction(
     'rw',
-    [db.assets, db.assetBlobs, db.effects, db.units, db.areas, db.scenes, db.settings],
+    [db.assets, db.assetBlobs, db.effects, db.units, db.areas, db.scenes, db.clocks, db.settings],
     async () => {
       await db.assetBlobs.bulkPut(
         newAssets.map(({ meta, data }) => ({ id: meta.id, data, mime: meta.mime })),
@@ -176,6 +189,7 @@ export async function importLeaf(
       await db.units.bulkPut(newUnits)
       await db.areas.bulkPut(newAreas)
       await db.scenes.bulkPut(newScenes)
+      await db.clocks.bulkPut(newClocks)
       if (applySettings && manifest.settings) {
         await db.settings.put({
           key: 'sounds',
@@ -199,6 +213,7 @@ export async function importLeaf(
     units: { added: newUnits.length, reused: manifest.units.length - newUnits.length },
     effects: { added: newEffects.length, reused: effectIds.size - newEffects.length },
     assets: { added: newAssets.length, reused: reusedAssets },
+    clocks: newClocks.length,
     settings: applySettings,
   }
 }

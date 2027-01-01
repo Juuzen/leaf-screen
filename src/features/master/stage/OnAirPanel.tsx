@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useAssetMeta } from '@/app/library/assetHooks'
 import { enterBattle } from '@/app/show/battleLink'
 import { battleStore, useBattleStore, useShowStore } from '@/app/store'
-import { projectForPlayers } from '@/domain'
+import { isResting, projectForPlayers } from '@/domain'
 import { ProgramScreen, ScaledStage } from '@/features/display'
 
 import { LiveEffectsButton } from '../effects/LiveEffects'
@@ -20,6 +20,7 @@ function useOnAirStatus(): string {
   const show = useShowStore((s) => s.show)
   const phase = useBattleStore((s) => s.battle.phase)
   if (show.blackout.on) return t('stage.onAir.blackout')
+  if (isResting(show)) return t('stage.onAir.rest')
   if (show.mode === 'scene' && show.live) return show.live.name
   if (show.mode === 'battle') {
     return t(phase === 'ended' ? 'stage.onAir.ended' : 'stage.onAir.battle')
@@ -66,9 +67,11 @@ function NowPlaying() {
   const { t } = useTranslation()
   const show = useShowStore((s) => s.show)
   const muted = useBattleStore((s) => s.battle.presentation.audio.muted)
-  const track = useAssetMeta((show.audio.intro ?? show.audio.music)?.assetId ?? null)
-  const ambient = show.audio.ambient.length
-  const videoSound = show.mode === 'scene' && (show.live?.media?.videoAudio ?? false)
+  // A rest has its own music, and nothing else is heard.
+  const rest = show.rest?.fade ?? null
+  const track = useAssetMeta((rest ?? show.audio.intro ?? show.audio.music)?.assetId ?? null)
+  const ambient = rest ? 0 : show.audio.ambient.length
+  const videoSound = !rest && show.mode === 'scene' && (show.live?.media?.videoAudio ?? false)
   const playing = [
     track?.name,
     ambient > 0 ? t('stage.onAir.ambient', { count: ambient }) : null,

@@ -3,10 +3,14 @@ import { Outlet, useMatch } from 'react-router'
 import { usePartyWriteBack } from '@/app/library/hooks'
 import { useBattleShowLink } from '@/app/show/battleLink'
 import { useBattleTimer } from '@/app/show/battleTimer'
+import { useClocksOnAir } from '@/app/show/clocks'
 import { useLiveSceneRefresh } from '@/app/show/liveScene'
+import { useRestTimer } from '@/app/show/rest'
 import { useTextAutoHide } from '@/app/show/textAutoHide'
 
 import { FloatingPreview } from '../preview/FloatingPreview'
+import { PartyDialog } from '../scenes/PartyDialog'
+import { useAutoEnd } from '../screen/autoEnd'
 import { InterruptBattleDialog } from '../stage/InterruptBattleDialog'
 import { useMasterSync } from '../useMasterSync'
 import { CommandStrip } from './CommandStrip'
@@ -27,6 +31,9 @@ export function MasterLayout() {
   useBattleShowLink()
   // After the link: it reads the intro that the link has just put on air.
   useBattleTimer()
+  useAutoEnd()
+  useRestTimer()
+  useClocksOnAir()
   useTextAutoHide()
   useCloseGuard()
   // The Regia has its own on-air monitor; the floating one would cover it.
@@ -43,6 +50,7 @@ export function MasterLayout() {
       </div>
       {/* Above every section: the GM can keep an eye on the player screen while editing sheets. */}
       {!onStage && <FloatingPreview />}
+      <PartyDialog />
       <InterruptBattleDialog />
       <LeaveBattleDialog />
     </div>

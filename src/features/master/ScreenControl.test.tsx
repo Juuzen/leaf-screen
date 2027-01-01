@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { battleStore } from '@/app/store'
 import { startDisplaySync } from '@/app/sync/displaySync'
 import { SYNC_CHANNEL_NAME } from '@/app/sync/protocol'
-import { createCombatant, createEmptyBattle, type BattleState } from '@/domain'
+import { createCombatant, createEmptyBattle, DEFAULT_OUTCOMES, type BattleState } from '@/domain'
 import { startEncounterCommand } from '@/domain/encounter.test-utils'
 import { createBroadcastChannelTransport } from '@/infra/sync/broadcastChannelTransport'
 import { STORAGE_KEYS } from '@/shared/lib/storageKeys'
@@ -201,7 +201,7 @@ describe('Screen Control', () => {
     })
 
     it('ends with an outcome, which can be taken back; then closes by itself or at once', async () => {
-      seed({ outcomeSeconds: 10 })
+      seed()
       const user = userEvent.setup()
       const router = renderMaster()
       await user.click(screen.getByRole('button', { name: 'Termina battaglia' }))
@@ -232,6 +232,79 @@ describe('Screen Control', () => {
       await user.click(screen.getByRole('button', { name: 'Chiudi subito' }))
       expect(battle()).toMatchObject({ phase: 'idle', combatants: [] })
       await waitFor(() => expect(router.state.location.pathname).toBe('/master/stage'))
+    })
+
+    it('the banner is already worded as set for each ending, until the GM writes', async () => {
+      const outcomes = {
+        ...DEFAULT_OUTCOMES,
+        victory: { ...DEFAULT_OUTCOMES.victory, text: 'Trionfo!' },
+        custom: { text: 'Tregua', seconds: 10 },
+      }
+      seed({ outcomes })
+      const user = userEvent.setup()
+      renderMaster()
+      await user.click(screen.getByRole('button', { name: 'Termina battaglia' }))
+      const form = within(screen.getByRole('dialog', { name: 'Termina battaglia' }))
+      const text = form.getByLabelText('Testo del banner')
+      expect(text).toHaveValue('Trionfo!')
+      await user.click(form.getByRole('radio', { name: 'Personalizzato' }))
+      expect(text).toHaveValue('Tregua')
+      await user.click(form.getByRole('radio', { name: 'Fuga' }))
+      expect(text).toHaveValue('')
+
+      await user.type(text, 'Via di qui!')
+      await user.click(form.getByRole('radio', { name: 'Vittoria' }))
+      expect(text).toHaveValue('Via di qui!')
+      await user.clear(text)
+      expect(form.getByText('Vuoto: «Trionfo!».')).toBeInTheDocument()
+      await user.click(form.getByRole('button', { name: 'Mostra il banner' }))
+      expect(battle().outcome).toEqual({ kind: 'victory', text: 'Trionfo!' })
+    })
+
+    describe('about to end by itself', () => {
+      const controls = () => screen.getByTestId('battle-phase')
+      const fell = () =>
+        act(() => {
+          battleStore.getState().dispatch({ type: 'DAMAGE', id: 'orc', amount: 99 })
+        })
+
+      it('says so, and the GM can go on fighting', async () => {
+        const user = setup()
+        fell()
+        expect(controls()).toHaveTextContent(/Vittoria tra (2|3) s/)
+        await user.click(screen.getByRole('button', { name: 'Continua a combattere' }))
+        expect(controls()).not.toHaveTextContent(/Vittoria tra/)
+        expect(battle()).toMatchObject({
+          phase: 'active',
+          outcomes: { victory: { auto: false }, defeat: { auto: true } },
+        })
+        // The shortcut is still there, for when the GM is ready.
+        await user.click(within(controls()).getByRole('button', { name: 'Vittoria' }))
+        expect(battle().outcome?.kind).toBe('victory')
+      })
+
+      it('waits while the GM chooses an ending', async () => {
+        const user = setup()
+        fell()
+        await user.click(screen.getByRole('button', { name: 'Termina battaglia' }))
+        expect(controls()).toHaveTextContent('Vittoria in attesa')
+        await user.keyboard('{Escape}')
+        expect(controls()).toHaveTextContent(/Vittoria tra (2|3) s/)
+      })
+
+      it('can be turned off beforehand, for this battle', async () => {
+        const user = setup()
+        await user.click(screen.getByRole('button', { name: 'Termina battaglia' }))
+        const auto = screen.getByRole('switch', { name: 'Con tutti i nemici KO' })
+        expect(auto).toBeChecked()
+        await user.click(auto)
+        expect(battle().outcomes.victory.auto).toBe(false)
+        await user.click(screen.getByRole('switch', { name: 'Con tutto il party KO' }))
+        expect(battle().outcomes.defeat.auto).toBe(false)
+        await user.keyboard('{Escape}')
+        fell()
+        expect(controls()).not.toHaveTextContent(/Vittoria tra/)
+      })
     })
 
     it('can end without a banner', async () => {

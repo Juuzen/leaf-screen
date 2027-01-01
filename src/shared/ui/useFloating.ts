@@ -44,7 +44,7 @@ export function useFloating(
     update()
     // The panel may grow while open (a list getting longer): it must stay on the screen.
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
-    for (const child of panel.current?.children ?? []) observer?.observe(child)
+    if (panel.current) observer?.observe(panel.current)
     window.addEventListener('resize', update)
     window.addEventListener('scroll', update, true)
     return () => {

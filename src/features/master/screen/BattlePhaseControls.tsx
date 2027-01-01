@@ -1,14 +1,5 @@
-import {
-  DoorOpen,
-  Flag,
-  Hourglass,
-  PenLine,
-  Play,
-  Skull,
-  Trophy,
-  type LucideIcon,
-} from 'lucide-react'
-import { useId, useState } from 'react'
+import { Flag, Hourglass, Play } from 'lucide-react'
+import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useBattleActions, useBattleStore, useShowStore } from '@/app/store'
@@ -16,21 +7,19 @@ import {
   introEndsAt,
   MAX_OUTCOME_TEXT,
   OUTCOME_KINDS,
+  SIDE_OUTCOMES,
   suggestedOutcome,
   type Outcome,
   type OutcomeKind,
+  type SideOutcome,
 } from '@/domain'
 import { Button } from '@/shared/ui/Button'
+import { Toggle } from '@/shared/ui/fields'
 import { Popover } from '@/shared/ui/Popover'
 
+import { OUTCOME_ICONS } from '../outcomes/outcomeIcons'
+import { useAutoEndStore } from './autoEnd'
 import { useSecondsLeft } from './useSecondsLeft'
-
-const OUTCOME_ICONS: Record<OutcomeKind, LucideIcon> = {
-  victory: Trophy,
-  defeat: Skull,
-  flee: DoorOpen,
-  custom: PenLine,
-}
 
 const DANGER_TRIGGER =
   'control relief inline-flex h-10 shrink-0 items-center justify-center gap-1.5 bg-danger px-4 text-sm font-medium text-on-signal hover:bg-danger-hover focus-visible:outline-danger-focus aria-expanded:bg-danger-hover'
@@ -43,8 +32,19 @@ function EndBattleForm({ onDone }: { onDone: () => void }) {
   const hintId = useId()
   const suggested = useBattleStore((s) => suggestedOutcome(s.battle))
   const [kind, setKind] = useState<OutcomeKind>(suggested ?? 'victory')
-  const [text, setText] = useState('')
-  const missing = kind === 'custom' && text.trim() === ''
+  const outcomes = useBattleStore((s) => s.battle.outcomes)
+  /** null until the GM writes: the words set for the ending chosen. */
+  const [written, setWritten] = useState<string | null>(null)
+  const text = written ?? outcomes[kind].text
+  /** What the banner says when left empty. */
+  const fallback = outcomes[kind].text || (kind === 'custom' ? '' : t(`outcome.default.${kind}`))
+  const missing = text.trim() === '' && fallback === ''
+
+  // A battle about to end by itself waits for the choice.
+  useEffect(() => {
+    useAutoEndStore.setState({ held: true })
+    return () => useAutoEndStore.setState({ held: false })
+  }, [])
 
   const submit = () => {
     if (missing) return
@@ -98,19 +98,36 @@ function EndBattleForm({ onDone }: { onDone: () => void }) {
           maxLength={MAX_OUTCOME_TEXT}
           aria-describedby={hintId}
           aria-invalid={missing || undefined}
-          placeholder={kind === 'custom' ? '' : t(`outcome.default.${kind}`)}
-          onChange={(e) => setText(e.target.value)}
+          placeholder={fallback}
+          onChange={(e) => setWritten(e.target.value)}
           className="h-10 rounded-md bg-field px-3 text-sm text-ink ring-1 ring-edge placeholder:text-faint focus:ring-focus focus:outline-none"
         />
         <p id={hintId} className="text-xs text-muted">
-          {kind === 'custom'
-            ? t('master.battle.endTextRequired')
-            : t('master.battle.endTextDefault', { text: t(`outcome.default.${kind}`) })}
+          {fallback
+            ? t('master.battle.endTextDefault', { text: fallback })
+            : t('master.battle.endTextRequired')}
         </p>
       </div>
       <Button type="submit" variant="primary" disabled={missing}>
         {t('master.battle.endShow')}
       </Button>
+      <fieldset className="flex flex-col gap-2 border-t border-line pt-3">
+        <legend className="sr-only">{t('master.battle.autoHere')}</legend>
+        <p
+          aria-hidden="true"
+          className="mb-1 text-xs font-medium tracking-wide text-muted uppercase"
+        >
+          {t('master.battle.autoHere')}
+        </p>
+        {SIDE_OUTCOMES.map((side) => (
+          <Toggle
+            key={side}
+            label={t(`master.battle.autoWhen.${side}`)}
+            checked={outcomes[side].auto}
+            onChange={(auto) => dispatch({ type: 'SET_AUTO_END', kind: side, auto })}
+          />
+        ))}
+      </fieldset>
       <div className="border-t border-line pt-3">
         <Button
           variant="ghost"
@@ -151,6 +168,46 @@ function SuggestedOutcomeButton() {
       <Icon className="h-4 w-4" aria-hidden="true" />
       {t(`master.battle.suggest.${suggested}`)}
     </Button>
+  )
+}
+
+function AutoEndCount({ name, at }: { name: string; at: number }) {
+  const { t } = useTranslation()
+  const seconds = useSecondsLeft(at)
+  return <span aria-hidden="true">{t('master.battle.autoIn', { kind: name, seconds })}</span>
+}
+
+/** The battle is about to end by itself: how long before the banner, or go on fighting. */
+function AutoEndNotice({ kind, at }: { kind: SideOutcome; at: number }) {
+  const { t } = useTranslation()
+  const { dispatch } = useBattleActions()
+  const held = useAutoEndStore((s) => s.held)
+  const name = t(`outcome.kinds.${kind}`)
+  return (
+    <>
+      <span
+        role="status"
+        className="flex items-center gap-1.5 text-sm text-warning-note tabular-nums"
+      >
+        <Hourglass className="h-4 w-4" aria-hidden="true" />
+        {held ? (
+          t('master.battle.autoHeld', { kind: name })
+        ) : (
+          <>
+            {/* The number changes too often to be read aloud each time. */}
+            <span className="sr-only">{t('master.battle.autoSoon', { kind: name })}</span>
+            {/* By its time: one that starts over must not count from the old one. */}
+            <AutoEndCount key={at} name={name} at={at} />
+          </>
+        )}
+      </span>
+      <Button
+        title={t('master.battle.goOnHint')}
+        onClick={() => dispatch({ type: 'SET_AUTO_END', kind, auto: false })}
+      >
+        {t('master.battle.goOn')}
+      </Button>
+    </>
   )
 }
 
@@ -225,6 +282,7 @@ export function BattlePhaseControls() {
   const { t } = useTranslation()
   const phase = useBattleStore((s) => s.battle.phase)
   const closesAt = useBattleStore((s) => s.battle.closesAt)
+  const pending = useAutoEndStore((s) => s.pending)
   if (phase === 'idle') return null
 
   return (
@@ -236,6 +294,7 @@ export function BattlePhaseControls() {
       {phase === 'intro' && <IntroControls />}
       {phase === 'active' && (
         <>
+          {pending && <AutoEndNotice {...pending} />}
           <SuggestedOutcomeButton />
           <Popover
             label={t('master.battle.end')}

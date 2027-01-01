@@ -4,11 +4,11 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { library } from '@/app/library/library'
 import { battleStore } from '@/app/store'
-import { NO_AUDIO, createEmptyBattle, createUnit, type Encounter } from '@/domain'
+import { NO_AUDIO, createEmptyBattle, createUnit, NO_OWN_OUTCOMES, type Encounter } from '@/domain'
 
 import { useActionDraft } from '../action/actionDraft'
 import { usePreviewWindow } from '../preview/previewWindowStore'
-import { renderMaster } from '../renderMaster.test-utils'
+import { confirmParty, fakeDialogs, renderMaster } from '../renderMaster.test-utils'
 
 const battle = () => battleStore.getState().battle
 const names = (side: 'ally' | 'enemy') =>
@@ -51,11 +51,11 @@ const scene: Encounter = {
   id: 'porto',
   kind: 'battle',
   fadeSeconds: null,
-  outcomeSeconds: null,
+  outcomes: NO_OWN_OUTCOMES,
   areaId: 'area',
   order: 0,
   name: 'Agguato al porto',
-  partyUnitIds: ['lyra'],
+  labels: [],
   enemies: [{ unitId: 'gob', count: 2 }],
   backgroundAssetId: null,
   audio: NO_AUDIO,
@@ -77,6 +77,7 @@ async function openPanel(user: ReturnType<typeof userEvent.setup>, tab: string) 
 describe('Deploy panel', () => {
   beforeEach(async () => {
     localStorage.clear()
+    fakeDialogs()
     useActionDraft.setState(useActionDraft.getInitialState())
     usePreviewWindow.setState({ ...usePreviewWindow.getInitialState(), open: false })
     battleStore.setState({ battle: createEmptyBattle(), lastError: null })
@@ -92,6 +93,8 @@ describe('Deploy panel', () => {
     const list = await screen.findByRole('list', { name: 'Nessuna battaglia in corso' })
     const row = within(list).getByText('Agguato al porto').closest('li')!
     await user.click(within(row).getByRole('button', { name: 'Manda in onda' }))
+    await user.click(await screen.findByRole('checkbox', { name: /Bastian/ }))
+    await confirmParty(user)
 
     await screen.findByRole('region', { name: 'Campo' })
     expect(battle()).toMatchObject({ name: 'Agguato al porto', phase: 'active' })
@@ -106,6 +109,7 @@ describe('Deploy panel', () => {
     const user = userEvent.setup()
     renderMaster()
     await user.click(await screen.findByRole('button', { name: 'Manda in onda' }))
+    await confirmParty(user)
     expect(await screen.findByText(/1 scheda di questo incontro non esiste più/)).toBeVisible()
   })
 

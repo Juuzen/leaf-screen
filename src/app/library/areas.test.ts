@@ -11,6 +11,7 @@ import {
   DEFAULT_FONT_ID,
   DEFAULT_SHOW_DEFAULTS,
   fontAssetRef,
+  NO_OWN_OUTCOMES,
   type Encounter,
   type NarrativeScene,
   type Scene,
@@ -159,12 +160,15 @@ describe('scenes in areas', () => {
   })
 })
 
-describe('encounters saved before their banner had a time', () => {
+describe('encounters saved without endings of their own', () => {
   it('follow the settings', async () => {
     await lib.addScene(createEncounter('agguato', 'Agguato'), null)
-    const { outcomeSeconds: _none, ...old } = (await lib.db.scenes.get('agguato')) as Encounter
+    const { outcomes: _none, ...old } = (await lib.db.scenes.get('agguato')) as Encounter
     await lib.db.scenes.put(old as Encounter)
-    expect(await lib.getScene('agguato')).toMatchObject({ name: 'Agguato', outcomeSeconds: null })
+    expect(await lib.getScene('agguato')).toMatchObject({
+      name: 'Agguato',
+      outcomes: NO_OWN_OUTCOMES,
+    })
   })
 })
 
@@ -237,7 +241,10 @@ describe('show defaults', () => {
   it('fill what a stored value lacks, and ignore a corrupt one', async () => {
     await lib.db.settings.put({ key: 'show', value: { musicFadeSeconds: 7 } })
     expect(await lib.getShowDefaults()).toEqual({ ...DEFAULT_SHOW_DEFAULTS, musicFadeSeconds: 7 })
-    expect((await lib.getShowDefaults()).outcomeSeconds).toBe(10)
+    expect((await lib.getShowDefaults()).outcomes.victory.seconds).toBe(10)
+    const { rest: _none, ...old } = DEFAULT_SHOW_DEFAULTS
+    await lib.db.settings.put({ key: 'show', value: { ...old, fadeSeconds: 3 } })
+    expect(await lib.getShowDefaults()).toEqual({ ...DEFAULT_SHOW_DEFAULTS, fadeSeconds: 3 })
     await lib.db.settings.put({ key: 'show', value: { musicFadeSeconds: 'slow' } })
     expect(await lib.getShowDefaults()).toEqual(DEFAULT_SHOW_DEFAULTS)
   })
@@ -384,6 +391,57 @@ describe('library database upgrade to v5', () => {
       'visual',
       'sound',
     ])
+    await upgraded.db.delete()
+  })
+})
+
+describe('library database upgrade to v8', () => {
+  it('gives each ending the time they all shared', async () => {
+    const name = `test-outcomes-upgrade-${++dbCount}`
+    const v7 = new Dexie(name)
+    v7.version(7).stores({
+      units: 'id, kind, name',
+      areas: 'id, order',
+      scenes: 'id, areaId, [areaId+order], name',
+      assets: 'id, role, kind, name',
+      assetBlobs: 'id',
+      effects: 'id, name',
+      settings: 'key',
+    })
+    const encounter = (id: string, order: number, outcomeSeconds: number | null) => {
+      const { outcomes: _none, ...old } = createEncounter(id, id) as Encounter
+      return { ...old, areaId: 'porto', order, updatedAt: 0, outcomeSeconds }
+    }
+    const molo = {
+      ...createNarrativeScene('molo', 'molo'),
+      areaId: 'porto',
+      order: 2,
+      updatedAt: 0,
+    }
+    await v7
+      .table('scenes')
+      .bulkPut([encounter('lungo', 0, 30), encounter('normale', 1, null), molo])
+    const { outcomes: _none, ...show } = DEFAULT_SHOW_DEFAULTS
+    await v7.table('settings').put({ key: 'show', value: { ...show, outcomeSeconds: 20 } })
+    v7.close()
+
+    const upgraded = createLibrary(new LibraryDb(name))
+    const [lungo, normale, scene] = await upgraded.listScenes('porto')
+    const side = { ...NO_OWN_OUTCOMES.victory, seconds: 30 }
+    const other = { text: '', seconds: 30 }
+    expect(lungo).toMatchObject({
+      outcomes: { victory: side, defeat: side, flee: other, custom: other },
+    })
+    expect(normale).toMatchObject({ outcomes: NO_OWN_OUTCOMES })
+    expect(scene).toEqual(molo)
+    const general = { text: '', seconds: 20 }
+    const generalSide = { ...general, auto: true, delaySeconds: 3 }
+    expect((await upgraded.getShowDefaults()).outcomes).toEqual({
+      victory: generalSide,
+      defeat: generalSide,
+      flee: general,
+      custom: general,
+    })
     await upgraded.db.delete()
   })
 })

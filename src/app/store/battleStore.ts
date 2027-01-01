@@ -5,6 +5,7 @@ import {
   applyCommand,
   BattleStateSchema,
   createEmptyBattle,
+  upgradeOutcomes,
   type BattleCommand,
   type BattleEvent,
   type BattleState,
@@ -15,7 +16,7 @@ import { createEventBus, type EventBus } from '@/shared/lib/eventBus'
 import { STORAGE_KEYS } from '@/shared/lib/storageKeys'
 
 export const BATTLE_STORAGE_KEY = STORAGE_KEYS.battle
-export const BATTLE_STORAGE_VERSION = 15
+export const BATTLE_STORAGE_VERSION = 16
 
 /** Published after every state change; the sync layer forwards it to the Display. */
 export type BattleChange = { state: BattleState; events: BattleEvent[] }
@@ -92,7 +93,11 @@ export function createBattleStore(options: BattleStoreOptions = {}): BattleStore
             merge: mergePersisted,
             // Bump BATTLE_STORAGE_VERSION and convert here when the shape changes. Saves made
             // before v15 are dropped: the encounter is in the library, ready to go on air again.
-            migrate: () => ({ battle: createEmptyBattle() }),
+            // merge() validates what comes out.
+            migrate: (saved, version) =>
+              version < 15
+                ? { battle: createEmptyBattle() }
+                : { battle: upgradeOutcomes((saved as PersistedBattle).battle) as BattleState },
           }),
         )
 

@@ -2,6 +2,7 @@ import { Download, RotateCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import type { MonitorSource } from '@/app/platform/browserMonitors'
 import {
   desktopBridge,
   type DisplayInfo,
@@ -17,14 +18,14 @@ import { leaveApp } from './leaveApp'
 const AUTO = ''
 
 /** Monitors and the chosen one, refreshed when the Master regains focus (a monitor may come and go). */
-function useMonitors(desktop: LeafScreenBridge) {
+function useMonitors(source: MonitorSource) {
   const [displays, setDisplays] = useState<DisplayInfo[]>([])
   const [preferred, setPreferred] = useState<number | null>(null)
 
   useEffect(() => {
     let active = true
     const load = () => {
-      void Promise.all([desktop.listDisplays(), desktop.getDisplayPreference()]).then(
+      void Promise.all([source.listDisplays(), source.getDisplayPreference()]).then(
         ([list, id]) => {
           if (!active) return
           setDisplays(list)
@@ -38,22 +39,22 @@ function useMonitors(desktop: LeafScreenBridge) {
       active = false
       window.removeEventListener('focus', load)
     }
-  }, [desktop])
+  }, [source])
 
   const choose = (id: number | null) => {
     setPreferred(id)
-    void desktop.setDisplayPreference(id)
+    void source.setDisplayPreference(id)
   }
   return { displays, preferred, choose }
 }
 
 /**
- * Which monitor gets the player screen (Settings). Only in the desktop app; with a single
- * monitor there is nothing to choose, and it says so.
+ * Which monitor gets the player screen (Settings). With a single monitor there is nothing to
+ * choose, and it says so.
  */
-export function MonitorPicker({ desktop }: { desktop: LeafScreenBridge }) {
+export function MonitorPicker({ source }: { source: MonitorSource }) {
   const { t } = useTranslation()
-  const { displays, preferred, choose } = useMonitors(desktop)
+  const { displays, preferred, choose } = useMonitors(source)
   if (displays.length < 2) {
     return <p className="text-sm text-soft">{t('master.desktop.singleMonitor')}</p>
   }

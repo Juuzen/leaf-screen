@@ -6,14 +6,16 @@ import { Link, useNavigate } from 'react-router'
 
 import { useAreas, useAreaScenes, useScene, useSceneCounts } from '@/app/library/hooks'
 import { library } from '@/app/library/library'
+import { useOnAirId } from '@/app/show/onAir'
 import { readLastArea } from '@/app/show/session'
-import { showStore, useBattleStore, useShowStore } from '@/app/store'
+import { showStore } from '@/app/store'
 import { createEncounter, createNarrativeScene, type Area, type Scene } from '@/domain'
 import { Button } from '@/shared/ui/Button'
 
 import { useSendEncounter } from '../scenes/useSendEncounter'
 import { scenePath, sectionPath } from '../shell/sections'
 import { AreaColumn } from './AreaColumn'
+import { GameCommands } from './GameCommands'
 import { toggleAllTexts, toggleHeading, toggleTextAt } from './liveTexts'
 import { OnAirPanel } from './OnAirPanel'
 import { PreviewPanel } from './PreviewPanel'
@@ -44,14 +46,6 @@ function useGoLive() {
     if (scene.kind === 'battle') void sendEncounter(scene)
     else sendScene(scene)
   }
-}
-
-/** The scene or the encounter the players see now, by its id in the library. */
-function useOnAirId(): string | null {
-  const inBattle = useShowStore((s) => s.show.mode === 'battle')
-  const sceneId = useShowStore((s) => s.show.live?.sceneId ?? null)
-  const encounterId = useBattleStore((s) => s.battle.encounterId)
-  return inBattle ? encounterId : sceneId
 }
 
 /**
@@ -294,14 +288,18 @@ export function RegiaPage() {
         <NoAreas />
       ) : (
         <div className="grid min-h-0 flex-1 gap-6 @5xl:grid-cols-[13.5rem_minmax(0,1fr)_21rem] @7xl:grid-cols-[15rem_minmax(0,1fr)_25rem]">
-          <AreaColumn
-            areas={areas}
-            counts={counts}
-            looseCount={loose.length}
-            openAreaId={area?.id ?? null}
-            liveAreaId={liveAreaId}
-            onOpen={openArea}
-          />
+          {/* A long list of areas scrolls; the commands under it stay in sight. */}
+          <div className="flex min-h-0 flex-col gap-5">
+            <AreaColumn
+              areas={areas}
+              counts={counts}
+              looseCount={loose.length}
+              openAreaId={area?.id ?? null}
+              liveAreaId={liveAreaId}
+              onOpen={openArea}
+            />
+            <GameCommands />
+          </div>
 
           {area && scenes && (
             <SceneColumn
@@ -315,7 +313,7 @@ export function RegiaPage() {
           )}
 
           {/* The padding keeps the monitor's ring inside: a scrolling column clips its sides. */}
-          <div className="-mx-2 flex min-h-0 flex-col gap-5 overflow-y-auto px-2 pb-1 short:gap-3">
+          <div className="-mx-2 flex min-h-0 flex-col gap-5 overflow-y-auto px-2 pb-1 short:gap-2.5">
             <PreviewPanel scene={selected} />
             <OnAirPanel addRef={addRef} />
           </div>

@@ -5,7 +5,6 @@ import {
   isEncounter,
   mapSceneAssets,
   mapUnitAssets,
-  partyLayoutKey,
   type MapAsset,
   type Scene,
   type SceneLayout,
@@ -17,7 +16,7 @@ import {
 /** The sheets a battle scene puts on the field. */
 export function sceneUnits(scene: Scene): string[] {
   if (!isEncounter(scene)) return []
-  return [...scene.partyUnitIds, ...scene.enemies.map((e) => e.unitId)]
+  return scene.enemies.map((e) => e.unitId)
 }
 
 /** The custom effects a sheet's abilities use. */
@@ -62,19 +61,13 @@ export function remapUnit(unit: Unit, id: string, ids: IdMaps): Unit {
   }
 }
 
-/** A layout key names a sheet (`party:<unitId>`, `enemy:<unitId>:<copy>`): it follows it. */
+/** A layout key names a sheet (`enemy:<unitId>:<copy>`): it follows it. */
 function remapLayout(layout: SceneLayout, ids: IdMaps): SceneLayout {
   const next: SceneLayout = {}
   for (const [key, sprite] of Object.entries(layout)) {
     const enemy = /^enemy:(.+):(\d+)$/.exec(key)
-    const party = /^party:(.+)$/.exec(key)
-    if (enemy?.[1] && enemy[2]) {
-      const unitId = lookup(ids.units, enemy[1])
-      if (unitId) next[enemyLayoutKey(unitId, Number(enemy[2]))] = sprite
-    } else if (party?.[1]) {
-      const unitId = lookup(ids.units, party[1])
-      if (unitId) next[partyLayoutKey(unitId)] = sprite
-    }
+    const unitId = lookup(ids.units, enemy?.[1])
+    if (unitId) next[enemyLayoutKey(unitId, Number(enemy![2]))] = sprite
   }
   return next
 }
@@ -84,10 +77,8 @@ export function remapScene(scene: Scene, id: string, ids: IdMaps): Scene {
   const areaId = lookup(ids.areas, scene.areaId)
   const mapped = { ...mapSceneAssets(scene, assetIn(ids)), id, areaId }
   if (!isEncounter(mapped)) return mapped
-  const partyUnitIds = mapped.partyUnitIds.flatMap((u) => lookup(ids.units, u) ?? [])
   return {
     ...mapped,
-    partyUnitIds: [...new Set(partyUnitIds)],
     enemies: mapped.enemies.flatMap((e) => {
       const unitId = lookup(ids.units, e.unitId)
       return unitId ? [{ ...e, unitId }] : []

@@ -8,12 +8,13 @@ import { Cursor } from '@/shared/ui/Cursor'
 import { LanguageSwitcher } from '@/shared/ui/LanguageSwitcher'
 import { PixelIcon } from '@/shared/ui/PixelIcon'
 
-import { SECTION_GROUPS, SECTIONS, sectionPath, type Section } from './sections'
+import { SECTION_GROUPS, SECTIONS, sectionDigit, sectionPath, type Section } from './sections'
 
-function SidebarItem({ section, index, live }: { section: Section; index: number; live: boolean }) {
+function SidebarItem({ section, live }: { section: Section; live: boolean }) {
   const { t } = useTranslation()
   const label = t(`master.nav.${section.id}`)
-  const shortcut = t('master.nav.shortcut', { n: (index + 1) % 10 })
+  const digit = sectionDigit(section.id)
+  const shortcut = digit === null ? null : t('master.nav.shortcut', { n: digit })
   const Icon = section.icon
   const pixel = useTheme((theme) => theme.finish === 'pixel')
 
@@ -21,8 +22,8 @@ function SidebarItem({ section, index, live }: { section: Section; index: number
     <li>
       <NavLink
         to={sectionPath(section.id)}
-        title={`${label} (${shortcut})`}
-        aria-keyshortcuts={`Alt+${(index + 1) % 10}`}
+        title={shortcut ? `${label} (${shortcut})` : label}
+        aria-keyshortcuts={digit === null ? undefined : `Alt+${digit}`}
         className={({ isActive }) =>
           `group relative flex min-h-11 items-center gap-3 rounded-md py-2 pr-2 pl-6 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-window-strong max-[1439px]:justify-center max-[1439px]:px-0 ${
             isActive
@@ -98,12 +99,11 @@ export function MasterSidebar() {
                   {t(`master.nav.groups.${group}`)}
                 </h2>
                 <ul className="flex flex-col gap-0.5 max-[1439px]:border-t max-[1439px]:border-white/15 max-[1439px]:pt-2">
-                  {SECTIONS.map((section, index) =>
+                  {SECTIONS.map((section) =>
                     section.group === group ? (
                       <SidebarItem
                         key={section.id}
                         section={section}
-                        index={index}
                         live={section.id === 'battle' && battleActive}
                       />
                     ) : null,

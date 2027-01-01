@@ -71,6 +71,12 @@ export const routes: RouteObject[] = [
         }),
       },
       {
+        path: 'clocks',
+        lazy: async () => ({
+          Component: (await import('@/features/master/clocks/ClocksPage')).ClocksPage,
+        }),
+      },
+      {
         path: 'audio',
         lazy: async () => ({
           Component: (await import('@/features/master/assets/AudioLibraryPage')).AudioLibraryPage,
@@ -92,6 +98,12 @@ export const routes: RouteObject[] = [
         path: 'settings',
         lazy: async () => ({
           Component: (await import('@/features/master/settings/SettingsPage')).SettingsPage,
+        }),
+      },
+      {
+        path: 'about',
+        lazy: async () => ({
+          Component: (await import('@/features/master/about/AboutPage')).AboutPage,
         }),
       },
     ],

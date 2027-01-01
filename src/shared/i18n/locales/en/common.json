@@ -12,7 +12,9 @@
     "title": "Game Master Dashboard",
     "subtitle": "Control the battle shown to your players from here.",
     "openDisplay": "Open player screen",
-    "openDisplayHint": "Move the window to the second screen and press F11 for full screen.",
+    "openDisplayHint": "Opens on the second monitor, if the browser can see it. Otherwise move the window and press F11.",
+    "fullscreen": "Full screen",
+    "fullscreenHint": "Puts the player screen in full screen. Esc, on that screen, leaves it.",
     "popupBlocked": "The browser blocked the window. Allow pop-ups for this site.",
     "openDisplayHintDesktop": "Opens full screen on the chosen monitor. F11 toggles full screen.",
     "desktop": {
@@ -106,6 +108,16 @@
       "intro": "Intro playing",
       "introHint": "The fighters come in when it ends.",
       "introLocked": "The intro is playing: the players only see the background. When it ends the fighters come in and you can act.",
+      "autoIn": "{{kind}} in {{seconds}} s",
+      "autoSoon": "{{kind}} coming up",
+      "autoHeld": "{{kind}} on hold",
+      "goOn": "Keep fighting",
+      "goOnHint": "This battle no longer ends by itself: you decide when.",
+      "autoHere": "This battle ends by itself",
+      "autoWhen": {
+        "victory": "With every enemy KO",
+        "defeat": "With the whole party KO"
+      },
       "endWithoutBanner": "Or end it without a banner",
       "giveUp": "Stop the encounter",
       "closeNow": "Close now",
@@ -183,11 +195,13 @@
       "audio": "Audio",
       "video": "Images & video",
       "settings": "Settings",
+      "about": "About",
       "shortcut": "Alt+{{n}}",
       "live": "Live",
       "fonts": "Fonts",
       "encounters": "Encounters",
-      "effects": "Effects"
+      "effects": "Effects",
+      "clocks": "Clocks"
     },
     "strip": {
       "label": "Battle commands",
@@ -288,13 +302,11 @@
         "hit": "Hit",
         "heal": "Heal",
         "ko": "KO",
-        "battleStart": "Battle start"
+        "battleStart": "Battle start",
+        "clock": "Clock completed"
       },
       "effectSounds": "Built-in effect sounds",
-      "effectSoundsHint": "They play on impact. Custom effects have their own in the Video section.",
-      "outcomes": "End of battle",
-      "outcomesHint": "They replace the battle music with a crossfade. Escape and custom endings have no music: the battle fades into silence.",
-      "loopOf": "Loop {{kind}}"
+      "effectSoundsHint": "They play on impact. Custom effects have their own in the Video section."
     },
     "liveAudio": {
       "mute": "Mute",
@@ -438,6 +450,12 @@
       "party": "Party sheets",
       "enemy": "Enemy sheets"
     },
+    "formation": {
+      "open": "Encounter layout",
+      "fielded": "On the field by default",
+      "fieldedHint": "Already picked when you send an encounter on air: you can always change it there.",
+      "fieldedOf": "Field {{name}} by default"
+    },
     "search": "Search by name",
     "allTags": "All categories",
     "noTag": "No category",
@@ -518,11 +536,6 @@
       "cancel": "Cancel",
       "hint": "It is also removed from the scenes that use it."
     },
-    "rest": {
-      "action": "Rest",
-      "hint": "Restores the whole party to full HP and MP.",
-      "done": "Party rested: HP and MP at full."
-    },
     "onField": "On the field: current HP and MP are changed from the cockpit.",
     "deleteOnField": "On the field: remove it from the battle before deleting it.",
     "syncHint": "Changes also apply right away to anyone on the field.",
@@ -583,20 +596,21 @@
     "defaultName": "Battles"
   },
   "scenes": {
+    "deleteTitle": "Delete “{{name}}”?",
+    "deleteText": "This cannot be undone. If it is on air, it stays on the player screen until you send something else.",
     "newName": "New scene",
     "fields": {
       "name": "Encounter name",
       "namePlaceholder": "E.g. Ambush at the docks"
     },
     "sections": {
-      "party": "Party",
       "enemies": "Enemies",
       "ambience": "Setting",
       "layout": "Battlefield layout"
     },
     "party": {
-      "none": "No Party sheets yet: create them on the Party page.",
-      "hint": "Which group members enter the field with this scene."
+      "title": "Who takes the field?",
+      "nobody": "Nobody from the party on the field."
     },
     "enemies": {
       "hint": "Who they face, and how many copies of each.",
@@ -621,7 +635,7 @@
       "automatic": "Automatic formation: no sprite moved.",
       "customized_one": "{{count}} sprite placed by hand, the others in automatic formation.",
       "customized_other": "{{count}} sprites placed by hand, the others in automatic formation.",
-      "empty": "Add party members or enemies to the scene to place them.",
+      "empty": "Add enemies to the encounter to place them.",
       "reset": "Restore default layout",
       "resetConfirm": "Confirm: everyone back in formation",
       "resetCancel": "Cancel",
@@ -637,6 +651,9 @@
       },
       "list": {
         "label": "Sprites in the scene",
+        "show": "Show {{name}}",
+        "hide": "Hide {{name}}",
+        "hideHint": "Only in this preview: as if they were not in the battle.",
         "enemies": "Enemies",
         "party": "Party"
       },
@@ -687,7 +704,8 @@
         "escape": "Deselect, then close"
       }
     },
-    "summary": "{{party}} PCs · {{enemies}} enemies",
+    "enemyCount_one": "{{count}} enemy",
+    "enemyCount_other": "{{count}} enemies",
     "missingUnits_one": "{{count}} sheet of this encounter no longer exists and was skipped.",
     "missingUnits_other": "{{count}} sheets of this encounter no longer exist and were skipped.",
     "errors": {
@@ -777,7 +795,51 @@
       "victory": "Victory!",
       "defeat": "Defeat…",
       "flee": "Escaped!"
+    },
+    "settings": {
+      "open": "Outcomes",
+      "ownIntro": "How this encounter ends. What you leave alone stays as in the general outcomes, on the Encounters page.",
+      "title": "Battle outcomes",
+      "intro": "They apply to every encounter that sets none of its own. Once its time is up, the banner leaves and the screen goes back to the scene before, or to black.",
+      "close": "Close",
+      "seconds": "Duration",
+      "later": "You write it when you end the battle",
+      "music": "Music",
+      "auto": "Ends by itself",
+      "when": {
+        "victory": "When every enemy is KO.",
+        "defeat": "When the whole party is KO."
+      },
+      "byHand": "You show the banner.",
+      "delay": "Banner after",
+      "delayInfo": "From the end of the last animation on the player screen.",
+      "atOnce": "At once",
+      "general": "Default",
+      "loop": "Loop",
+      "reset": "Back to the general outcomes"
     }
+  },
+  "rest": {
+    "action": "Rest",
+    "settings": "Rest settings",
+    "message": "The party has rested",
+    "left": "Rest: {{length}}",
+    "fighting": "End the battle first.",
+    "noParty": "There is nobody in the party.",
+    "confirmTitle": "Let the party rest?",
+    "confirmText": "Everyone goes back to full HP and MP. For {{length}} the players see the message “{{message}}”.",
+    "confirmFade": "Everyone goes back to full HP and MP. The player screen stays black while “{{name}}” plays ({{length}}): nothing else can go on air meanwhile.",
+    "needsMusic": "The fade needs some music. Choose it from the arrow beside Rest.",
+    "needsLength": "The length of “{{name}}” is unknown. Choose another track from the arrow beside Rest.",
+    "fade": "Fade",
+    "fadeHint": "The screen goes black for as long as the music lasts.",
+    "music": "Music of the rest",
+    "fadeIn": "Fade in",
+    "fadeInInfo": "Starts with the music. The sound of the scene fades too.",
+    "fadeOut": "Fade out",
+    "fadeOutInfo": "Starts when the music ends. The scene and its sound come back.",
+    "showMessage": "Show “{{message}}” on the black",
+    "messageSeconds": "Length of the message"
   },
   "stage": {
     "kind": {
@@ -834,7 +896,8 @@
       "cut": "Hard cut",
       "transition": "{{seconds}} s crossfade",
       "goLive": "Go on air",
-      "alreadyOnAir": "On air now"
+      "alreadyOnAir": "On air now",
+      "resting": "Party resting"
     },
     "onAir": {
       "title": "On air",
@@ -857,7 +920,8 @@
       "muteHint": "The players hear nothing at all.",
       "nothing": "Nothing on air",
       "ambient_one": "{{count}} ambient sound",
-      "ambient_other": "{{count}} ambient sounds"
+      "ambient_other": "{{count}} ambient sounds",
+      "rest": "Rest"
     },
     "quickAdd": {
       "title": "Add on the fly",
@@ -884,7 +948,8 @@
       "text": "“{{battle}}” closes with no outcome and “{{scene}}” goes on air. The party's HP and MP go back to their sheets.",
       "keep": "Keep fighting",
       "confirm": "Stop it and go on air"
-    }
+    },
+    "gameCommands": "Game commands"
   },
   "sceneEditor": {
     "tabs": {
@@ -895,8 +960,9 @@
       "heading": "Title",
       "texts": "Texts",
       "audio": "Audio",
-      "fighters": "Fighters",
-      "layout": "Layout"
+      "fighters": "Enemies",
+      "layout": "Layout",
+      "outcomes": "Outcomes"
     },
     "background": "Background picture",
     "entrance": "Entrance",
@@ -921,9 +987,7 @@
     "videoSound": "Video sound",
     "videoSoundHint": "The video plays its sound along with the music, at the same volumes and with the same fades.",
     "noFade": "None",
-    "ending": "End of the battle",
-    "endingHint": "After this time the outcome banner goes away and the screen returns to the previous scene, or to black.",
-    "outcomeSeconds": "Outcome banner duration"
+    "play": "Play"
   },
   "appearance": {
     "title": "Appearance",
@@ -956,26 +1020,53 @@
       "light": "Light",
       "system": "Same as the computer"
     },
-    "modeHint": "The player screen and the game windows stay dark."
+    "modeHint": "The player screen and the game windows stay dark.",
+    "clocksHint": "The shape applies to the console and to the player screen.",
+    "clockShapes": {
+      "pie": "Whole pie",
+      "slices": "Separate slices",
+      "ring": "Ring with number"
+    },
+    "clockShape": "Shape of the clocks"
   },
   "settings": {
-    "intro": "The look of the app, default picture and music timings of the scenes, backup and transfer of the library and, in the desktop app, the monitor of the player screen.",
+    "intro": "The look of the app, default picture and music timings of the scenes, backup and transfer of the library and monitor of the player screen.",
     "scenes": "Scenes",
     "scenesHint": "They apply to every scene that sets none of its own.",
     "transition": "Crossfade between scenes",
     "display": "Player screen",
     "displayHint": "The monitor the player screen opens on, full screen.",
+    "displayHintBrowser": "The monitor the player screen opens on. It applies from the next opening; for full screen there is the button at the top.",
+    "allowMonitors": "Allow access to the monitors",
+    "monitorsDenied": "The browser can't see the monitors: the player screen opens in a window to move by hand. You can allow window management in the site settings.",
     "music": "Scene music",
     "musicHint": "Used by every scene that sets none of its own.",
     "musicFade": "Fade of music and ambient sounds"
   },
+  "about": {
+    "description": "The game screen for the GM, made for two monitors: the Master's controls on one, what the players see on the other.",
+    "version": "Version {{version}}",
+    "author": "by Michele Rega",
+    "project": "Project page",
+    "report": "Report a problem",
+    "ai": "Artificial intelligence",
+    "assets": "Included assets",
+    "groups": {
+      "fonts": "Fonts",
+      "effects": "Effects",
+      "icons": "Icons"
+    },
+    "effectsNote": "PixelFx adapts parts of the other two projects.",
+    "own": "Pixel-art icons, frames, patterns and the app icon are made for $t(app.title) with artificial intelligence. No sounds, images or videos are included: the GM uploads them.",
+    "libraries": "Libraries"
+  },
   "license": {
-    "title": "About and license",
+    "title": "Fabula Ultima license",
     "notice": "$t(app.title) is an independent production by Michele Rega and is not affiliated with Need Games or Rooster Games. It is published under the Fabula Ultima Third-Party Tabletop License 1.0. Fabula Ultima is a roleplaying game created by Emanuele Galletto and published by Need Games. Fabula Ultima is © Need Games and Rooster Games.",
     "requires": "$t(app.title) requires the Fabula Ultima Core Rulebook.",
     "ai": "This app contains AI-generated content: code, interface texts, icons, frames and patterns of the styles.",
     "read": "Text of the license:",
-    "components": "Licenses of fonts, effects and libraries",
+    "components": "Full texts of the licenses",
     "componentsFailed": "Licenses not available."
   },
   "texts": {
@@ -1077,7 +1168,8 @@
       "assetsLabel": "Files",
       "assets_one": "{{count}} file, {{size}}",
       "assets_other": "{{count}} files, {{size}}",
-      "effectsLabel": "Effects"
+      "effectsLabel": "Effects",
+      "clocksLabel": "Clocks"
     },
     "addsHint": "Everything is added to your library: nothing is overwritten. Files and sheets you already have are not duplicated.",
     "withSettings": "Also replace sounds, timings and look",
@@ -1107,7 +1199,9 @@
       "open": "Open in the Regia",
       "effects_one": "{{count}} effect",
       "effects_other": "{{count}} effects",
-      "nothing": "Nothing new to import."
+      "nothing": "Nothing new to import.",
+      "clocks_one": "{{count}} clock",
+      "clocks_other": "{{count}} clocks"
     },
     "scope": {
       "areas": "Areas exported from a library.",
@@ -1122,7 +1216,27 @@
     "delete": "Delete encounter",
     "duplicate": "Duplicate encounter",
     "edit": "Edit encounter",
-    "busy": "A battle is already in progress: end it before sending another encounter on air."
+    "busy": "A battle is already in progress: end it before sending another encounter on air.",
+    "labels": {
+      "title": "Labels",
+      "placeholder": "Add a label",
+      "full": "No room for more",
+      "remove": "Remove label {{label}}",
+      "filter": "Filter by label"
+    },
+    "table": {
+      "name": "Encounter",
+      "labels": "Labels",
+      "area": "Area",
+      "enemies": "Enemies",
+      "commands": "Commands"
+    },
+    "noMatch": "No encounter matches the filters.",
+    "clearFilters": "Clear filters",
+    "range": "{{from}}–{{to}} of {{total}}",
+    "pages": "Pages",
+    "previous": "Previous page",
+    "next": "Next page"
   },
   "heading": {
     "title": "Title and subtitle",
@@ -1740,5 +1854,49 @@
     "highRoll": "HR",
     "cost": "{{count}} MP",
     "part": "{{name}} ({{part}}/{{parts}})"
+  },
+  "clocks": {
+    "title": "Clocks",
+    "completedNow": "Completed!",
+    "progress": "{{done}} successes out of {{total}}",
+    "more_one": "and one more",
+    "more_other": "and {{count}} more",
+    "intro": "How the story is moving along. A campaign clock stays until you delete it; one that belongs to a scene or an encounter is deleted when the scene leaves the screen or the encounter ends.",
+    "new": "New clock",
+    "newShort": "New",
+    "showAll": "Show the players",
+    "hide": "Take off the screen",
+    "nothingToShow": "There are no clocks in progress to show.",
+    "campaign": "Campaign",
+    "onAir": "On air: {{name}}",
+    "completed": "Completed",
+    "completedHint": "Only you see them. Take a success away to reopen one.",
+    "empty": "No clocks. Create one: the players will see a slice fill up with every success.",
+    "resting": "The party is resting: clocks are available again when it ends.",
+    "add": "Add a success to {{name}}",
+    "remove": "Remove a success from {{name}}",
+    "show": "Show",
+    "showOne": "Show {{name}} to the players",
+    "hideOne": "Take {{name}} off the screen",
+    "actions": "More actions for {{name}}",
+    "edit": "Edit",
+    "delete": "Delete…",
+    "confirmDelete": "Delete “{{name}}”",
+    "moveToCampaign": "Move to the campaign",
+    "moveToOnAir": "Move to “{{name}}”",
+    "newTitle": "New clock",
+    "editTitle": "Edit clock",
+    "name": "Name",
+    "description": "Description (optional)",
+    "descriptionHint": "The players read it only in the detail of the clock.",
+    "total": "Successes, from {{min}} to {{max}}",
+    "done": "Already reached",
+    "owner": "Belongs to",
+    "ownerHint": "When the scene leaves the screen, or the encounter ends, the clock is deleted.",
+    "noArea": "No area",
+    "encounter": "{{name}} (encounter)",
+    "save": "Save",
+    "create": "Create",
+    "cancel": "Cancel"
   }
 }

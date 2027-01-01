@@ -12,7 +12,9 @@
     "title": "Plancia del Master",
     "subtitle": "Da qui controlli la battaglia mostrata ai giocatori.",
     "openDisplay": "Apri schermo giocatori",
-    "openDisplayHint": "Sposta la finestra sul secondo schermo e premi F11 per lo schermo intero.",
+    "openDisplayHint": "Si apre sul secondo monitor, se il browser può vederlo. Altrimenti sposta la finestra e premi F11.",
+    "fullscreen": "Schermo intero",
+    "fullscreenHint": "Mette a schermo intero lo schermo giocatori. Esc, su quello schermo, lo lascia.",
     "popupBlocked": "Il browser ha bloccato la finestra. Consenti i popup per questo sito.",
     "openDisplayHintDesktop": "Si apre a schermo intero sul monitor scelto. F11 alterna lo schermo intero.",
     "desktop": {
@@ -106,6 +108,16 @@
       "intro": "Intro in corso",
       "introHint": "I combattenti entrano quando finisce.",
       "introLocked": "Suona l'intro: i giocatori vedono solo lo sfondo. Quando finisce entrano i combattenti e puoi agire.",
+      "autoIn": "{{kind}} tra {{seconds}} s",
+      "autoSoon": "{{kind}} tra poco",
+      "autoHeld": "{{kind}} in attesa",
+      "goOn": "Continua a combattere",
+      "goOnHint": "Questa battaglia non finisce più da sola: decidi tu quando.",
+      "autoHere": "Questa battaglia termina da sola",
+      "autoWhen": {
+        "victory": "Con tutti i nemici KO",
+        "defeat": "Con tutto il party KO"
+      },
       "endWithoutBanner": "Oppure termina senza banner",
       "giveUp": "Interrompi incontro",
       "closeNow": "Chiudi subito",
@@ -183,11 +195,13 @@
       "audio": "Audio",
       "video": "Immagini e video",
       "settings": "Impostazioni",
+      "about": "Informazioni",
       "shortcut": "Alt+{{n}}",
       "live": "In corso",
       "fonts": "Font",
       "encounters": "Incontri",
-      "effects": "Effetti"
+      "effects": "Effetti",
+      "clocks": "Orologi"
     },
     "strip": {
       "label": "Comandi della battaglia",
@@ -288,13 +302,11 @@
         "hit": "Colpo",
         "heal": "Cura",
         "ko": "KO",
-        "battleStart": "Inizio battaglia"
+        "battleStart": "Inizio battaglia",
+        "clock": "Orologio completato"
       },
       "effectSounds": "Suoni degli effetti predefiniti",
-      "effectSoundsHint": "Suonano all'impatto. Gli effetti personalizzati hanno il loro nel pannello Video.",
-      "outcomes": "Fine della battaglia",
-      "outcomesHint": "Sostituiscono la musica della battaglia, in dissolvenza. Fuga ed esiti personalizzati non hanno musica: la battaglia sfuma nel silenzio.",
-      "loopOf": "{{kind}} in loop"
+      "effectSoundsHint": "Suonano all'impatto. Gli effetti personalizzati hanno il loro nel pannello Video."
     },
     "liveAudio": {
       "mute": "Silenzia",
@@ -438,6 +450,12 @@
       "party": "Schede del party",
       "enemy": "Schede dei nemici"
     },
+    "formation": {
+      "open": "Disposizione incontro",
+      "fielded": "Schierato di default",
+      "fieldedHint": "Già scelto quando mandi in onda un incontro: lì puoi sempre cambiare.",
+      "fieldedOf": "Schiera {{name}} di default"
+    },
     "search": "Cerca per nome",
     "allTags": "Tutte le categorie",
     "noTag": "Senza categoria",
@@ -518,11 +536,6 @@
       "cancel": "Annulla",
       "hint": "Viene tolta anche dalle scene che la usano."
     },
-    "rest": {
-      "action": "Riposo",
-      "hint": "Riporta PV e PM di tutto il party al massimo.",
-      "done": "Party a riposo: PV e PM al massimo."
-    },
     "onField": "In campo: PV e PM attuali si cambiano dalla plancia.",
     "deleteOnField": "In campo: toglila dalla battaglia prima di eliminarla.",
     "syncHint": "Le modifiche valgono subito anche per chi è in campo.",
@@ -583,20 +596,21 @@
     "defaultName": "Battaglie"
   },
   "scenes": {
+    "deleteTitle": "Eliminare «{{name}}»?",
+    "deleteText": "Non si può annullare. Se è in onda, resta sullo schermo dei giocatori finché non mandi in onda altro.",
     "newName": "Nuova scena",
     "fields": {
       "name": "Nome dell'incontro",
       "namePlaceholder": "Es. Agguato al porto"
     },
     "sections": {
-      "party": "Party",
       "enemies": "Nemici",
       "ambience": "Ambientazione",
       "layout": "Disposizione in campo"
     },
     "party": {
-      "none": "Nessuna scheda nel Party: creale nella pagina Party.",
-      "hint": "Chi del gruppo entra in campo con questa scena."
+      "title": "Chi scende in campo?",
+      "nobody": "Nessuno del party in campo."
     },
     "enemies": {
       "hint": "Chi affrontano, e in quante copie.",
@@ -621,7 +635,7 @@
       "automatic": "Formazione automatica: nessuno sprite spostato.",
       "customized_one": "{{count}} sprite disposto a mano, gli altri in formazione automatica.",
       "customized_other": "{{count}} sprite disposti a mano, gli altri in formazione automatica.",
-      "empty": "Aggiungi party o nemici alla scena per disporli in campo.",
+      "empty": "Aggiungi i nemici all'incontro per disporli in campo.",
       "reset": "Ripristina layout di default",
       "resetConfirm": "Conferma: tutti in formazione automatica",
       "resetCancel": "Annulla",
@@ -637,6 +651,9 @@
       },
       "list": {
         "label": "Sprite della scena",
+        "show": "Mostra {{name}}",
+        "hide": "Nascondi {{name}}",
+        "hideHint": "Solo in questa anteprima: come se in battaglia non ci fosse.",
         "enemies": "Nemici",
         "party": "Party"
       },
@@ -687,7 +704,8 @@
         "escape": "Deseleziona, poi chiudi"
       }
     },
-    "summary": "{{party}} PG · {{enemies}} nemici",
+    "enemyCount_one": "{{count}} nemico",
+    "enemyCount_other": "{{count}} nemici",
     "missingUnits_one": "{{count}} scheda di questo incontro non esiste più ed è stata saltata.",
     "missingUnits_other": "{{count}} schede di questo incontro non esistono più e sono state saltate.",
     "errors": {
@@ -777,7 +795,51 @@
       "victory": "Vittoria!",
       "defeat": "Sconfitta…",
       "flee": "Fuga!"
+    },
+    "settings": {
+      "open": "Esiti",
+      "ownIntro": "Come finisce questo incontro. Ciò che non cambi resta come negli esiti generali, che trovi nella pagina Incontri.",
+      "title": "Esiti di battaglia",
+      "intro": "Valgono per ogni incontro che non ne indica di propri. Passata la durata, il banner se ne va e lo schermo torna alla scena di prima, o al nero.",
+      "close": "Chiudi",
+      "seconds": "Durata",
+      "later": "Lo scrivi quando termini la battaglia",
+      "music": "Musica",
+      "auto": "Termina da sola",
+      "when": {
+        "victory": "Quando tutti i nemici sono KO.",
+        "defeat": "Quando tutto il party è KO."
+      },
+      "byHand": "Il banner lo mostri tu.",
+      "delay": "Banner dopo",
+      "delayInfo": "Dalla fine dell'ultima animazione sullo schermo dei giocatori.",
+      "atOnce": "Subito",
+      "general": "Predefinita",
+      "loop": "In loop",
+      "reset": "Torna agli esiti generali"
     }
+  },
+  "rest": {
+    "action": "Riposo",
+    "settings": "Impostazioni del riposo",
+    "message": "Il party ha riposato",
+    "left": "Riposo: {{length}}",
+    "fighting": "Finisci prima la battaglia.",
+    "noParty": "Non c’è nessuno nel party.",
+    "confirmTitle": "Far riposare il party?",
+    "confirmText": "Tutti tornano al massimo di PV e PM. I giocatori vedono per {{length}} il messaggio «{{message}}».",
+    "confirmFade": "Tutti tornano al massimo di PV e PM. Lo schermo dei giocatori resta nero finché suona «{{name}}» ({{length}}): intanto non si può mandare in onda altro.",
+    "needsMusic": "Con la dissolvenza serve una musica. Sceglila dalla freccia accanto a Riposo.",
+    "needsLength": "Non si conosce la durata di «{{name}}». Scegli un’altra musica dalla freccia accanto a Riposo.",
+    "fade": "Dissolvenza",
+    "fadeHint": "Lo schermo va al nero per tutta la durata della musica.",
+    "music": "Musica del riposo",
+    "fadeIn": "Dissolvenza in entrata",
+    "fadeInInfo": "Parte insieme alla musica. Anche il suono della scena sfuma.",
+    "fadeOut": "Dissolvenza in uscita",
+    "fadeOutInfo": "Parte quando la musica finisce. La scena e il suo suono tornano.",
+    "showMessage": "Mostra «{{message}}» sul nero",
+    "messageSeconds": "Durata del messaggio"
   },
   "stage": {
     "kind": {
@@ -834,7 +896,8 @@
       "cut": "Cambio netto",
       "transition": "Dissolvenza di {{seconds}} s",
       "goLive": "Manda in onda",
-      "alreadyOnAir": "In onda ora"
+      "alreadyOnAir": "In onda ora",
+      "resting": "Riposo in corso"
     },
     "onAir": {
       "title": "In onda",
@@ -857,7 +920,8 @@
       "muteHint": "I giocatori non sentono più nulla.",
       "nothing": "Niente in onda",
       "ambient_one": "{{count}} suono ambientale",
-      "ambient_other": "{{count}} suoni ambientali"
+      "ambient_other": "{{count}} suoni ambientali",
+      "rest": "Riposo"
     },
     "quickAdd": {
       "title": "Aggiungi al volo",
@@ -884,7 +948,8 @@
       "text": "«{{battle}}» si chiude senza esito e va in onda «{{scene}}». PV e PM del party tornano sulle schede.",
       "keep": "Continua la battaglia",
       "confirm": "Interrompi e manda in onda"
-    }
+    },
+    "gameCommands": "Comandi di gioco"
   },
   "sceneEditor": {
     "tabs": {
@@ -895,8 +960,9 @@
       "heading": "Titolo",
       "texts": "Testi",
       "audio": "Audio",
-      "fighters": "Combattenti",
-      "layout": "Disposizione"
+      "fighters": "Nemici",
+      "layout": "Disposizione",
+      "outcomes": "Esiti"
     },
     "background": "Immagine di sfondo",
     "entrance": "Entrata in scena",
@@ -921,9 +987,7 @@
     "videoSound": "Suono del video",
     "videoSoundHint": "Il video suona insieme alla musica, con gli stessi volumi e le stesse dissolvenze.",
     "noFade": "Nessuna",
-    "ending": "Fine della battaglia",
-    "endingHint": "Passato questo tempo il banner dell'esito se ne va e lo schermo torna alla scena di prima, o al nero.",
-    "outcomeSeconds": "Durata del banner dell'esito"
+    "play": "Riproduci"
   },
   "appearance": {
     "title": "Aspetto",
@@ -956,26 +1020,53 @@
       "light": "Chiaro",
       "system": "Come il computer"
     },
-    "modeHint": "Lo schermo giocatori e le finestre di gioco restano scuri."
+    "modeHint": "Lo schermo giocatori e le finestre di gioco restano scuri.",
+    "clocksHint": "La forma vale per la plancia e per lo schermo giocatori.",
+    "clockShapes": {
+      "pie": "Torta unita",
+      "slices": "Spicchi staccati",
+      "ring": "Corona con numero"
+    },
+    "clockShape": "Forma degli orologi"
   },
   "settings": {
-    "intro": "Aspetto dell'app, valori predefiniti di immagini e musica delle scene, backup e trasferimento della libreria e, nell'app desktop, il monitor dello schermo giocatori.",
+    "intro": "Aspetto dell'app, valori predefiniti di immagini e musica delle scene, backup e trasferimento della libreria e monitor dello schermo giocatori.",
     "scenes": "Scene",
     "scenesHint": "Valgono per ogni scena che non ne indica di propri.",
     "transition": "Dissolvenza tra le scene",
     "display": "Schermo giocatori",
     "displayHint": "Il monitor su cui si apre lo schermo giocatori, a tutto schermo.",
+    "displayHintBrowser": "Il monitor su cui si apre lo schermo giocatori. Vale dalla prossima apertura; per lo schermo intero c'è il pulsante in alto.",
+    "allowMonitors": "Consenti di vedere i monitor",
+    "monitorsDenied": "Il browser non può vedere i monitor: lo schermo giocatori si apre in una finestra da spostare. Puoi consentire la gestione delle finestre dalle impostazioni del sito.",
     "music": "Musica delle scene",
     "musicHint": "Vale per ogni scena che non ne indica una propria.",
     "musicFade": "Dissolvenza di musica e suoni ambientali"
   },
+  "about": {
+    "description": "Lo schermo di gioco per il GM, pensato per il doppio schermo: la regia del Master su un monitor, quello che vedono i giocatori sull'altro.",
+    "version": "Versione {{version}}",
+    "author": "di Michele Rega",
+    "project": "Pagina del progetto",
+    "report": "Segnala un problema",
+    "ai": "Intelligenza artificiale",
+    "assets": "Asset inclusi",
+    "groups": {
+      "fonts": "Font",
+      "effects": "Effetti",
+      "icons": "Icone"
+    },
+    "effectsNote": "PixelFx adatta parti degli altri due progetti.",
+    "own": "Icone in pixel art, cornici, motivi e icona dell'app sono fatti per $t(app.title) con l'intelligenza artificiale. Nessun suono, immagine o video è incluso: li carica il GM.",
+    "libraries": "Librerie"
+  },
   "license": {
-    "title": "Informazioni e licenza",
+    "title": "Licenza di Fabula Ultima",
     "notice": "$t(app.title) è una produzione indipendente di Michele Rega e non è affiliata a Need Games né a Rooster Games. È pubblicata secondo la Fabula Ultima Third-Party Tabletop License 1.0. Fabula Ultima è un gioco di ruolo creato da Emanuele Galletto e pubblicato da Need Games. Fabula Ultima è © Need Games e Rooster Games.",
     "requires": "$t(app.title) richiede il Manuale Base di Fabula Ultima.",
     "ai": "Questa app contiene materiale generato con l’intelligenza artificiale: codice, testi dell’interfaccia, icone, cornici e motivi degli stili.",
     "read": "Testo della licenza:",
-    "components": "Licenze di font, effetti e librerie",
+    "components": "Testi completi delle licenze",
     "componentsFailed": "Licenze non disponibili."
   },
   "texts": {
@@ -1077,7 +1168,8 @@
       "assetsLabel": "File",
       "assets_one": "{{count}} file, {{size}}",
       "assets_other": "{{count}} file, {{size}}",
-      "effectsLabel": "Effetti"
+      "effectsLabel": "Effetti",
+      "clocksLabel": "Orologi"
     },
     "addsHint": "Tutto si aggiunge alla tua libreria: niente viene sovrascritto. I file e le schede che hai già non vengono duplicati.",
     "withSettings": "Sostituisci anche suoni, tempi e aspetto",
@@ -1107,7 +1199,9 @@
       "open": "Apri nella Regia",
       "effects_one": "{{count}} effetto",
       "effects_other": "{{count}} effetti",
-      "nothing": "Niente di nuovo da importare."
+      "nothing": "Niente di nuovo da importare.",
+      "clocks_one": "{{count}} orologio",
+      "clocks_other": "{{count}} orologi"
     },
     "scope": {
       "areas": "Aree esportate da una libreria.",
@@ -1122,7 +1216,27 @@
     "delete": "Elimina incontro",
     "duplicate": "Duplica incontro",
     "edit": "Modifica incontro",
-    "busy": "C'è già una battaglia in corso: terminala prima di mandare in onda un altro incontro."
+    "busy": "C'è già una battaglia in corso: terminala prima di mandare in onda un altro incontro.",
+    "labels": {
+      "title": "Etichette",
+      "placeholder": "Aggiungi un'etichetta",
+      "full": "Non ce ne stanno altre",
+      "remove": "Togli etichetta {{label}}",
+      "filter": "Filtra per etichetta"
+    },
+    "table": {
+      "name": "Incontro",
+      "labels": "Etichette",
+      "area": "Area",
+      "enemies": "Nemici",
+      "commands": "Comandi"
+    },
+    "noMatch": "Nessun incontro corrisponde ai filtri.",
+    "clearFilters": "Togli i filtri",
+    "range": "{{from}}–{{to}} di {{total}}",
+    "pages": "Pagine",
+    "previous": "Pagina precedente",
+    "next": "Pagina successiva"
   },
   "heading": {
     "title": "Titolo e sottotitolo",
@@ -1740,5 +1854,49 @@
     "highRoll": "TM",
     "cost": "{{count}} PM",
     "part": "{{name}} ({{part}}/{{parts}})"
+  },
+  "clocks": {
+    "title": "Orologi",
+    "completedNow": "Completato!",
+    "progress": "{{done}} successi su {{total}}",
+    "more_one": "e un altro",
+    "more_other": "e altri {{count}}",
+    "intro": "I progressi della storia. Un Orologio della campagna resta finché non lo elimini; quello di una scena o di un incontro si elimina da solo quando la scena lascia lo schermo o l’incontro finisce.",
+    "new": "Nuovo orologio",
+    "newShort": "Nuovo",
+    "showAll": "Mostra ai giocatori",
+    "hide": "Togli dallo schermo",
+    "nothingToShow": "Non ci sono orologi in corso da mostrare.",
+    "campaign": "Campagna",
+    "onAir": "In onda: {{name}}",
+    "completed": "Completati",
+    "completedHint": "Li vedi solo tu. Togli un successo per riaprirne uno.",
+    "empty": "Nessun orologio. Creane uno: i giocatori vedranno uno spicchio riempirsi a ogni successo.",
+    "resting": "Il party riposa: gli orologi tornano disponibili alla fine.",
+    "add": "Aggiungi un successo a {{name}}",
+    "remove": "Togli un successo a {{name}}",
+    "show": "Mostra",
+    "showOne": "Mostra {{name}} ai giocatori",
+    "hideOne": "Togli {{name}} dallo schermo",
+    "actions": "Altre azioni per {{name}}",
+    "edit": "Modifica",
+    "delete": "Elimina…",
+    "confirmDelete": "Elimina «{{name}}»",
+    "moveToCampaign": "Sposta nella campagna",
+    "moveToOnAir": "Sposta in «{{name}}»",
+    "newTitle": "Nuovo orologio",
+    "editTitle": "Modifica orologio",
+    "name": "Nome",
+    "description": "Descrizione (facoltativa)",
+    "descriptionHint": "I giocatori la leggono solo nel dettaglio dell’orologio.",
+    "total": "Successi, da {{min}} a {{max}}",
+    "done": "Già raggiunti",
+    "owner": "Appartiene a",
+    "ownerHint": "Quando la scena lascia lo schermo, o l’incontro finisce, l’orologio si elimina.",
+    "noArea": "Senza area",
+    "encounter": "{{name}} (incontro)",
+    "save": "Salva",
+    "create": "Crea",
+    "cancel": "Annulla"
   }
 }

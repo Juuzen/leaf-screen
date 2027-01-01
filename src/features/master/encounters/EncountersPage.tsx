@@ -1,24 +1,28 @@
-import { Plus, Swords } from 'lucide-react'
+import { Flag, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 
-import { useAreas, useEncounters } from '@/app/library/hooks'
+import { useEncounters } from '@/app/library/hooks'
 import { library } from '@/app/library/library'
-import { createEncounter } from '@/domain'
+import { createEncounter, type ShowDefaults, type SoundSettings } from '@/domain'
 import { Button } from '@/shared/ui/Button'
 
-import { AssetThumb } from '../assets/AssetThumb'
-import { BattleInProgressNote, SendEncounterButton } from '../scenes/SendEncounterButton'
+import { OutcomesDialog } from '../outcomes/OutcomesDialog'
+import { BattleInProgressNote } from '../scenes/SendEncounterButton'
 import { scenePath } from '../shell/sections'
+import { EncounterTable } from './EncounterTable'
 
 /** Every encounter, whatever its area: where the GM prepares them, and can send them on air. */
 export function EncountersPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const encounters = useEncounters()
-  const areaName = new Map((useAreas() ?? []).map((a) => [a.id, a.name]))
   const [busy, setBusy] = useState(false)
+  const [outcomes, setOutcomes] = useState<{
+    defaults: ShowDefaults
+    sounds: SoundSettings
+  } | null>(null)
 
   const create = async () => {
     setBusy(true)
@@ -26,6 +30,12 @@ export function EncountersPage() {
     await library.addScene(createEncounter(id, t('stage.scenes.newBattle')), null)
     void navigate(`${scenePath(id)}?new=1`)
   }
+
+  const editOutcomes = async () =>
+    setOutcomes({
+      defaults: await library.getShowDefaults(),
+      sounds: await library.getSoundSettings(),
+    })
 
   if (!encounters) return null
   return (
@@ -43,10 +53,16 @@ export function EncountersPage() {
           </h2>
           <p className="max-w-prose text-sm text-muted">{t('encounters.intro')}</p>
         </div>
-        <Button variant="primary" disabled={busy} onClick={() => void create()}>
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          {t('stage.scenes.newBattle')}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => void editOutcomes()}>
+            <Flag className="h-4 w-4" aria-hidden="true" />
+            {t('outcome.settings.open')}
+          </Button>
+          <Button variant="primary" disabled={busy} onClick={() => void create()}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {t('stage.scenes.newBattle')}
+          </Button>
+        </div>
       </header>
       <BattleInProgressNote />
       {encounters.length === 0 ? (
@@ -54,37 +70,9 @@ export function EncountersPage() {
           {t('encounters.empty')}
         </p>
       ) : (
-        <ul className="flex flex-col divide-y divide-line">
-          {encounters.map((e) => (
-            <li key={e.id} className="flex flex-wrap items-center gap-4 py-3">
-              <span className="flex h-14 w-24 shrink-0 items-center justify-center overflow-hidden rounded-md bg-well ring-1 ring-white/10">
-                {e.backgroundAssetId ? (
-                  <AssetThumb assetId={e.backgroundAssetId} fit="cover" />
-                ) : (
-                  <Swords className="h-5 w-5 text-dim" aria-hidden="true" />
-                )}
-              </span>
-              <div className="flex min-w-0 flex-1 flex-col">
-                <Link
-                  to={scenePath(e.id)}
-                  className="truncate font-display text-lg font-semibold tracking-wide text-ink-bright underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                >
-                  {e.name}
-                </Link>
-                <span className="truncate text-sm text-muted tabular-nums">
-                  {t('scenes.summary', {
-                    party: e.partyUnitIds.length,
-                    enemies: e.enemies.reduce((sum, enemy) => sum + enemy.count, 0),
-                  })}
-                  {' · '}
-                  {(e.areaId && areaName.get(e.areaId)) ?? t('stage.areas.none')}
-                </span>
-              </div>
-              <SendEncounterButton scene={e} variant="secondary" />
-            </li>
-          ))}
-        </ul>
+        <EncounterTable encounters={encounters} />
       )}
+      {outcomes && <OutcomesDialog {...outcomes} onClose={() => setOutcomes(null)} />}
     </section>
   )
 }

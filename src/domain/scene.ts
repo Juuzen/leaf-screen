@@ -4,12 +4,13 @@ import { AssetIdSchema } from './asset'
 import { SceneEffectsSchema, TransitionSchema } from './ambience'
 import { IntroLinkSchema, NO_AUDIO, SceneAudioSchema } from './audio'
 import type { BattleState } from './battle'
-import type { NewCombatant, Side } from './combatant'
+import type { NewCombatant } from './combatant'
 import { DEFAULT_FRAMING, FramingSchema } from './framing'
 import { EMPTY_HEADING, HeadingSchema } from './heading'
-import { DepthSchema, SpriteTransformSchema } from './placement'
+import { DEFAULT_SCENE_SPRITE, SceneSpriteSchema, type SceneSprite } from './placement'
 import { PictureFadeSchema } from './fades'
-import { OutcomeSecondsSchema } from './outcome'
+import { LabelsSchema } from './labels'
+import { EncounterOutcomesSchema, NO_OWN_OUTCOMES } from './outcome'
 import { MAX_STORED_TEXTS, TextOverlaySchema } from './text'
 import { combatantFromUnit, numberedNames, UnitIdSchema, type Unit, type UnitId } from './unit'
 
@@ -20,18 +21,6 @@ export const SceneEnemySchema = z.object({
   count: z.int().min(1).max(MAX_ENEMY_COPIES),
 })
 export type SceneEnemy = z.infer<typeof SceneEnemySchema>
-
-/** How one sprite of the scene is laid out. The defaults mean "as the automatic formation". */
-export const SceneSpriteSchema = z.object({
-  /** null = automatic formation slot. */
-  transform: SpriteTransformSchema.nullable(),
-  /** null = no manual depth layer. */
-  depth: DepthSchema.nullable(),
-  flip: z.boolean(),
-})
-export type SceneSprite = z.infer<typeof SceneSpriteSchema>
-
-export const DEFAULT_SCENE_SPRITE: SceneSprite = { transform: null, depth: null, flip: false }
 
 /**
  * Identifies one sprite of a scene across edits: `party:<unitId>`, or `enemy:<unitId>:<n>`
@@ -62,38 +51,34 @@ const sceneBase = {
 }
 
 /**
- * A prepared battle: who fights on both sides, plus name, background and music. When it starts
- * it takes the place of the scene on air.
+ * A prepared battle: the enemies, plus name, background and music. Who fights them is chosen when
+ * it goes on air. When it starts it takes the place of the scene on air.
  */
-export const EncounterSchema = z
-  .object({
-    ...sceneBase,
-    kind: z.literal('battle'),
-    partyUnitIds: z.array(UnitIdSchema),
-    enemies: z.array(SceneEnemySchema),
-    /** Asset library reference; null = the default backdrop. */
-    backgroundAssetId: z.string().min(1).nullable(),
-    audio: SceneAudioSchema,
-    /** Heard before the music, while the fighters wait to come in. Older encounters have none. */
-    intro: IntroLinkSchema.nullable().default(null),
-    /** Rain, fog… over the field. Older encounters have none. */
-    effects: SceneEffectsSchema.default([]),
-    /** How it takes the screen: `none` = its crossfade; null = the default of the settings. */
-    transition: z
-      .union([TransitionSchema, z.literal('none')])
-      .nullable()
-      .default(null),
-    /** Per-sprite layout (position, size, rotation, depth, mirroring). Older scenes have none. */
-    layout: SceneLayoutSchema.default({}),
-    /** Crossfade when it takes the screen; null = the default. */
-    fadeSeconds: PictureFadeSchema.nullable().default(null),
-    /** How long the banner of its ending stays; null = the default. */
-    outcomeSeconds: OutcomeSecondsSchema.nullable().default(null),
-  })
-  .refine((s) => new Set(s.partyUnitIds).size === s.partyUnitIds.length, {
-    message: 'a party member can join only once',
-    path: ['partyUnitIds'],
-  })
+export const EncounterSchema = z.object({
+  ...sceneBase,
+  kind: z.literal('battle'),
+  /** Older encounters have none. */
+  labels: LabelsSchema.default([]),
+  enemies: z.array(SceneEnemySchema),
+  /** Asset library reference; null = the default backdrop. */
+  backgroundAssetId: z.string().min(1).nullable(),
+  audio: SceneAudioSchema,
+  /** Heard before the music, while the fighters wait to come in. Older encounters have none. */
+  intro: IntroLinkSchema.nullable().default(null),
+  /** Rain, fog… over the field. Older encounters have none. */
+  effects: SceneEffectsSchema.default([]),
+  /** How it takes the screen: `none` = its crossfade; null = the default of the settings. */
+  transition: z
+    .union([TransitionSchema, z.literal('none')])
+    .nullable()
+    .default(null),
+  /** Layout of the enemies (position, size, rotation, depth, mirroring). Older scenes have none. */
+  layout: SceneLayoutSchema.default({}),
+  /** Crossfade when it takes the screen; null = the default. */
+  fadeSeconds: PictureFadeSchema.nullable().default(null),
+  /** What its endings have of their own. Older encounters may not say. */
+  outcomes: EncounterOutcomesSchema.default(NO_OWN_OUTCOMES),
+})
 export type Encounter = z.infer<typeof EncounterSchema>
 
 /** The picture of a scene: an image, an animated GIF or a looping video. */
@@ -157,7 +142,7 @@ export function createEncounter(id: string, name: string): NewScene {
     id,
     kind: 'battle',
     name,
-    partyUnitIds: [],
+    labels: [],
     enemies: [],
     backgroundAssetId: null,
     audio: NO_AUDIO,
@@ -166,16 +151,13 @@ export function createEncounter(id: string, name: string): NewScene {
     transition: null,
     layout: {},
     fadeSeconds: null,
-    outcomeSeconds: null,
+    outcomes: NO_OWN_OUTCOMES,
   }
 }
 
 export const isEncounter = (scene: Scene): scene is Encounter => scene.kind === 'battle'
 export const isNarrativeScene = (scene: Scene): scene is NarrativeScene =>
   scene.kind === 'narrative'
-
-/** One sprite a scene puts on the field, in deployment order: party first, then enemies. */
-export type SceneSlotRef = { key: LayoutKey; unitId: UnitId; side: Side; copy: number }
 
 /** Copies per enemy sheet, two rows of the same sheet counting as one. Insertion order. */
 function enemyTotals(enemies: readonly SceneEnemy[]): Map<UnitId, number> {
@@ -184,29 +166,18 @@ function enemyTotals(enemies: readonly SceneEnemy[]): Map<UnitId, number> {
   return totals
 }
 
-/** Every sprite the scene deploys, with its layout key. */
-export function sceneSlotRefs(scene: Pick<Encounter, 'partyUnitIds' | 'enemies'>): SceneSlotRef[] {
-  const refs: SceneSlotRef[] = scene.partyUnitIds.map((unitId) => ({
-    key: partyLayoutKey(unitId),
-    unitId,
-    side: 'ally',
-    copy: 1,
-  }))
-  for (const [unitId, count] of enemyTotals(scene.enemies)) {
-    for (let copy = 1; copy <= count; copy++) {
-      refs.push({ key: enemyLayoutKey(unitId, copy), unitId, side: 'enemy', copy })
-    }
-  }
-  return refs
+/** The layout key of every enemy the scene deploys. */
+export function enemyLayoutKeys(enemies: readonly SceneEnemy[]): LayoutKey[] {
+  return [...enemyTotals(enemies)].flatMap(([unitId, count]) =>
+    Array.from({ length: count }, (_, i) => enemyLayoutKey(unitId, i + 1)),
+  )
 }
 
 const isDefaultSprite = (s: SceneSprite) => s.transform === null && s.depth === null && !s.flip
 
 /** Drops layout entries of sprites no longer in the scene, and entries equal to the default. */
-export function pruneLayout(
-  scene: Pick<Encounter, 'partyUnitIds' | 'enemies' | 'layout'>,
-): SceneLayout {
-  const keys = new Set(sceneSlotRefs(scene).map((r) => r.key))
+export function pruneLayout(scene: Pick<Encounter, 'enemies' | 'layout'>): SceneLayout {
+  const keys = new Set(enemyLayoutKeys(scene.enemies))
   return Object.fromEntries(
     Object.entries(scene.layout).filter(
       ([key, sprite]) => keys.has(key) && !isDefaultSprite(sprite),
@@ -231,29 +202,25 @@ export type SceneCombatants = {
 }
 
 /**
- * Expands a scene into the combatants it deploys: party first, then enemies numbered by sheet,
- * each with its layout (position, size, rotation, depth, mirroring). `newId` receives the
- * sprite's layout key, so a preview can use it as the combatant id.
+ * Expands a scene into the combatants it deploys: the characters chosen for it, each in their
+ * place of the party formation, then the enemies numbered by sheet, each with its layout
+ * (position, size, rotation, depth, mirroring). `newId` receives the sprite's layout key, so a
+ * preview can use it as the combatant id.
  */
 export function sceneCombatants(
-  scene: Pick<Encounter, 'partyUnitIds' | 'enemies'> & Partial<Pick<Encounter, 'layout'>>,
+  scene: Pick<Encounter, 'enemies'> & Partial<Pick<Encounter, 'layout'>>,
+  partyIds: readonly UnitId[],
   units: ReadonlyMap<UnitId, Unit>,
   newId: (key: LayoutKey) => string,
 ): SceneCombatants {
   const combatants: NewCombatant[] = []
   const missing: UnitId[] = []
-  const layout = scene.layout ?? {}
-  const withLayout = (c: NewCombatant, key: LayoutKey): NewCombatant => {
-    const sprite = layout[key] ?? DEFAULT_SCENE_SPRITE
-    return { ...c, placement: sprite.transform, depth: sprite.depth, flipSprite: sprite.flip }
-  }
 
-  for (const unitId of scene.partyUnitIds) {
+  for (const unitId of partyIds) {
     const unit = units.get(unitId)
-    const key = partyLayoutKey(unitId)
-    if (unit?.kind === 'party')
-      combatants.push(withLayout(combatantFromUnit(unit, newId(key)), key))
-    else missing.push(unitId)
+    if (unit?.kind === 'party') {
+      combatants.push(combatantFromUnit(unit, newId(partyLayoutKey(unitId))))
+    } else missing.push(unitId)
   }
 
   // Total copies per sheet first, so two rows of the same enemy share one numbering.
@@ -265,7 +232,13 @@ export function sceneCombatants(
     }
     numberedNames(unit.name, count, []).forEach((name, i) => {
       const key = enemyLayoutKey(unitId, i + 1)
-      combatants.push(withLayout(combatantFromUnit(unit, newId(key), name), key))
+      const { transform, depth, flip } = scene.layout?.[key] ?? DEFAULT_SCENE_SPRITE
+      combatants.push({
+        ...combatantFromUnit(unit, newId(key), name),
+        placement: transform,
+        depth,
+        flipSprite: flip,
+      })
     })
   }
 

@@ -1,6 +1,15 @@
 import type { z } from 'zod'
 
-import { AreaSchema, SceneSchema, UnitSchema, type Area, type Scene, type Unit } from '@/domain'
+import {
+  AreaSchema,
+  ClockSchema,
+  SceneSchema,
+  UnitSchema,
+  type Area,
+  type Clock,
+  type Scene,
+  type Unit,
+} from '@/domain'
 
 /** The rows that hold together; a bad one is reported and left out, never shown. */
 export function validRows<T>(rows: unknown[], schema: z.ZodType<T>, what: string): T[] {
@@ -15,6 +24,7 @@ export function validRows<T>(rows: unknown[], schema: z.ZodType<T>, what: string
 export const validUnits = (rows: unknown[]) => validRows<Unit>(rows, UnitSchema, 'unit sheet')
 export const validScenes = (rows: unknown[]) => validRows<Scene>(rows, SceneSchema, 'scene')
 export const validAreas = (rows: unknown[]) => validRows<Area>(rows, AreaSchema, 'area')
+export const validClocks = (rows: unknown[]) => validRows<Clock>(rows, ClockSchema, 'clock')
 
 export const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name)
 

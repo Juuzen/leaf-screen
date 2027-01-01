@@ -1,10 +1,11 @@
-import { combatantsOnSide, type BattleState } from '@/domain'
+import { combatantsOnSide, type BattleEvent, type BattleState } from '@/domain'
 import { planEffect, type Body, type EffectPlan, type StudioEffect } from '@/effects'
 
-import type { ActionEvent } from '../choreography/sequencer'
+import { sequenceOf, type ActionEvent } from '../choreography/sequencer'
 import { resolveSlots, type Slot } from '../scene/formation'
 import { SPRITE_BOX, STEP_FORWARD } from '../scene/spriteBox'
 import { STAGE_HEIGHT, STAGE_WIDTH } from '../stage/stageScale'
+import { effectOf } from './effectOf'
 
 /** Blows one after the other always leave time to see each of them. */
 const SEQUENCE_STAGGER_MS = 400
@@ -55,4 +56,14 @@ export function planAction(
     targetIds.map((id) => bodies.get(id) ?? middle),
     new Set(targetIds).size < targetIds.length || effect.multiple,
   )
+}
+
+/** How long the player screen takes to play these events; 0 when they show at once. */
+export function sequenceMs(
+  events: readonly BattleEvent[],
+  battle: BattleState,
+  made: ReadonlyMap<string, StudioEffect>,
+): number {
+  const action = sequenceOf(events)
+  return action ? planAction(action, effectOf(action.effect, made), battle).totalMs : 0
 }

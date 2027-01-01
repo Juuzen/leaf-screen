@@ -1,11 +1,12 @@
 import { DEFAULT_TRACK_INFO } from './asset'
 import { NO_AUDIO, resolveTrack, SILENT_PLAN, singleTrack, type AudioPlan } from './audio'
+import { DEFAULT_OUTCOMES, NO_OWN_OUTCOMES } from './outcome'
 import { DEFAULT_SHOW_DEFAULTS } from './showDefaults'
 
 /**
- * Data written before phases 20 and 22, brought to the current shape. Shared by everything that reads
- * old data: the library database and the state kept by the Master. The input is
- * unvalidated; the result still goes through its schema.
+ * Data written before phases 20, 22, 39 and 42, brought to the current shape. Shared by everything
+ * that reads old data: the library database, the state kept by the Master, the .leaf files. The
+ * input is unvalidated; the result still goes through its schema.
  */
 type Raw = Record<string, unknown>
 
@@ -64,4 +65,32 @@ export function upgradeAudioPlan(assetId: unknown, fadeSeconds: unknown): AudioP
     music: [resolveTrack(assetId, source, fade, { id: 'music', settings: {} })],
     defaultMusicId: 'music',
   }
+}
+
+// ── Phase 39: each ending has its own time ───────────────────────────────────
+
+/** The one time all the endings shared becomes the time of each. */
+function splitSeconds(value: unknown, outcomes: Record<string, object>): unknown {
+  if (!isRaw(value) || !('outcomeSeconds' in value)) return value
+  const { outcomeSeconds: seconds, ...rest } = value
+  if ('outcomes' in rest) return rest
+  const each = Object.entries(outcomes).map(([kind, look]) => [kind, { ...look, seconds }])
+  return { ...rest, outcomes: Object.fromEntries(each) }
+}
+
+/** An encounter of the library; null still means "as in the settings". */
+export const upgradeEncounterOutcomes = (scene: unknown) => splitSeconds(scene, NO_OWN_OUTCOMES)
+
+/** The settings, or the battle on the field: they changed the same way. */
+export const upgradeOutcomes = (value: unknown) => splitSeconds(value, DEFAULT_OUTCOMES)
+
+// ── Phase 42: the party is chosen when an encounter goes on air ──────────────
+
+/** The party an encounter had, and where it stood, are gone: the formation is one for all. */
+export function upgradeEncounterParty(scene: unknown): unknown {
+  if (!isRaw(scene) || !('partyUnitIds' in scene)) return scene
+  const { partyUnitIds: _party, layout, ...rest } = scene
+  if (!isRaw(layout)) return rest
+  const enemies = Object.entries(layout).filter(([key]) => !key.startsWith('party:'))
+  return { ...rest, layout: Object.fromEntries(enemies) }
 }

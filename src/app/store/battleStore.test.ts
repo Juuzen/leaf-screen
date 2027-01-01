@@ -119,6 +119,25 @@ describe('battle store', () => {
       expect(store.getState().battle).toEqual(createEmptyBattle())
     })
 
+    it('keeps a battle saved when every ending stayed up the same time', () => {
+      const { outcomes: _none, ...old } = {
+        ...createEmptyBattle('Agguato'),
+        phase: 'active',
+        combatants: [createCombatant({ id: 'x', name: 'Lyra', side: 'ally', maxHp: 40, hp: 7 })],
+      }
+      const storage = memoryStorage({
+        [BATTLE_STORAGE_KEY]: JSON.stringify({
+          state: { battle: { ...old, outcomeSeconds: 15 } },
+          version: 15,
+        }),
+      })
+      const { battle } = createBattleStore({ storage }).getState()
+      expect(battle).toMatchObject({ phase: 'active', combatants: [{ name: 'Lyra', hp: 7 }] })
+      const same = { text: '', seconds: 15 }
+      const side = { ...same, auto: true, delaySeconds: 3 }
+      expect(battle.outcomes).toEqual({ victory: side, defeat: side, flee: same, custom: same })
+    })
+
     it('starts over from an empty field when the save is of an older version', () => {
       const old = { ...createEmptyBattle('Agguato'), phase: 'preparation' }
       const storage = memoryStorage({

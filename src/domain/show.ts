@@ -29,8 +29,20 @@ import {
   type TrackSettings,
   type TrackSource,
 } from './audio'
+import {
+  changeClock,
+  closeClocks,
+  LiveClocksSchema,
+  NO_CLOCKS,
+  nextNotice,
+  openClocks,
+  syncClocks,
+  type LiveClock,
+  type LiveClocks,
+} from './clock'
 import { PictureFadeSchema } from './fades'
 import { HEADING_ID, LiveHeadingSchema, resolveHeading } from './heading'
+import { LiveRestSchema, type LiveRest } from './rest'
 import { SceneMediaSchema, type NarrativeScene } from './scene'
 import { DEFAULT_SHOW_DEFAULTS, type ShowDefaults } from './showDefaults'
 import { LiveStudySchema, studyEntries, type LiveStudy } from './study'
@@ -92,6 +104,10 @@ export const ShowStateSchema = z.object({
   effectsFadeSeconds: PictureFadeSchema.default(MANUAL_EFFECT_FADE_SECONDS),
   /** The music and the ambient sounds playing now. */
   audio: LiveAudioSchema,
+  /** The party is resting, over everything else on air; null otherwise. */
+  rest: LiveRestSchema.nullable().default(null),
+  /** The clocks the players may see, and what of them is on screen. */
+  clocks: LiveClocksSchema.default(NO_CLOCKS),
 })
 export type ShowState = z.infer<typeof ShowStateSchema>
 
@@ -109,6 +125,8 @@ export function createEmptyShow(): ShowState {
     effects: [],
     effectsFadeSeconds: MANUAL_EFFECT_FADE_SECONDS,
     audio: SILENCE,
+    rest: null,
+    clocks: NO_CLOCKS,
   }
 }
 
@@ -156,6 +174,18 @@ export type ShowCommand =
   | { type: 'END_INTRO' }
   /** Back to the narrative scene that was on before the battle. */
   | { type: 'EXIT_BATTLE' }
+  /** The party rests: what is on air waits under it, and comes back as it was. */
+  | { type: 'START_REST'; rest: LiveRest }
+  | { type: 'END_REST' }
+  /** The clocks of the library that concern what is on air. */
+  | { type: 'SYNC_CLOCKS'; clocks: LiveClock[] }
+  /** The window of the clocks: all of them (null), or one with its description. */
+  | { type: 'SHOW_CLOCKS'; clockId: string | null }
+  | { type: 'HIDE_CLOCKS' }
+  /** A clock gained or lost successes: the players see it move. */
+  | { type: 'CLOCK_CHANGED'; clock: LiveClock; was: number }
+  /** The notice on screen gives way to the next. */
+  | { type: 'NEXT_CLOCK_NOTICE' }
   /** The effects to show now, of those of the scene: in its order, the last one in front. */
   | { type: 'SET_EFFECTS'; effects: SceneEffect[] }
   // Live sound: heard until the next change of scene, never written to the library.
@@ -185,6 +215,7 @@ export function applyShowCommand(
   command: ShowCommand,
   env: AudioEnv = REAL_ENV,
 ): ShowState {
+  const clocks = (next: LiveClocks) => (next === state.clocks ? state : { ...state, clocks: next })
   const sounding = (audio: LiveAudio) => (audio === state.audio ? state : { ...state, audio })
   switch (command.type) {
     case 'GO_LIVE':
@@ -202,6 +233,8 @@ export function applyShowCommand(
         transition: null,
         effects: command.scene.effects,
         effectsFadeSeconds: command.scene.fadeSeconds,
+        rest: null,
+        clocks: closeClocks(state.clocks),
       }
 
     case 'REFRESH_LIVE': {
@@ -263,7 +296,8 @@ export function applyShowCommand(
       // Another level of the same enemy: the entry on top stays there, if it is still shown.
       const top = state.study?.combatantId === study.combatantId ? state.study.entryId : null
       const entryId = studyEntries(study).find((e) => e.id === top)?.id ?? study.entryId
-      return { ...state, study: { ...study, entryId } }
+      // One window at a time in the middle of the screen.
+      return { ...state, study: { ...study, entryId }, clocks: closeClocks(state.clocks) }
     }
 
     case 'SET_STUDY_ENTRY': {
@@ -288,6 +322,8 @@ export function applyShowCommand(
         audio: enterPlan(state.audio, command.audio ?? SILENT_PLAN, `${state.cue + 1}`, env, {
           intro: command.intro,
         }),
+        rest: null,
+        clocks: closeClocks(state.clocks),
       }
     }
 
@@ -300,6 +336,7 @@ export function applyShowCommand(
         // Leaving with no scene behind: to black, with the fade the battle came in with.
         fadeSeconds: state.live?.fadeSeconds ?? state.fadeSeconds,
         study: null,
+        clocks: closeClocks(state.clocks),
         transition: null,
         effects: state.live?.effects ?? [],
         effectsFadeSeconds: state.live?.fadeSeconds ?? state.fadeSeconds,
@@ -309,6 +346,29 @@ export function applyShowCommand(
           restartMusic: true,
         }),
       }
+
+    case 'START_REST':
+      return { ...state, rest: command.rest }
+
+    case 'END_REST':
+      return state.rest ? { ...state, rest: null } : state
+
+    case 'SYNC_CLOCKS':
+      return clocks(syncClocks(state.clocks, command.clocks))
+
+    case 'SHOW_CLOCKS': {
+      const next = openClocks(state.clocks, command.clockId)
+      return next === state.clocks ? state : { ...state, clocks: next, study: null }
+    }
+
+    case 'HIDE_CLOCKS':
+      return clocks(closeClocks(state.clocks))
+
+    case 'CLOCK_CHANGED':
+      return clocks(changeClock(state.clocks, command.clock, command.was))
+
+    case 'NEXT_CLOCK_NOTICE':
+      return clocks(nextNotice(state.clocks))
 
     case 'SET_EFFECTS':
       return {

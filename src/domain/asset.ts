@@ -131,7 +131,7 @@ export function fitsRole(kind: AssetKind, role: AssetRole): boolean {
 
 // ── Sounds ───────────────────────────────────────────────────────────────────
 
-export const SYSTEM_SOUNDS = ['hit', 'heal', 'ko', 'battleStart'] as const
+export const SYSTEM_SOUNDS = ['hit', 'heal', 'ko', 'battleStart', 'clock'] as const
 export type SystemSound = (typeof SYSTEM_SOUNDS)[number]
 
 /** Music that replaces the battle's when it ends in victory or defeat. */
@@ -144,12 +144,14 @@ export type OutcomeMusic = z.infer<typeof OutcomeMusicSchema>
 
 /** Which sound plays when, stored once in the library and read by the Display. */
 export const SoundSettingsSchema = z.object({
-  /** Fallbacks when an action has no sound of its own: hit, heal, KO, start of battle. */
+  /**
+   * Fallbacks when an action has no sound of its own (hit, heal, KO), the start of a battle, a
+   * clock that completes. A file made before one of them existed does not name it.
+   */
   system: z.object(
-    Object.fromEntries(SYSTEM_SOUNDS.map((s) => [s, AssetIdSchema.nullable()])) as Record<
-      SystemSound,
-      z.ZodNullable<typeof AssetIdSchema>
-    >,
+    Object.fromEntries(
+      SYSTEM_SOUNDS.map((s) => [s, AssetIdSchema.nullable().default(null)]),
+    ) as Record<SystemSound, z.ZodDefault<z.ZodNullable<typeof AssetIdSchema>>>,
   ),
   /** Sound of each built-in effect, played on impact. */
   effects: z.object(
@@ -165,7 +167,7 @@ export type SoundSettings = z.infer<typeof SoundSettingsSchema>
 
 export function createDefaultSoundSettings(): SoundSettings {
   return {
-    system: { hit: null, heal: null, ko: null, battleStart: null },
+    system: { hit: null, heal: null, ko: null, battleStart: null, clock: null },
     effects: {
       slash: null,
       impact: null,

@@ -15,11 +15,16 @@ export type Palette = (typeof PALETTES)[number]
 export const MODES = ['dark', 'light', 'system'] as const
 export type Mode = (typeof MODES)[number]
 
+/** How the clocks are drawn, for every style: whole pies, slices apart, rings around a number. */
+export const CLOCK_SHAPES = ['pie', 'slices', 'ring'] as const
+export type ClockShape = (typeof CLOCK_SHAPES)[number]
+
 export const DEFAULT_THEME = {
   style: 'classic',
   finish: 'soft',
   palette: 'blue',
   mode: 'dark',
+  clocks: 'pie',
 } as const satisfies Theme
 
 /** How the app looks. A value this version does not know falls back to the default. */
@@ -28,6 +33,8 @@ export const ThemeSchema = z.object({
   finish: z.enum(FINISHES).catch('soft'),
   palette: z.enum(PALETTES).catch('blue'),
   mode: z.enum(MODES).catch('dark'),
+  /** Older themes have none. */
+  clocks: z.enum(CLOCK_SHAPES).catch('pie'),
 })
 export type Theme = z.infer<typeof ThemeSchema>
 

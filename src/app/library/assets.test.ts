@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { NO_AUDIO, singleTrack, createUnit, customEffectRef } from '@/domain'
+import { NO_AUDIO, singleTrack, createUnit, customEffectRef, NO_OWN_OUTCOMES } from '@/domain'
 import { simpleEffect, type StudioEffect } from '@/effects'
 import { LibraryDb } from '@/infra/library/libraryDb'
 
@@ -103,11 +103,11 @@ describe('library files', () => {
       id: 'porto',
       kind: 'battle',
       fadeSeconds: null,
-      outcomeSeconds: null,
+      outcomes: NO_OWN_OUTCOMES,
       areaId: 'area',
       order: 0,
       name: 'Porto',
-      partyUnitIds: [],
+      labels: [],
       enemies: [],
       backgroundAssetId: null,
       audio: singleTrack(music.id),

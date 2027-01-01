@@ -1,42 +1,17 @@
-import { BedDouble, Plus } from 'lucide-react'
+import { MonitorPlay, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 
 import { useUnits } from '@/app/library/hooks'
 import { library } from '@/app/library/library'
-import { useBattleStore } from '@/app/store'
 import { createUnit, type UnitKind } from '@/domain'
 import { Button } from '@/shared/ui/Button'
 
 import { CreatureImport, ImportOutcome, type ImportReport } from './ImportCreatures'
+import { PartyLayoutEditor } from './PartyLayoutEditor'
 import { UnitEditor } from './UnitEditor'
 import { UnitList } from './UnitList'
-
-/** "Riposo": back to full PV/PM for the whole party, with a short confirmation. */
-function RestButton({ disabled }: { disabled: boolean }) {
-  const { t } = useTranslation()
-  const [done, setDone] = useState(false)
-  return (
-    <div className="flex items-center gap-3">
-      {done && (
-        <p role="status" className="text-sm text-success-ink">
-          {t('library.rest.done')}
-        </p>
-      )}
-      <Button
-        disabled={disabled}
-        title={t('library.rest.hint')}
-        onClick={() => {
-          void library.restParty().then(() => setDone(true))
-        }}
-      >
-        <BedDouble className="h-4 w-4" aria-hidden="true" />
-        {t('library.rest.action')}
-      </Button>
-    </div>
-  )
-}
 
 /**
  * Preparation library for one kind of sheet: Party (characters) or Enemies (bestiary).
@@ -45,12 +20,10 @@ function RestButton({ disabled }: { disabled: boolean }) {
 export function UnitLibraryPage({ kind }: { kind: UnitKind }) {
   const { t } = useTranslation()
   const units = useUnits(kind)
-  // Riposo would refill sheets the field is about to overwrite: not during a fight.
-  // (also after the battle ends: the party is still on the field until the encounter closes)
-  const fighting = useBattleStore((s) => s.battle.phase !== 'idle')
   const [params, setParams] = useSearchParams()
   const [createdId, setCreatedId] = useState<string | null>(null)
   const [report, setReport] = useState<ImportReport | null>(null)
+  const [layingOut, setLayingOut] = useState(false)
   const title = t(kind === 'party' ? 'master.nav.party' : 'master.nav.enemies')
 
   const requested = params.get('id')
@@ -76,7 +49,6 @@ export function UnitLibraryPage({ kind }: { kind: UnitKind }) {
           {units && <span className="text-sm text-muted tabular-nums">{units.length}</span>}
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          {kind === 'party' && <RestButton disabled={fighting || !units?.length} />}
           {kind === 'enemy' && (
             <CreatureImport
               onDone={(done) => {
@@ -85,6 +57,12 @@ export function UnitLibraryPage({ kind }: { kind: UnitKind }) {
                 if (last) select(last.id)
               }}
             />
+          )}
+          {kind === 'party' && (
+            <Button disabled={!units?.length} onClick={() => setLayingOut(true)}>
+              <MonitorPlay className="h-4 w-4" aria-hidden="true" />
+              {t('library.formation.open')}
+            </Button>
           )}
           <Button variant="primary" onClick={() => void create()}>
             <Plus className="h-4 w-4" aria-hidden="true" />
@@ -117,6 +95,9 @@ export function UnitLibraryPage({ kind }: { kind: UnitKind }) {
             <p className="text-muted">{t('library.select')}</p>
           )}
         </div>
+      )}
+      {layingOut && units && (
+        <PartyLayoutEditor party={units} onClose={() => setLayingOut(false)} />
       )}
     </section>
   )

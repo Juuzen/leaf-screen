@@ -48,7 +48,7 @@ Dalla fase 18 i confini di `domain`, `shared`, `infra` e `display` sono controll
 - Si è in **Crisi** quando `0 < hp ≤ floor(maxHp / 2)`. A 0 PV il combattente è **KO** e non conta come in Crisi.
 - Gli status (`slow`, `dazed`, `weak`, `shaken`, `enraged`, `poisoned`) sono solo marcatori visivi.
 - `applyCommand(state, command)` è un riduttore puro che restituisce `{ ok, state, events }` oppure `{ ok: false, error }`. Non modifica mai l'input.
-- I comandi disponibili sono `ADD_COMBATANT`, `UPDATE_COMBATANT`, `REMOVE_COMBATANT`, `MOVE_COMBATANT`, `DAMAGE`, `HEAL`, `SET_HP`, `SPEND_MP`, `RESTORE_MP`, `SET_MP`, `SET_STATUS`, `SET_REVEAL_STATS`, `SET_PRESENTATION`, `SET_BACKGROUND`, `RENAME_BATTLE`, `LOAD_BATTLE`, `PERFORM_ACTION`, `SYNC_UNIT`, `START_ENCOUNTER`, `END_BATTLE`, `RESUME_BATTLE` e `END_ENCOUNTER`. `SYNC_UNIT` porta sui combattenti schierati da una scheda le modifiche fatte in libreria (nome, PV/PM massimi, aspetto), tenendo il numero delle copie ("Goblin 2" → "Orco 2") e limitando PV/PM attuali ai nuovi massimi. `END_BATTLE` mette l'esito (fase 8); `END_ENCOUNTER` toglie tutti dal campo e nasconde di nuovo le informazioni sui nemici.
+- I comandi disponibili sono `ADD_COMBATANT`, `UPDATE_COMBATANT`, `REMOVE_COMBATANT`, `MOVE_COMBATANT`, `DAMAGE`, `HEAL`, `SET_HP`, `SPEND_MP`, `RESTORE_MP`, `SET_MP`, `SET_STATUS`, `SET_REVEAL_STATS`, `SET_PRESENTATION`, `SET_BACKGROUND`, `RENAME_BATTLE`, `LOAD_BATTLE`, `PERFORM_ACTION`, `SYNC_UNIT`, `START_ENCOUNTER`, `SET_AUTO_END`, `END_BATTLE`, `RESUME_BATTLE` e `END_ENCOUNTER`. `SYNC_UNIT` porta sui combattenti schierati da una scheda le modifiche fatte in libreria (nome, PV/PM massimi, aspetto), tenendo il numero delle copie ("Goblin 2" → "Orco 2") e limitando PV/PM attuali ai nuovi massimi. `END_BATTLE` mette l'esito (fase 8); `END_ENCOUNTER` toglie tutti dal campo e nasconde di nuovo le informazioni sui nemici.
 - Gli eventi (`DAMAGED`, `HEALED`, `CRISIS_ENTERED`, `KNOCKED_OUT`, `REVIVED`…) descrivono cosa è successo. Riportano l'importo effettivamente applicato, cioè senza l'eccesso di danno o di cura. Il Display li userà per la coreografia.
 
 **Store (`src/app/store`).** Usa Zustand (vanilla), un'istanza sola e solo nel Master.
@@ -110,7 +110,7 @@ Dalla fase 18 i confini di `domain`, `shared`, `infra` e `display` sono controll
 - **Battaglia:** "Termina battaglia" apre la scelta dell'esito (fase 8); passato il suo tempo il banner se ne va e si torna alla scena (fase 37).
 - **Libreria in battaglia:** le schede Party e Nemici restano modificabili anche a battaglia in corso. Ogni salvataggio manda `SYNC_UNIT`, così chi è in campo da quella scheda si aggiorna subito. Per un personaggio in campo i PV/PM attuali sono in sola lettura nella scheda (si cambiano dalla plancia e tornano sulla scheda quando esce); una scheda in campo non si può eliminare.
 - **Errori di dominio:** compaiono in un banner localizzato in base al codice, che si può chiudere.
-- **Componenti UI condivisi** (`src/shared/ui`): `Button`, `TextField`, `NumberField`, `Toggle` (`role="switch"`), `Panel`, `Menu` e `Popover`.
+- **Componenti UI condivisi** (`src/shared/ui`): `Button`, `TextField`, `NumberField`, `Toggle` (`role="switch"`), `Panel`, `Menu`, `Popover` e `ConfirmDialog` (la domanda prima di un comando che non si può annullare).
 - **Code splitting:** Master e Display sono caricati separatamente (`lazy` di React Router), e il service worker li mette entrambi in cache per l'uso offline.
 
 ## Animazioni base (fase 5)
@@ -141,7 +141,7 @@ Libreria: **Motion** (`motion/react`). `MotionConfig reducedMotion="user"` rispe
 Si usa l'hash routing, che funziona offline e su qualsiasi host statico:
 
 - `#/master` è la plancia del GM e apre la **Regia** (`#/master/stage`). Le altre sezioni: `battle`, `party`, `enemies`, `audio`, `video`, `settings`; l'editor di una scena è `scenes/:sceneId` (`?new=1` mette il cursore sul nome). I vecchi indirizzi `screen` e `scenes` portano a `battle` e a `stage`;
-- `#/display` è lo schermo dei giocatori, aperto dal Master con `window.open`. Al primo clic sblocca l'audio. `?demo=1` mostra una battaglia di prova, `?demo=scene` le transizioni tra scene.
+- `#/display` è lo schermo dei giocatori, aperto dal Master con `window.open` (vedi [Schermo giocatori nel browser](#schermo-giocatori-nel-browser)). Aperto dalla plancia l'audio parte da solo; aperto a mano lo sblocca il primo clic. `?demo=1` mostra una battaglia di prova, `?demo=scene` le transizioni tra scene.
 
 ## Sincronizzazione Master → Display (fase 4)
 
@@ -302,6 +302,13 @@ La stessa web app, impacchettata con Electron per Windows (installer NSIS e port
 - **Aggiornamenti.** `electron-updater` controlla le GitHub Release all'avvio e ogni 6 ore, solo nell'app installata e nell'AppImage (non nella portable né in sviluppo). Scarica in sottofondo; la barra dei comandi mostra il download e poi **Riavvia e aggiorna**: l'app non si riavvia mai da sola durante una sessione. Il workflow `release.yml` parte a ogni push su `main`: se la versione di `package.json` non ha ancora un tag prepara una release in bozza, esegue i test, costruisce Windows e Linux e solo alla fine la pubblica, creando il tag. Una release incompleta non esiste mai. La CI rifiuta le PR verso `main` che non aumentano la versione.
 - **Dati separati.** Browser e app desktop hanno origini diverse, quindi librerie diverse: i dati si spostano con un backup `.leaf` (fase 16).
 
+## Schermo giocatori nel browser
+
+Solo Chromium (Chrome, Edge). Altrove, con un solo monitor o senza permesso, resta la finestra 1280×720 da spostare a mano.
+
+- **Monitor** (`app/platform/browserMonitors.ts`, Window Management API). Con più monitor "Apri schermo giocatori" chiede una volta il permesso e apre la finestra grande quanto il monitor scelto nelle Impostazioni, altrimenti il primo su cui non c'è la plancia. Il browser non dà ai monitor un identificativo stabile: la scelta (`leaf-screen.player-monitor`) ricorda nome, risoluzione e posizione, e se non corrisponde più torna automatica.
+- **Schermo intero** (`app/platform/playerFullscreen.ts`). Una pagina ci va solo dopo un clic fatto su di lei, e aprire un popup già a schermo intero non è possibile per un sito normale. Il pulsante "Schermo intero" della plancia cede quindi il proprio clic alla finestra dei giocatori (`postMessage` con `delegate: 'fullscreen'`). Serve la finestra vera, non il BroadcastChannel: ogni 2 s il Display si annuncia a `window.opener` e dice se è già a schermo intero, così il pulsante torna anche dopo un ricaricamento della plancia.
+
 ## Aree, scene e messa in onda (fase 11)
 
 Il modello dati della Regia. In questa fase non cambia niente di visibile: le pagine arrivano nelle fasi 12–15.
@@ -355,15 +362,15 @@ Il Display mostra quello che è in onda: la scena narrativa o la battaglia. Lo d
 La home del Master (`features/master/stage/`): tre colonne da 1024 px di contenuto (13,5 rem · scene · 21 rem; da 1280 px 15 rem · scene · 25 rem), alte quanto la finestra; sotto, si impilano. Il design è descritto in DESIGN.md e nel brief `.impeccable/surfaces/src-features-master-stage.md`.
 
 - **Aree** (`AreaColumn`): copertina, nome, numero di scene e un punto rosa dove c'è la scena in onda. Matita e maniglia compaiono al passaggio o al focus; la matita apre al posto della riga nome, copertina (vista solo dal GM) ed eliminazione in due passi. "Nuova" crea un'area e la apre.
-- **Scene** (`SceneCard`): miniatura, nome, tipo (battaglia, senza immagine, video) e nota se c'è musica. _Selezionata_ (indigo) e _in onda_ (cornice rosa ed etichetta IN ONDA) sono stati distinti: il clic seleziona soltanto. Doppio clic o Invio sulla card la mandano in onda; su una battaglia fanno quello che fa il pulsante dell'anteprima (prepara, poi inizia), conferma compresa. "Scena" e "Battaglia" creano una scena e aprono il suo editor. Il menu "⋯" della card (`SceneMenu`) modifica, sposta in fondo a un'altra area, duplica (la copia resta nella Regia, selezionata) ed elimina con conferma.
+- **Scene** (`SceneCard`): miniatura, nome, tipo (battaglia, senza immagine, video) e nota se c'è musica. _Selezionata_ (indigo) e _in onda_ (cornice rosa ed etichetta IN ONDA) sono stati distinti: il clic seleziona soltanto. Doppio clic o Invio sulla card la mandano in onda; su una battaglia fanno quello che fa il pulsante dell'anteprima (prepara, poi inizia), conferma compresa. "Scena" e "Battaglia" creano una scena e aprono il suo editor. Il menu "⋯" della card (`SceneMenu`) modifica, sposta in fondo a un'altra area, duplica (la copia resta nella Regia, selezionata) ed elimina, con lo stesso `DeleteSceneDialog` dell'editor.
 - **Anteprima** (`PreviewPanel`): lo stage della scena selezionata e l'unico comando primario, "Manda in onda" (`goLive`). Per una battaglia: "Prepara la battaglia" la carica in campo mentre la scena resta in onda, poi "Inizia battaglia". È l'unico pulsante d'inizio: la barra in alto non ne ha.
 - **In onda** (`OnAirPanel`): lo stesso `ProgramScreen` del Display in una cornice rosa, lo stato (scena, battaglia, schermo nero), il passaggio scena ↔ battaglia a battaglia iniziata e "Schermo nero" (icona in alto a destra, `aria-pressed`, tasto B). Sotto il monitor i "Comandi rapidi": Testi, Effetti, Audio e "Aggiungi al volo" (`QuickAdd`), ognuno con il suo popover. L'anteprima flottante è nascosta nella Regia, che ha già il suo monitor. Le fasi 14 e 15 aggiungono qui audio e testi.
 - **Stato della pagina** (`regiaStore`): area aperta e scena selezionata, in memoria. Tornando dall'editor la scena resta selezionata (`reveal`). Senza area aperta si mostra quella della scena in onda, poi la prima. Se il GM non ha scelto una scena dell'area, è selezionata quella dopo la scena in onda, o la prima non in onda (`defaultSelection`): "Manda in onda" è sempre a una pressione. Con l'area vuota il pulsante resta al suo posto, disattivato.
 - **Trascinamento** (`@dnd-kit`): si riordinano le aree e le scene dell'area. Ogni lista ha il suo contesto (`SortableList`) e l'elemento trascinato non esce dai suoi bordi (`keepInside`), altrimenti la lista si allungherebbe scorrendo all'infinito; per cambiare area a una scena c'è il menu della card. Col mouse si trascina tutta la riga o la card (dopo 6 px, così il clic seleziona ancora); da tastiera si usa la maniglia (Spazio, frecce, Spazio).
 - **Scorciatoie**: le frecce scorrono la griglia (le colonne si leggono da `grid-template-columns`), Invio manda in onda la scena selezionata, B mette o toglie lo schermo nero, A apre "Aggiungi al volo". Sono spente mentre si scrive, in un menu o in un dialogo. Sono elencate nel popover "?".
-- **Editor** (`scenes/SceneEditorPage`): intestazione con "Torna alla Regia", l'area della scena (cambiarla la sposta in fondo all'altra), Duplica ed Elimina. Sotto, nome, stato del salvataggio e comando principale (`EditorHeader`), poi le parti in schede (`EditorTabs`: quelle non scelte restano montate, nascoste). Tutto si salva da solo. Una scena narrativa ha l'anteprima accanto, o in un dialogo quando manca lo spazio; scegliere un testo lì apre la sua scheda. Per gli incontri, "Carica in Battaglia" porta alla pagina Battaglia.
+- **Editor** (`scenes/SceneEditorPage`): `EditorHeader` tiene insieme "Torna alla Regia", i comandi (Duplica, Elimina, "Manda in onda") e, sotto, nome, area della scena (cambiarla la sposta in fondo all'altra) e stato del salvataggio. Lo disegna l'editor e non la pagina, perché "Manda in onda" usa la bozza. Poi le parti in schede (`EditorTabs`: quelle non scelte restano montate, nascoste). Tutto si salva da solo. Una scena narrativa ha l'anteprima accanto, o in un dialogo quando manca lo spazio; scegliere un testo lì apre la sua scheda. Per gli incontri, "Carica in Battaglia" porta alla pagina Battaglia.
 - **Impostazioni** (`settings/`): la dissolvenza predefinita delle scene e, nell'app desktop, il monitor dello schermo giocatori (con un solo monitor lo dice, invece di nascondere la scelta).
-- **Sidebar**: Dal vivo (Regia, Battaglia), Preparazione (Incontri, Party, Nemici, Effetti), Libreria (Audio, Immagini e video, Font), Sistema (Impostazioni); Alt+1…9 e Alt+0.
+- **Sidebar**: Dal vivo (Regia, Battaglia), Preparazione (Incontri, Party, Nemici, Effetti, Orologi), Libreria (Audio, Immagini e video, Font), Sistema (Impostazioni, Informazioni); Alt+1…9 e Alt+0, tranne Orologi e Informazioni: le cifre sono dieci.
 
 ## Audio di scena (fase 14)
 
@@ -490,9 +497,10 @@ Sezione Effetti (`#/master/effects`), in `features/master/studio`. Sta dentro la
 
 L'app segue la Fabula Ultima Third-Party Tabletop License 1.0 (copia in `docs/licenses/`) come opera "Compatible with".
 
-- **Avvisi** (`settings/LicenseBlock.tsx`): in fondo alle Impostazioni. Lo schermo giocatori non li mostra.
-- **Link alla licenza** (`electron/license.ts`): è l'unico indirizzo che l'app desktop apre nel browser di sistema.
-- **Licenze dei componenti**: `licenses/libraries.md` lo scrive la build (`build.license` di Vite) e comprende i font; `pixelfx.txt` e `credit-valley.txt`, in `public/licenses/`, sono scritti a mano, perché quei componenti sono copiati nel codice. Si leggono anche offline.
+- **Avvisi** (`about/AboutPage.tsx`): nella pagina Informazioni, con versione, contatti e logo "Powered by Fabula Ultima" (per permesso scritto di Need Games). Lo schermo giocatori non li mostra.
+- **Link esterni** (`electron/externalLinks.ts`): licenza, pagina del progetto e segnalazioni sono gli unici indirizzi che l'app desktop apre nel browser di sistema.
+- **Crediti** (`about/credits.ts`): nome e licenza di librerie e asset. Un test controlla che ogni pacchetto di `package.json` sia lì o tra gli strumenti di sviluppo.
+- **Licenze dei componenti**: `licenses/libraries.md` lo scrive la build (`build.license` di Vite) e comprende i font; `pixelfx.txt` e `credit-valley.txt`, in `public/licenses/`, sono scritti a mano, perché quei componenti sono copiati nel codice; `other-libraries.txt` copre ciò che la build non vede (Electron, electron-updater, Tailwind CSS, Workbox, vite-plugin-pwa). Si leggono anche offline.
 
 ## Leaf Screen (fase 29)
 
@@ -551,6 +559,64 @@ Il progetto si chiama **Leaf Screen**: "Fable" era troppo vicino a "Fabula", che
 - **Via**: richiamo rapido (tasto I), battaglie improvvisate senza incontro ("Schiera" resta per i rinforzi), decodifica anticipata dell'audio.
 - **Versioni**: battaglia v15, show v5, protocollo v8. Dexie e `.leaf` non cambiano: basta il valore predefinito dello schema. **Eccezione alla regola delle migrazioni**, decisa perché l'app non è ancora pubblicata: una battaglia o uno show salvati da una versione precedente si scartano, e `migrations.ts` non c'è più. La libreria non è toccata. Dalla prossima modifica le migrazioni servono di nuovo.
 
+## Riposo del party (fase 38)
+
+- **Dove**: "Comandi di gioco" sotto le aree della Regia (`stage/GameCommands`), una lista pronta per altri comandi. Prima era nella pagina Party.
+- **Impostazioni** (`domain/rest.ts`, in `ShowDefaults.rest`): una sola scelta per tutta l'app, salvata e portata nei backup con le altre. Senza dissolvenza conta solo la durata del messaggio; con la dissolvenza servono musica, tempi di entrata e uscita, e se mostrare il messaggio sul nero.
+- **Avvio** (`app/show/rest.ts`): `startRest` riporta il party al massimo sulle schede e manda `START_REST` con il riposo già risolto (`resolveRest`): traccia, volume, inizio e fine. Non parte con una battaglia in campo, con un riposo già in corso, o se la dissolvenza non ha una musica di durata nota, perché non si saprebbe quando finisce.
+- **`ShowState.rest`** sta accanto a ciò che è in onda e non lo cambia. `useRestTimer` manda `END_REST` a `endsAt`, anche dopo una ricarica del Master. Lo schermo inizia lì la dissolvenza in uscita.
+- **Schermo nero, niente messe in onda**: finché `isResting` è vero, `goLive` e `startEncounter` rifiutano, da qualunque comando arrivino. Il messaggio senza dissolvenza invece non blocca nulla: `GO_LIVE` ed `ENTER_BATTLE` lo tolgono.
+- **Audio** (`audioEngine.setRest`): musica, ambientali e suono dei video passano da un gain in più, `scene`, che scende con la dissolvenza in entrata e risale con quella in uscita; intanto continuano a scorrere. La musica del riposo ha un canale suo, al volume della musica. Uno schermo aperto a metà entra nel punto giusto, come per l'intro.
+- **Versioni**: protocollo v9. Dexie, `.leaf` e show non cambiano: basta il valore predefinito dello schema.
+
+## Esiti configurabili (fase 39)
+
+- **Ogni esito ha testo e durata suoi**, vittoria e sconfitta anche la musica (`domain/outcome.ts`). Due livelli: gli esiti generali (`ShowDefaults.outcomes`, la musica resta in `SoundSettings.outcomes`) e quelli dell'incontro (`Encounter.outcomes`), dove testo vuoto e `null` vogliono dire "come nei generali". Una musica senza file è una scelta: silenzio.
+- **Quando si decidono**: `startEncounter` risolve testi e durate (`resolveOutcomes`) e la battaglia li tiene in `BattleState.outcomes`, quindi cambiarli a battaglia in corso vale dalla prossima. La musica si legge dalla libreria alla fine (`outcomeMusic`), come prima. Se il file di un incontro viene eliminato, torna quella generale.
+- **`END_BATTLE`** senza testo prende quello configurato per quell'esito; un personalizzato vuoto è valido solo se ne ha uno.
+- **Dove**: pulsante "Esiti" nella pagina Incontri (`outcomes/OutcomesDialog`) e scheda "Esiti" nell'editor dell'incontro, con gli stessi riquadri (`OutcomeCards`). I campi in Impostazioni e in Audio non ci sono più.
+- **Versioni**: Dexie v8, battaglia v16, protocollo v10. L'unica durata di prima (`outcomeSeconds`) diventa quella di ogni esito, anche nei file `.leaf` già esportati: `LEAF_VERSION` resta 1, perché un'app precedente li legge ancora (ignora gli esiti). Una battaglia salvata prima della v15 si scarta, come già deciso.
+
+## Fine automatica (fase 40)
+
+- **Regola** (`domain/outcome.ts`): vittoria e sconfitta hanno `auto` e `delaySeconds`, nei generali (accesa, 3 s) e nell'incontro (`null` = come nei generali). `autoOutcome(state)` è l'esito ovvio, se il suo `auto` è acceso. Fuga e personalizzato restano al GM.
+- **Conto alla rovescia** (`features/master/screen/autoEnd.ts`, montato nella shell): parte quando un lato va tutto KO **mentre si combatte**. Un party che entra già a terra, una battaglia ripresa o una ricarica della plancia non lo fanno partire: resta il comando a mano.
+- **Dopo l'animazione**: lo schermo non risponde alla plancia, quindi è lei a calcolare quanto dura ciò che i giocatori stanno vedendo, con lo stesso piano del Display (`sequenceMs`). Le azioni si sommano, perché il Display le mette in coda; con "riduci movimento" durano zero. Per questo sta in `features/master`: `app` non può usare il Display.
+- **Fermarlo**: "Continua a combattere" manda `SET_AUTO_END`, che vale solo per la battaglia in corso. Rinforzi e cure lo annullano; un'altra azione lo allunga; con "Termina battaglia" aperto aspetta e poi riparte da capo.
+- Alla scadenza manda il solito `END_BATTLE` senza testo: banner, musica e ritorno in scena non cambiano.
+- **Versioni**: nessuna nuova, bastano i valori predefiniti dello schema. Anche gli incontri già salvati finiscono da soli.
+
+## Disposizione del party (fase 41)
+
+- **Una sola per tutti gli incontri**, sulla scheda (`Unit.formation`: posizione, livello, specchio) e non in una tabella a parte: segue esportazione, importazione ed eliminazione della scheda. `combatantFromUnit` la applica, quindi vale anche per chi entra da "Schiera".
+- **`Unit.fielded`**: chi scende in campo di default. Si cambia dall'elenco del Party e dalla scheda.
+- **Pagina Party → "Disposizione incontro"** (`library/PartyLayoutEditor`): la stessa anteprima live degli incontri, senza nemici. `SceneLayoutEditor` non sa più cosa dispone: riceve un layout e una funzione che ne fa una battaglia. Chi viene nascosto conta come assente (la formazione automatica si richiude) e solo lì: non si salva.
+- **Chi scrive cosa**: `saveFormations` e `setFielded` toccano solo il loro campo; l'editor della scheda salva con `saveSheet`, che li rilegge dal database. Così un autosalvataggio in ritardo non riporta indietro una posizione.
+- **Versioni**: nessuna nuova, bastano i valori predefiniti dello schema.
+
+## Incontri: solo nemici, etichette e tabella (fase 42)
+
+- **L'incontro non sa più chi del party combatte.** `Encounter` perde `partyUnitIds`; il layout ha solo chiavi `enemy:` (l'anteprima del Party usa le `party:` senza salvarle). `sceneCombatants(scene, partyIds, …)` e `startEncounter(scene, partyIds)` ricevono i personaggi a parte.
+- **"Manda in onda" chiede chi scende in campo** (`scenes/PartyDialog`, montato una volta nella shell, aperto da `useSendEncounter`): parte da `Unit.fielded` e non lo cambia. Non si apre se il party è vuoto (l'incontro parte subito), né con una battaglia o un riposo in corso. Sotto il banner di una battaglia finita mostra i PV del campo, non ancora tornati sulle schede.
+- **Etichette** (`domain/labels.ts`): parole libere sull'incontro, 12 al massimo da 30 caratteri. Non c'è un registro: un'etichetta esiste finché un incontro la usa. Le maiuscole non contano, e chi la riscrive prende la grafia già in uso.
+- **Pagina Incontri** (`encounters/`): tabella da 10 righe per pagina, filtro per nome e per etichette (tutte quelle scelte). `encounterList.ts` tiene la logica pura e i filtri, in memoria fino alla chiusura dell'app. Il menu "⋯" è quello delle card della Regia (`SceneMenu`).
+- **Anteprima dell'ingresso** (`scenes/TransitionPreview`): è `ProgramScreen`, lo schermo dei giocatori, con uno `ShowState` finto che passa dal nero alla battaglia. Tempi, transizioni e "riduci movimento" sono quindi quelli veri; il suono no.
+- **Versioni**: Dexie v9 e `LEAF_VERSION` 2. `upgradeEncounterParty` toglie il party e i suoi posti dai vecchi incontri, nella libreria e nei file v1, che si leggono ancora; un'app precedente rifiuta un file v2 dicendo che è più recente. Battaglia, show e protocollo non cambiano. L'esportazione di un'area non porta più le schede del party; il backup completo sì.
+
+## Orologi (fase 43)
+
+- **Modello** (`domain/clock.ts`): `Clock` ha nome, descrizione, da 2 a 24 successi, quelli raggiunti e `sceneId` (scena o incontro; `null` = campagna). Completato vuol dire `done = total`: non c'è un campo a parte. `splitPies` divide i successi in torte da 8 spicchi, mai da 1 (9 = 7 + 2).
+- **Libreria** (`app/library/clocks.ts`, tabella `clocks`): `stepClock` è l'unico modo di cambiare i successi ed è una transazione; `editClock` cambia il resto e accorcia i successi se serve. Duplicare una scena copia i suoi orologi, eliminarla li elimina.
+- **Fine della scena** (`app/show/clocks.ts`, `endClocksWithScenes`): quando un'altra scena prende il posto di quella in onda, o un incontro finisce, i suoi orologi si eliminano. Una battaglia sopra la scena, il ritorno alla scena durante la battaglia e la chiusura dell'app non contano: quest'ultima svuota gli store senza comandi, e `changes` non la vede.
+- **In onda** (`ShowState.clocks`): `list` sono gli orologi che i giocatori possono vedere (campagna e ciò che è in onda), `window` la finestra aperta dal GM, `notices` gli avvisi. I completati non entrano in `list`, salvo quelli che si completano a finestra aperta: restano fino alla chiusura. La finestra si chiude al cambio di scena, all'inizio e alla fine della battaglia, e si alterna con quella di Studio.
+- **Avvisi:** un orologio che cambia fuori dalla finestra ne crea uno. Un altro orologio aspetta il suo turno; lo stesso orologio aggiorna il suo, che riparte da capo. Li toglie il Master (`startClockTimer`: 4 secondi, 5,5 se si completa), e sotto lo schermo nero o un riposo il tempo non corre. Durante il riposo il GM non può agire sugli orologi.
+- **Disegno** (`features/display/clock`): `ClockPies` anima da sé la differenza tra due valori. Morbida: `pieShape` e `PieFrame`, in SVG. Pixel: `pixelPie` mette la torta su una griglia di quadretti da 3px; `fineDrawing` è la torta morbida campionata, `boldDrawing` quella disegnata per la griglia, per lo Steampunk e per le torte piccole della plancia (sotto i 50px). `clockGrid` sceglie colonne e misure perché tutti gli orologi stiano nella finestra senza scorrere.
+- **Animazioni** (`styles/clocks.css`): cambiano solo opacità e scala, mai un colore. Con "riduci movimento" restano ferme.
+- **Suono:** `SoundSettings.system.clock`, suonato dal solo Display quando il completamento si vede (`clockSound.ts`).
+- **Forma** (torta, spicchi staccati, corona con numero): è parte del tema (`Theme.clocks`), quindi unica per i due schermi, con il backup.
+- **Plancia** (`master/clocks`): `ClockManager` è lo stesso nel popover di Regia e Battaglia (campagna e ciò che è in onda) e nella sezione Orologi (tutti). La sezione non ha una scorciatoia: le dieci cifre erano già assegnate (`NUMBERED_SECTIONS`).
+- **Versioni**: Dexie v10. I file `.leaf` hanno `clocks`, facoltativo: `LEAF_VERSION` resta 2, e un'app precedente li ignora. Un'area porta gli orologi delle sue scene, il backup tutti. Show, tema e suoni bastano a sé stessi con i valori predefiniti.
+
 Le sezioni sopra che parlano di preparazione, "Inizia battaglia", "Termina scena" e richiamo rapido descrivono le fasi in cui sono nate.
 
 ## Roadmap
@@ -594,3 +660,9 @@ Le sezioni sopra che parlano di preparazione, "Inizia battaglia", "Termina scena
 | 35   | Schede dei nemici con profilo e importazione da JSON, finestra di Studio a livelli, comandi per nemico in battaglia                                                              | ✅    |
 | 36   | Tracker dell'iniziativa sullo schermo dei giocatori e in plancia, turni per rango, azioni comuni e salto del turno                                                               | ✅    |
 | 37   | Incontri in onda come le scene: un solo "Manda in onda", banner a tempo e ritorno automatico, conferma se una scena interrompe la battaglia                                      | ✅    |
+| 38   | Riposo del party in Regia: messaggio, oppure schermo al nero per la durata di una musica, con l'audio della scena che sfuma e torna                                              | ✅    |
+| 39   | Esiti configurabili: testo, durata e musica di ognuno, in generale dalla pagina Incontri e nel singolo incontro                                                                  | ✅    |
+| 40   | Fine automatica della battaglia con un lato tutto KO: attesa dopo l'animazione, conto in plancia, interruttori per vittoria e sconfitta                                          | ✅    |
+| 41   | Disposizione del party una volta per tutti gli incontri, dalla pagina Party, e chi scende in campo di default                                                                    | ✅    |
+| 42   | Incontri di soli nemici: chi scende in campo si sceglie a "Manda in onda"; tabella con filtri ed etichette, anteprima dell'ingresso                                              | ✅    |
+| 43   | Orologi della campagna, delle scene e degli incontri: torte a spicchi per ogni stile, finestra e avvisi sullo schermo giocatori, gestione da Regia, Battaglia e sezione propria  | ✅    |

@@ -9,7 +9,7 @@ import {
   type BattleStore,
   type ShowStore,
 } from '@/app/store'
-import { isNarrativeScene, resolveLiveScene, type LiveScene } from '@/domain'
+import { isNarrativeScene, isResting, resolveLiveScene, type LiveScene } from '@/domain'
 
 import { rememberArea } from './session'
 
@@ -28,7 +28,8 @@ async function snapshotOf(sceneId: string, library: Library): Promise<LiveScene 
 /**
  * "Manda in onda": the scene replaces what the players see, with a crossfade. A battle gives way
  * to it, with no outcome (the GM is asked first: see useSendScene). Encounters have their own
- * way on air (see startEncounter). Returns whether the scene went live.
+ * way on air (see startEncounter). Nothing replaces the black of a rest: it ends with its music.
+ * Returns whether the scene went live.
  */
 export async function goLive(
   sceneId: string,
@@ -41,6 +42,7 @@ export async function goLive(
   const scene = await snapshotOf(sceneId, library)
   if (!scene) return false
   const areaId = (await library.getScene(sceneId))?.areaId ?? null
+  if (isResting(store.getState().show)) return false
   store.getState().dispatch({ type: 'GO_LIVE', scene })
   rememberArea(areaId)
   // In this order: with the new scene on air, the end of the battle does not bring back the old one.

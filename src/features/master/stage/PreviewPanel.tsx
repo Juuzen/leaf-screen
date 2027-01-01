@@ -7,6 +7,7 @@ import { useShowDefaults, useUnits } from '@/app/library/hooks'
 import { useShowStore } from '@/app/store'
 import {
   DEFAULT_SHOW_DEFAULTS,
+  isResting,
   resolveLiveScene,
   type Encounter,
   type NarrativeScene as NarrativeSceneData,
@@ -50,6 +51,8 @@ function NarrativePreview({ scene }: { scene: NarrativeSceneData }) {
   const defaults = useShowDefaults() ?? DEFAULT_SHOW_DEFAULTS
   const snapshot = useMemo(() => resolveLiveScene(scene, defaults), [scene, defaults])
   const onAir = useShowStore((s) => s.show.mode === 'scene' && s.show.live?.sceneId === scene.id)
+  const resting = useShowStore((s) => isResting(s.show))
+  const free = !onAir && !resting
 
   return (
     <>
@@ -82,18 +85,24 @@ function NarrativePreview({ scene }: { scene: NarrativeSceneData }) {
       <Button
         variant="primary"
         className="h-12 w-full text-base"
-        disabled={onAir}
+        disabled={!free}
         onClick={() => sendScene(scene)}
       >
         <Radio className="h-5 w-5" aria-hidden="true" />
-        {onAir ? t('stage.preview.alreadyOnAir') : t('stage.preview.goLive')}
-        {!onAir && <EnterKey />}
+        {t(
+          onAir
+            ? 'stage.preview.alreadyOnAir'
+            : resting
+              ? 'stage.preview.resting'
+              : 'stage.preview.goLive',
+        )}
+        {free && <EnterKey />}
       </Button>
     </>
   )
 }
 
-/** An encounter: its field as it will look once the fighters are in. */
+/** An encounter: its field once the fighters are in, with who takes it by default. */
 function BattlePreview({ scene }: { scene: Encounter }) {
   const { t } = useTranslation()
   const party = useUnits('party')
@@ -102,7 +111,10 @@ function BattlePreview({ scene }: { scene: Encounter }) {
     () => new Map<UnitId, Unit>([...(party ?? []), ...(bestiary ?? [])].map((u) => [u.id, u])),
     [party, bestiary],
   )
-  const battle = useMemo(() => previewBattle(scene, units), [scene, units])
+  const battle = useMemo(() => {
+    const fielded = (party ?? []).filter((u) => u.fielded).map((u) => u.id)
+    return previewBattle(scene, units, fielded)
+  }, [scene, units, party])
   const enemies = scene.enemies.reduce((sum, e) => sum + e.count, 0)
 
   return (
@@ -115,9 +127,7 @@ function BattlePreview({ scene }: { scene: Encounter }) {
           <AmbienceLayer key={scene.id} effects={scene.effects} timing={PREVIEW_TIMING} />
         </ScaledStage>
       </div>
-      <SceneFacts scene={scene}>
-        {t('scenes.summary', { party: scene.partyUnitIds.length, enemies })}
-      </SceneFacts>
+      <SceneFacts scene={scene}>{t('scenes.enemyCount', { count: enemies })}</SceneFacts>
       <SendEncounterButton scene={scene} className="h-12 w-full text-base" iconClassName="h-5 w-5">
         <EnterKey />
       </SendEncounterButton>
@@ -162,7 +172,7 @@ function SceneFacts({ scene, children }: { scene: Scene; children: string }) {
 export function PreviewPanel({ scene }: { scene: Scene | null }) {
   const { t } = useTranslation()
   return (
-    <section aria-labelledby="regia-preview" className="flex flex-col gap-3">
+    <section aria-labelledby="regia-preview" className="flex flex-col gap-3 short:gap-2">
       <h2 id="regia-preview" className="text-xs font-semibold tracking-wider text-muted uppercase">
         {t('stage.preview.title')}
       </h2>

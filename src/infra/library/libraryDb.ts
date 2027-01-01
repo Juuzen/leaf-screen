@@ -3,11 +3,15 @@ import { Dexie, type Table } from 'dexie'
 import {
   enemyLayoutKey,
   partyLayoutKey,
+  upgradeEncounterOutcomes,
+  upgradeEncounterParty,
+  upgradeOutcomes,
   upgradeScene,
   upgradeSceneAudio,
   upgradeShowDefaults,
   type Area,
   type AssetMeta,
+  type Clock,
   type Scene,
   type SceneSprite,
   type Unit,
@@ -35,7 +39,7 @@ export const LEGACY_SCENES_AREA_NAME = 'Battaglie'
 /**
  * Preparation libraries in IndexedDB: unit sheets (party and bestiary), scenes, and (since
  * v2) the GM's files, custom effects and sound settings, (since v4) the areas grouping the
- * scenes. Rows are validated with Zod
+ * scenes, (since v10) the clocks. Rows are validated with Zod
  * when read (see app/library), so a bad row never reaches the UI. The Display reads the same
  * database (same origin), so files never travel through the sync channel.
  */
@@ -47,6 +51,7 @@ export class LibraryDb extends Dexie {
   assetBlobs!: Table<AssetBlobRow, string>
   effects!: Table<StudioEffect, string>
   settings!: Table<SettingRow, string>
+  clocks!: Table<Clock, string>
 
   constructor(name = LIBRARY_DB_NAME) {
     super(name)
@@ -125,6 +130,22 @@ export class LibraryDb extends Dexie {
       const effects: unknown[] = await tx.table('effects').toArray()
       await tx.table('effects').bulkPut(effects.map(upgradeVideoEffect))
     })
+    // v8: each ending of a battle has its own words and time.
+    this.version(8).upgrade(async (tx) => {
+      const scenes: unknown[] = await tx.table('scenes').toArray()
+      await tx.table('scenes').bulkPut(scenes.map(upgradeEncounterOutcomes))
+      const defaults: SettingRow | undefined = await tx.table('settings').get('show')
+      if (defaults) {
+        await tx.table('settings').put({ ...defaults, value: upgradeOutcomes(defaults.value) })
+      }
+    })
+    // v9: encounters lose their party: its formation is on the sheets, who fights is chosen live.
+    this.version(9).upgrade(async (tx) => {
+      const scenes: unknown[] = await tx.table('scenes').toArray()
+      await tx.table('scenes').bulkPut(scenes.map(upgradeEncounterParty))
+    })
+    // v10: the clocks.
+    this.version(10).stores({ clocks: 'id, sceneId' })
   }
 }
 

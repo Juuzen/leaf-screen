@@ -64,6 +64,32 @@ describe('unit sheets', () => {
     })
   })
 
+  it('a character takes its place in the party formation, an enemy never does', () => {
+    const formation = {
+      transform: { x: 1500, y: 700, scale: 1.2, rotation: 5 },
+      depth: 1,
+      flip: true,
+    }
+    expect(combatantFromUnit({ ...lyra, formation }, 'x')).toMatchObject({
+      placement: formation.transform,
+      depth: 1,
+      flipSprite: true,
+    })
+    expect(createCombatant(combatantFromUnit({ ...goblin, formation }, 'y'))).toMatchObject({
+      placement: null,
+      depth: null,
+      flipSprite: false,
+    })
+  })
+
+  it('sheets saved before the party formation exist in the automatic one, and take the field', () => {
+    const { formation: _formation, fielded: _fielded, ...old } = lyra
+    expect(UnitSchema.parse(old)).toMatchObject({
+      formation: { transform: null, depth: null, flip: false },
+      fielded: true,
+    })
+  })
+
   it('numbers enemy copies, continuing what is already on the field', () => {
     expect(numberedNames('Goblin', 1, [])).toEqual(['Goblin'])
     expect(numberedNames('Goblin', 3, [])).toEqual(['Goblin 1', 'Goblin 2', 'Goblin 3'])
@@ -79,12 +105,12 @@ describe('battle scenes', () => {
   it('expands party then enemies, sharing numbering across rows of the same sheet', () => {
     const { combatants, missing } = sceneCombatants(
       {
-        partyUnitIds: ['u-lyra', 'u-gone'],
         enemies: [
           { unitId: 'u-gob', count: 2 },
           { unitId: 'u-gob', count: 1 },
         ],
       },
+      ['u-lyra', 'u-gone'],
       units,
       counter(),
     )
@@ -149,7 +175,8 @@ describe('DEPLOY and START_ENCOUNTER', () => {
       },
     }
     const { combatants } = sceneCombatants(
-      { partyUnitIds: ['u-lyra'], enemies: [{ unitId: 'u-gob', count: 2 }] },
+      { enemies: [{ unitId: 'u-gob', count: 2 }] },
+      ['u-lyra'],
       units,
       counter(),
     )
