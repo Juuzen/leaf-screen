@@ -12,7 +12,9 @@
     "title": "Game Master Dashboard",
     "subtitle": "Control the battle shown to your players from here.",
     "openDisplay": "Open player screen",
-    "openDisplayHint": "Move the window to the second screen and press F11 for full screen.",
+    "openDisplayHint": "Opens on the second monitor, if the browser can see it. Otherwise move the window and press F11.",
+    "fullscreen": "Full screen",
+    "fullscreenHint": "Puts the player screen in full screen. Esc, on that screen, leaves it.",
     "popupBlocked": "The browser blocked the window. Allow pop-ups for this site.",
     "openDisplayHintDesktop": "Opens full screen on the chosen monitor. F11 toggles full screen.",
     "desktop": {
@@ -1018,12 +1020,15 @@
     "modeHint": "The player screen and the game windows stay dark."
   },
   "settings": {
-    "intro": "The look of the app, default picture and music timings of the scenes, backup and transfer of the library and, in the desktop app, the monitor of the player screen.",
+    "intro": "The look of the app, default picture and music timings of the scenes, backup and transfer of the library and monitor of the player screen.",
     "scenes": "Scenes",
     "scenesHint": "They apply to every scene that sets none of its own.",
     "transition": "Crossfade between scenes",
     "display": "Player screen",
     "displayHint": "The monitor the player screen opens on, full screen.",
+    "displayHintBrowser": "The monitor the player screen opens on. It applies from the next opening; for full screen there is the button at the top.",
+    "allowMonitors": "Allow access to the monitors",
+    "monitorsDenied": "The browser can't see the monitors: the player screen opens in a window to move by hand. You can allow window management in the site settings.",
     "music": "Scene music",
     "musicHint": "Used by every scene that sets none of its own.",
     "musicFade": "Fade of music and ambient sounds"

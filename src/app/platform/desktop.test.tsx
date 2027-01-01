@@ -73,7 +73,7 @@ describe('desktop controls', () => {
 
   it('let the GM pick the monitor of the player screen', async () => {
     const { bridge } = installBridge()
-    render(<MonitorPicker desktop={bridge} />)
+    render(<MonitorPicker source={bridge} />)
     const picker = await screen.findByRole('combobox', { name: 'Monitor dello schermo giocatori' })
     expect(picker).toHaveValue('')
     expect(screen.getByRole('option', { name: /Laptop · 1920×1080 \(principale\)/ })).toBeVisible()
@@ -86,7 +86,7 @@ describe('desktop controls', () => {
 
   it('offer no monitor choice with a single monitor', async () => {
     const { bridge } = installBridge([laptop])
-    render(<MonitorPicker desktop={bridge} />)
+    render(<MonitorPicker source={bridge} />)
     expect(await screen.findByText(/C'è un solo monitor/)).toBeInTheDocument()
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
   })

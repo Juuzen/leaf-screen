@@ -12,7 +12,9 @@
     "title": "Plancia del Master",
     "subtitle": "Da qui controlli la battaglia mostrata ai giocatori.",
     "openDisplay": "Apri schermo giocatori",
-    "openDisplayHint": "Sposta la finestra sul secondo schermo e premi F11 per lo schermo intero.",
+    "openDisplayHint": "Si apre sul secondo monitor, se il browser può vederlo. Altrimenti sposta la finestra e premi F11.",
+    "fullscreen": "Schermo intero",
+    "fullscreenHint": "Mette a schermo intero lo schermo giocatori. Esc, su quello schermo, lo lascia.",
     "popupBlocked": "Il browser ha bloccato la finestra. Consenti i popup per questo sito.",
     "openDisplayHintDesktop": "Si apre a schermo intero sul monitor scelto. F11 alterna lo schermo intero.",
     "desktop": {
@@ -1018,12 +1020,15 @@
     "modeHint": "Lo schermo giocatori e le finestre di gioco restano scuri."
   },
   "settings": {
-    "intro": "Aspetto dell'app, valori predefiniti di immagini e musica delle scene, backup e trasferimento della libreria e, nell'app desktop, il monitor dello schermo giocatori.",
+    "intro": "Aspetto dell'app, valori predefiniti di immagini e musica delle scene, backup e trasferimento della libreria e monitor dello schermo giocatori.",
     "scenes": "Scene",
     "scenesHint": "Valgono per ogni scena che non ne indica di propri.",
     "transition": "Dissolvenza tra le scene",
     "display": "Schermo giocatori",
     "displayHint": "Il monitor su cui si apre lo schermo giocatori, a tutto schermo.",
+    "displayHintBrowser": "Il monitor su cui si apre lo schermo giocatori. Vale dalla prossima apertura; per lo schermo intero c'è il pulsante in alto.",
+    "allowMonitors": "Consenti di vedere i monitor",
+    "monitorsDenied": "Il browser non può vedere i monitor: lo schermo giocatori si apre in una finestra da spostare. Puoi consentire la gestione delle finestre dalle impostazioni del sito.",
     "music": "Musica delle scene",
     "musicHint": "Vale per ogni scena che non ne indica una propria.",
     "musicFade": "Dissolvenza di musica e suoni ambientali"

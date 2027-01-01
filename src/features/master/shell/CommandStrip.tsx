@@ -1,10 +1,11 @@
-import { MonitorCheck, MonitorOff, MonitorUp, PictureInPicture2 } from 'lucide-react'
+import { Maximize, MonitorCheck, MonitorOff, MonitorUp, PictureInPicture2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMatch } from 'react-router'
 
 import { isDesktop } from '@/app/platform/desktop'
 import { openPlayerScreen } from '@/app/platform/displayWindow'
+import { usePlayerFullscreen } from '@/app/platform/playerFullscreen'
 import { Button } from '@/shared/ui/Button'
 
 import { ErrorBanner } from '../controls/ErrorBanner'
@@ -36,6 +37,7 @@ function DisplayConnection({ displays }: { displays: number }) {
   const connected = displays > 0
   const [wasConnected, setWasConnected] = useState(connected)
   const [popupBlocked, setPopupBlocked] = useState(false)
+  const enterFullscreen = usePlayerFullscreen()
   if (connected && !wasConnected) setWasConnected(true)
 
   return (
@@ -65,6 +67,12 @@ function DisplayConnection({ displays }: { displays: number }) {
         >
           <MonitorUp className="h-4 w-4" aria-hidden="true" />
           {t(wasConnected ? 'master.strip.reopen' : 'master.openDisplay')}
+        </Button>
+      )}
+      {connected && enterFullscreen && (
+        <Button variant="secondary" title={t('master.fullscreenHint')} onClick={enterFullscreen}>
+          <Maximize className="h-4 w-4" aria-hidden="true" />
+          {t('master.fullscreen')}
         </Button>
       )}
       {popupBlocked && !connected && (
