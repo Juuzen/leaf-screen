@@ -3,6 +3,7 @@ import {
   ChartPie,
   Clapperboard,
   Film,
+  Info,
   Music,
   Settings,
   Skull,
@@ -25,13 +26,14 @@ export type SectionId =
   | 'video'
   | 'fonts'
   | 'settings'
+  | 'about'
 export type SectionGroup = 'live' | 'prep' | 'library' | 'system'
 
 export type Section = { id: SectionId; group: SectionGroup; icon: LucideIcon }
 
 /**
  * Sidebar order. Split by time: live (the scenes on air, the
- * battle), preparation, library, and the app's own settings.
+ * battle), preparation, library, and the app itself (settings, about).
  */
 export const SECTIONS: readonly Section[] = [
   { id: 'stage', group: 'live', icon: Clapperboard },
@@ -45,13 +47,16 @@ export const SECTIONS: readonly Section[] = [
   { id: 'video', group: 'library', icon: Film },
   { id: 'fonts', group: 'library', icon: Type },
   { id: 'settings', group: 'system', icon: Settings },
+  { id: 'about', group: 'system', icon: Info },
 ]
 
 /**
  * The sections reached with Alt+1…9, then Alt+0, in this order. There are ten digits: the clocks,
- * which open from the Regia and the Battle too, have none.
+ * which open from the Regia and the Battle too, and the page about the app have none.
  */
-export const NUMBERED_SECTIONS = SECTIONS.filter((section) => section.id !== 'clocks')
+export const NUMBERED_SECTIONS = SECTIONS.filter(
+  (section) => section.id !== 'clocks' && section.id !== 'about',
+)
 
 /** The digit that opens a section with Alt, if it has one. */
 export const sectionDigit = (id: SectionId): number | null => {

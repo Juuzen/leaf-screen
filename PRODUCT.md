@@ -61,7 +61,7 @@ Una regia per il tavolo da gioco: scene, musica, effetti e testi mandati in onda
 
 - "Compatible with Fabula Ultima": produzione indipendente, pubblicata secondo la [Fabula Ultima Third-Party Tabletop License 1.0](https://need.games/wp-content/uploads/2024/06/Fabula-Ultima-Third-Party-Tabletop-License-1.0.pdf). Richiede il manuale base e non è un gioco autonomo.
 - Avvisi obbligatori (non affiliazione, manuale richiesto, contenuti generati con IA, link alla licenza) nell'app, nel README e ovunque l'app sia presentata o venduta.
-- Nessun logo, illustrazione o grafica ufficiale di Fabula Ultima, e nessun riferimento a marchi di altri giochi o aziende. Il titolo non contiene "Fabula".
+- Nessun logo, illustrazione o grafica ufficiale di Fabula Ultima, tranne il logo "Powered by Fabula Ultima" nella pagina Informazioni, per permesso scritto di Need Games; e nessun riferimento a marchi di altri giochi o aziende. Il titolo non contiene "Fabula".
 - Terminologia italiana del manuale per le statistiche e gli stati (PV, PM, Crisi, KO e i nomi degli status).
 
 ## Evidence on Hand

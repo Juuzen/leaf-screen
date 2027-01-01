@@ -24,7 +24,7 @@ import {
 import type { DisplayInfo, IpcChannel, UpdateStatus } from './bridge.js'
 import { createDesktopSettings } from './desktopSettings.js'
 import { chooseDisplay, displayLabel } from './displayPlacement.js'
-import { isLicenseUrl } from './license.js'
+import { isExternalLink } from './externalLinks.js'
 import { installUpdate, startAutoUpdates } from './updater.js'
 
 /** Set by `npm run electron:dev`: pages come from the Vite dev server instead of the build. */
@@ -217,12 +217,12 @@ async function saveLeafFile(name: unknown, data: unknown): Promise<boolean> {
 // ── Security ─────────────────────────────────────────────────────────────────
 
 /**
- * Pages never open new windows nor navigate away from the app. The link to the license is the
- * one exception: it opens in the system's browser.
+ * Pages never open new windows nor navigate away from the app. The links in externalLinks.ts are
+ * the one exception: they open in the system's browser.
  */
 function lockDown(contents: WebContents): void {
   contents.setWindowOpenHandler(({ url }) => {
-    if (isLicenseUrl(url)) void shell.openExternal(url)
+    if (isExternalLink(url)) void shell.openExternal(url)
     return { action: 'deny' }
   })
   contents.on('will-navigate', (event, url) => {

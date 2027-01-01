@@ -195,6 +195,7 @@
       "audio": "Audio",
       "video": "Images & video",
       "settings": "Settings",
+      "about": "About",
       "shortcut": "Alt+{{n}}",
       "live": "Live",
       "fonts": "Fonts",
@@ -1042,13 +1043,30 @@
     "musicHint": "Used by every scene that sets none of its own.",
     "musicFade": "Fade of music and ambient sounds"
   },
+  "about": {
+    "description": "The game screen for the GM, made for two monitors: the Master's controls on one, what the players see on the other.",
+    "version": "Version {{version}}",
+    "author": "by Michele Rega",
+    "project": "Project page",
+    "report": "Report a problem",
+    "ai": "Artificial intelligence",
+    "assets": "Included assets",
+    "groups": {
+      "fonts": "Fonts",
+      "effects": "Effects",
+      "icons": "Icons"
+    },
+    "effectsNote": "PixelFx adapts parts of the other two projects.",
+    "own": "Pixel-art icons, frames, patterns and the app icon are made for $t(app.title) with artificial intelligence. No sounds, images or videos are included: the GM uploads them.",
+    "libraries": "Libraries"
+  },
   "license": {
-    "title": "About and license",
+    "title": "Fabula Ultima license",
     "notice": "$t(app.title) is an independent production by Michele Rega and is not affiliated with Need Games or Rooster Games. It is published under the Fabula Ultima Third-Party Tabletop License 1.0. Fabula Ultima is a roleplaying game created by Emanuele Galletto and published by Need Games. Fabula Ultima is © Need Games and Rooster Games.",
     "requires": "$t(app.title) requires the Fabula Ultima Core Rulebook.",
     "ai": "This app contains AI-generated content: code, interface texts, icons, frames and patterns of the styles.",
     "read": "Text of the license:",
-    "components": "Licenses of fonts, effects and libraries",
+    "components": "Full texts of the licenses",
     "componentsFailed": "Licenses not available."
   },
   "texts": {

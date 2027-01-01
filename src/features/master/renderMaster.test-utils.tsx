@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 
+import { AboutPage } from './about/AboutPage'
 import { AudioLibraryPage } from './assets/AudioLibraryPage'
 import { VideoLibraryPage } from './assets/VideoLibraryPage'
 import { ClocksPage } from './clocks/ClocksPage'
@@ -37,6 +38,7 @@ export function renderMaster(path = '/master/battle') {
           { path: 'video', element: <VideoLibraryPage /> },
           { path: 'fonts', element: <FontLibraryPage /> },
           { path: 'settings', element: <SettingsPage /> },
+          { path: 'about', element: <AboutPage /> },
         ],
       },
     ],
