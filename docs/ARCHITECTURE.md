@@ -370,7 +370,7 @@ La home del Master (`features/master/stage/`): tre colonne da 1024 px di contenu
 - **Scorciatoie**: le frecce scorrono la griglia (le colonne si leggono da `grid-template-columns`), Invio manda in onda la scena selezionata, B mette o toglie lo schermo nero, A apre "Aggiungi al volo". Sono spente mentre si scrive, in un menu o in un dialogo. Sono elencate nel popover "?".
 - **Editor** (`scenes/SceneEditorPage`): `EditorHeader` tiene insieme "Torna alla Regia", i comandi (Duplica, Elimina, "Manda in onda") e, sotto, nome, area della scena (cambiarla la sposta in fondo all'altra) e stato del salvataggio. Lo disegna l'editor e non la pagina, perché "Manda in onda" usa la bozza. Poi le parti in schede (`EditorTabs`: quelle non scelte restano montate, nascoste). Tutto si salva da solo. Una scena narrativa ha l'anteprima accanto, o in un dialogo quando manca lo spazio; scegliere un testo lì apre la sua scheda. Per gli incontri, "Carica in Battaglia" porta alla pagina Battaglia.
 - **Impostazioni** (`settings/`): la dissolvenza predefinita delle scene e, nell'app desktop, il monitor dello schermo giocatori (con un solo monitor lo dice, invece di nascondere la scelta).
-- **Sidebar**: Dal vivo (Regia, Battaglia), Preparazione (Incontri, Party, Nemici, Effetti, Orologi), Libreria (Audio, Immagini e video, Font), Sistema (Impostazioni); Alt+1…9 e Alt+0.
+- **Sidebar**: Dal vivo (Regia, Battaglia), Preparazione (Incontri, Party, Nemici, Effetti, Orologi), Libreria (Audio, Immagini e video, Font), Sistema (Impostazioni, Informazioni); Alt+1…9 e Alt+0, tranne Orologi e Informazioni: le cifre sono dieci.
 
 ## Audio di scena (fase 14)
 
@@ -497,9 +497,10 @@ Sezione Effetti (`#/master/effects`), in `features/master/studio`. Sta dentro la
 
 L'app segue la Fabula Ultima Third-Party Tabletop License 1.0 (copia in `docs/licenses/`) come opera "Compatible with".
 
-- **Avvisi** (`settings/LicenseBlock.tsx`): in fondo alle Impostazioni. Lo schermo giocatori non li mostra.
-- **Link alla licenza** (`electron/license.ts`): è l'unico indirizzo che l'app desktop apre nel browser di sistema.
-- **Licenze dei componenti**: `licenses/libraries.md` lo scrive la build (`build.license` di Vite) e comprende i font; `pixelfx.txt` e `credit-valley.txt`, in `public/licenses/`, sono scritti a mano, perché quei componenti sono copiati nel codice. Si leggono anche offline.
+- **Avvisi** (`about/AboutPage.tsx`): nella pagina Informazioni, con versione, contatti e logo "Powered by Fabula Ultima" (per permesso scritto di Need Games). Lo schermo giocatori non li mostra.
+- **Link esterni** (`electron/externalLinks.ts`): licenza, pagina del progetto e segnalazioni sono gli unici indirizzi che l'app desktop apre nel browser di sistema.
+- **Crediti** (`about/credits.ts`): nome e licenza di librerie e asset. Un test controlla che ogni pacchetto di `package.json` sia lì o tra gli strumenti di sviluppo.
+- **Licenze dei componenti**: `licenses/libraries.md` lo scrive la build (`build.license` di Vite) e comprende i font; `pixelfx.txt` e `credit-valley.txt`, in `public/licenses/`, sono scritti a mano, perché quei componenti sono copiati nel codice; `other-libraries.txt` copre ciò che la build non vede (Electron, electron-updater, Tailwind CSS, Workbox, vite-plugin-pwa). Si leggono anche offline.
 
 ## Leaf Screen (fase 29)
 
