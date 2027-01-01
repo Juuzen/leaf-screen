@@ -195,6 +195,7 @@
       "audio": "Audio",
       "video": "Immagini e video",
       "settings": "Impostazioni",
+      "about": "Informazioni",
       "shortcut": "Alt+{{n}}",
       "live": "In corso",
       "fonts": "Font",
@@ -1042,13 +1043,30 @@
     "musicHint": "Vale per ogni scena che non ne indica una propria.",
     "musicFade": "Dissolvenza di musica e suoni ambientali"
   },
+  "about": {
+    "description": "Lo schermo di gioco per il GM, pensato per il doppio schermo: la regia del Master su un monitor, quello che vedono i giocatori sull'altro.",
+    "version": "Versione {{version}}",
+    "author": "di Michele Rega",
+    "project": "Pagina del progetto",
+    "report": "Segnala un problema",
+    "ai": "Intelligenza artificiale",
+    "assets": "Asset inclusi",
+    "groups": {
+      "fonts": "Font",
+      "effects": "Effetti",
+      "icons": "Icone"
+    },
+    "effectsNote": "PixelFx adatta parti degli altri due progetti.",
+    "own": "Icone in pixel art, cornici, motivi e icona dell'app sono fatti per $t(app.title) con l'intelligenza artificiale. Nessun suono, immagine o video è incluso: li carica il GM.",
+    "libraries": "Librerie"
+  },
   "license": {
-    "title": "Informazioni e licenza",
+    "title": "Licenza di Fabula Ultima",
     "notice": "$t(app.title) è una produzione indipendente di Michele Rega e non è affiliata a Need Games né a Rooster Games. È pubblicata secondo la Fabula Ultima Third-Party Tabletop License 1.0. Fabula Ultima è un gioco di ruolo creato da Emanuele Galletto e pubblicato da Need Games. Fabula Ultima è © Need Games e Rooster Games.",
     "requires": "$t(app.title) richiede il Manuale Base di Fabula Ultima.",
     "ai": "Questa app contiene materiale generato con l’intelligenza artificiale: codice, testi dell’interfaccia, icone, cornici e motivi degli stili.",
     "read": "Testo della licenza:",
-    "components": "Licenze di font, effetti e librerie",
+    "components": "Testi completi delle licenze",
     "componentsFailed": "Licenze non disponibili."
   },
   "texts": {

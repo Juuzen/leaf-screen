@@ -15,7 +15,6 @@ import { MonitorPicker } from '../shell/DesktopControls'
 import { TransferBlock } from '../transfer/TransferBlock'
 import { AppearanceBlock } from './AppearanceBlock'
 import { BrowserMonitorBlock } from './BrowserMonitorBlock'
-import { LicenseBlock } from './LicenseBlock'
 
 type Key = 'fadeSeconds' | 'musicFadeSeconds'
 
@@ -92,8 +91,8 @@ function HeadingDefaults() {
 }
 
 /**
- * The app's own settings: its look, defaults of the scenes, backup and transfer of the library, the
- * monitor of the player screen, and the notices about the app.
+ * The app's own settings: its look, defaults of the scenes, backup and transfer of the library, and
+ * the monitor of the player screen.
  */
 export function SettingsPage() {
   const { t } = useTranslation()
@@ -130,7 +129,6 @@ export function SettingsPage() {
         <BrowserMonitorBlock />
       )}
       <TransferBlock />
-      <LicenseBlock />
     </section>
   )
 }

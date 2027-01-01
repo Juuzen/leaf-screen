@@ -1,16 +1,21 @@
 /// <reference types="vitest/config" />
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { realpathSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+
+const { version } = JSON.parse(
+  readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
+) as { version: string }
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
   // Relative base: the build works from any sub-path (e.g. GitHub Pages), from a local static
   // server and from the desktop app's app:// protocol.
   base: './',
+  define: { APP_VERSION: JSON.stringify(version) },
   resolve: {
     alias: {
       // Real path: a Windows terminal may start in `c:`, while Vite's root is always `C:`. With two
@@ -22,7 +27,7 @@ export default defineConfig(({ mode }) => ({
     // The first browsers with light-dark(). For older ones the build would rewrite it so that the
     // whole page shares one mode, and what stays dark on a light console would turn light.
     cssTarget: ['chrome123', 'firefox120', 'safari17.5'],
-    // The licenses of the bundled fonts and libraries, shown in Settings next to public/licenses.
+    // The licenses of the bundled fonts and libraries, shown in the About page next to public/licenses.
     license: { fileName: 'licenses/libraries.md' },
   },
   plugins: [
