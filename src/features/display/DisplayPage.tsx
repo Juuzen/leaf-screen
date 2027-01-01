@@ -9,6 +9,7 @@ import { EffectsFpsContext, FULL_FPS } from '@/effects'
 
 import { displayAudio, useProgramAudio } from './audio/displayAudio'
 import { VideoSoundContext } from './audio/videoSound'
+import { useClockSound } from './clock/clockSound'
 import { demoBattle } from './demo/demoBattle'
 import { advanceDemoShow, DEMO_STEP_MS, demoShowStart, withDemoPictures } from './demo/demoScene'
 import { FxContext } from './fx/fxContext'
@@ -63,6 +64,7 @@ export function DisplayPage() {
   useDisplaySync(!isDemo)
   useLibraryFeedSync()
   useProgramAudio(battle, show)
+  useClockSound(show)
   useSceneDemo(isSceneDemo)
 
   useEffect(() => {

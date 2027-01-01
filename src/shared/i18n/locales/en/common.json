@@ -197,7 +197,8 @@
       "live": "Live",
       "fonts": "Fonts",
       "encounters": "Encounters",
-      "effects": "Effects"
+      "effects": "Effects",
+      "clocks": "Clocks"
     },
     "strip": {
       "label": "Battle commands",
@@ -298,7 +299,8 @@
         "hit": "Hit",
         "heal": "Heal",
         "ko": "KO",
-        "battleStart": "Battle start"
+        "battleStart": "Battle start",
+        "clock": "Clock completed"
       },
       "effectSounds": "Built-in effect sounds",
       "effectSoundsHint": "They play on impact. Custom effects have their own in the Video section."
@@ -1015,7 +1017,14 @@
       "light": "Light",
       "system": "Same as the computer"
     },
-    "modeHint": "The player screen and the game windows stay dark."
+    "modeHint": "The player screen and the game windows stay dark.",
+    "clocksHint": "The shape applies to the console and to the player screen.",
+    "clockShapes": {
+      "pie": "Whole pie",
+      "slices": "Separate slices",
+      "ring": "Ring with number"
+    },
+    "clockShape": "Shape of the clocks"
   },
   "settings": {
     "intro": "The look of the app, default picture and music timings of the scenes, backup and transfer of the library and, in the desktop app, the monitor of the player screen.",
@@ -1136,7 +1145,8 @@
       "assetsLabel": "Files",
       "assets_one": "{{count}} file, {{size}}",
       "assets_other": "{{count}} files, {{size}}",
-      "effectsLabel": "Effects"
+      "effectsLabel": "Effects",
+      "clocksLabel": "Clocks"
     },
     "addsHint": "Everything is added to your library: nothing is overwritten. Files and sheets you already have are not duplicated.",
     "withSettings": "Also replace sounds, timings and look",
@@ -1166,7 +1176,9 @@
       "open": "Open in the Regia",
       "effects_one": "{{count}} effect",
       "effects_other": "{{count}} effects",
-      "nothing": "Nothing new to import."
+      "nothing": "Nothing new to import.",
+      "clocks_one": "{{count}} clock",
+      "clocks_other": "{{count}} clocks"
     },
     "scope": {
       "areas": "Areas exported from a library.",
@@ -1819,5 +1831,49 @@
     "highRoll": "HR",
     "cost": "{{count}} MP",
     "part": "{{name}} ({{part}}/{{parts}})"
+  },
+  "clocks": {
+    "title": "Clocks",
+    "completedNow": "Completed!",
+    "progress": "{{done}} successes out of {{total}}",
+    "more_one": "and one more",
+    "more_other": "and {{count}} more",
+    "intro": "How the story is moving along. A campaign clock stays until you delete it; one that belongs to a scene or an encounter is deleted when the scene leaves the screen or the encounter ends.",
+    "new": "New clock",
+    "newShort": "New",
+    "showAll": "Show the players",
+    "hide": "Take off the screen",
+    "nothingToShow": "There are no clocks in progress to show.",
+    "campaign": "Campaign",
+    "onAir": "On air: {{name}}",
+    "completed": "Completed",
+    "completedHint": "Only you see them. Take a success away to reopen one.",
+    "empty": "No clocks. Create one: the players will see a slice fill up with every success.",
+    "resting": "The party is resting: clocks are available again when it ends.",
+    "add": "Add a success to {{name}}",
+    "remove": "Remove a success from {{name}}",
+    "show": "Show",
+    "showOne": "Show {{name}} to the players",
+    "hideOne": "Take {{name}} off the screen",
+    "actions": "More actions for {{name}}",
+    "edit": "Edit",
+    "delete": "Delete…",
+    "confirmDelete": "Delete “{{name}}”",
+    "moveToCampaign": "Move to the campaign",
+    "moveToOnAir": "Move to “{{name}}”",
+    "newTitle": "New clock",
+    "editTitle": "Edit clock",
+    "name": "Name",
+    "description": "Description (optional)",
+    "descriptionHint": "The players read it only in the detail of the clock.",
+    "total": "Successes, from {{min}} to {{max}}",
+    "done": "Already reached",
+    "owner": "Belongs to",
+    "ownerHint": "When the scene leaves the screen, or the encounter ends, the clock is deleted.",
+    "noArea": "No area",
+    "encounter": "{{name}} (encounter)",
+    "save": "Save",
+    "create": "Create",
+    "cancel": "Cancel"
   }
 }

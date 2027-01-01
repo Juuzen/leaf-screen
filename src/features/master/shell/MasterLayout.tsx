@@ -3,6 +3,7 @@ import { Outlet, useMatch } from 'react-router'
 import { usePartyWriteBack } from '@/app/library/hooks'
 import { useBattleShowLink } from '@/app/show/battleLink'
 import { useBattleTimer } from '@/app/show/battleTimer'
+import { useClocksOnAir } from '@/app/show/clocks'
 import { useLiveSceneRefresh } from '@/app/show/liveScene'
 import { useRestTimer } from '@/app/show/rest'
 import { useTextAutoHide } from '@/app/show/textAutoHide'
@@ -32,6 +33,7 @@ export function MasterLayout() {
   useBattleTimer()
   useAutoEnd()
   useRestTimer()
+  useClocksOnAir()
   useTextAutoHide()
   useCloseGuard()
   // The Regia has its own on-air monitor; the floating one would cover it.

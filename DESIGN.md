@@ -497,6 +497,13 @@ La **finitura** vale per ogni stile. Quella morbida è il resto di questo docume
 - **Il chiaro riguarda la plancia.** Schermo giocatori, monitor, card del campo e finestre di gioco restano scuri, perché hanno immagini sotto.
 - **Contrasti:** testo almeno 4,5:1, bordi dei campi e focus almeno 3:1 (fa eccezione il bordo dei campi nel tema predefinito).
 
+### Orologi
+
+- **Colori della finestra di gioco:** spicchi pieni nel bianco della cornice, vuoti scuri. Mai verde, ambra o azzurro, che sono di PV, Crisi e PM.
+- **La cornice segue lo stile:** anello (Classico), gemme (High), ottagono con tacche (Techno), petali e tralcio (Natural), ingranaggio (Steampunk). In pixel la torta è campionata su quadretti da 3px; lo Steampunk e le torte piccole della plancia sono ridisegnati per la griglia, con contorni scuri.
+- **Movimento senza lampi:** uno spicchio cresce dal centro o vi rientra (in pixel, a fasce). Al completamento gli spicchi respirano di bianco tre volte e resta un alone tenue nel colore della cornice.
+- **In plancia** stanno su un riquadro del colore della finestra, così si leggono anche sullo sfondo chiaro.
+
 ### Named Rules
 
 **La Regola del Semaforo.** Verde, ambra e rosso appartengono a PV, Crisi e KO. Non si usano per nient'altro sullo schermo dei giocatori, salvo il cuore rosso accanto a "PV" (la scritta resta chiara), così il colore di una barra si legge da tre metri senza leggere il numero.

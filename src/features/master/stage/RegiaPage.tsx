@@ -6,8 +6,9 @@ import { Link, useNavigate } from 'react-router'
 
 import { useAreas, useAreaScenes, useScene, useSceneCounts } from '@/app/library/hooks'
 import { library } from '@/app/library/library'
+import { useOnAirId } from '@/app/show/onAir'
 import { readLastArea } from '@/app/show/session'
-import { showStore, useBattleStore, useShowStore } from '@/app/store'
+import { showStore } from '@/app/store'
 import { createEncounter, createNarrativeScene, type Area, type Scene } from '@/domain'
 import { Button } from '@/shared/ui/Button'
 
@@ -45,14 +46,6 @@ function useGoLive() {
     if (scene.kind === 'battle') void sendEncounter(scene)
     else sendScene(scene)
   }
-}
-
-/** The scene or the encounter the players see now, by its id in the library. */
-function useOnAirId(): string | null {
-  const inBattle = useShowStore((s) => s.show.mode === 'battle')
-  const sceneId = useShowStore((s) => s.show.live?.sceneId ?? null)
-  const encounterId = useBattleStore((s) => s.battle.encounterId)
-  return inBattle ? encounterId : sceneId
 }
 
 /**

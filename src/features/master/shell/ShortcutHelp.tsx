@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useDismiss } from '@/shared/ui/useDismiss'
 
-import { SECTIONS } from './sections'
+import { NUMBERED_SECTIONS } from './sections'
 
 type Row = { keys: string[]; label: string }
 
@@ -78,7 +78,7 @@ export function ShortcutHelp() {
       rows: [
         {
           keys: ['Alt', '1…9, 0'],
-          label: t('master.strip.shortcutList.sections', { count: SECTIONS.length }),
+          label: t('master.strip.shortcutList.sections', { count: NUMBERED_SECTIONS.length }),
         },
         { keys: ['?'], label: t('master.strip.shortcutList.help') },
         { keys: ['F11'], label: t('master.strip.shortcutList.fullscreen') },

@@ -7,7 +7,13 @@ import { soundCues } from './sounds'
 
 const settings = (): SoundSettings => {
   const s = createDefaultSoundSettings()
-  s.system = { hit: 'snd-hit', heal: 'snd-heal', ko: 'snd-ko', battleStart: 'snd-start' }
+  s.system = {
+    hit: 'snd-hit',
+    heal: 'snd-heal',
+    ko: 'snd-ko',
+    battleStart: 'snd-start',
+    clock: null,
+  }
   s.effects.fire = 'snd-fire'
   return s
 }

@@ -12,6 +12,7 @@ import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { Toggle } from '@/shared/ui/fields'
 import { SplitButton } from '@/shared/ui/SplitButton'
 
+import { ClocksPopover } from '../clocks/ClocksPopover'
 import { AssetPicker } from '../assets/AssetPicker'
 import { useAudioPreview } from '../assets/audioPreview'
 import { FADE_CHOICES, OUTCOME_CHOICES } from '../scenes/secondsChoices'
@@ -180,6 +181,12 @@ export function GameCommands() {
       <ul className="flex flex-col gap-2">
         <li>
           <RestCommand />
+        </li>
+        <li>
+          <ClocksPopover
+            align="start"
+            triggerClassName="control relief inline-flex h-10 w-full items-center justify-center gap-1.5 bg-raised px-4 text-sm font-medium text-ink ring-1 ring-stroke hover:bg-hover focus-visible:outline-muted aria-expanded:bg-hover"
+          />
         </li>
       </ul>
     </section>

@@ -38,7 +38,7 @@ const day = (ms: number) => new Date(ms).toISOString().slice(0, 10)
 
 /**
  * Packs part or all of the library into a .leaf file. An area brings its scenes, the sheets
- * its battles use, the custom effects of their abilities and every file any of them shows or
+ * its battles use, their clocks, the custom effects of their abilities and every file any of them shows or
  * plays; a backup brings everything, with the sound settings, the scene timings
  * and the look of the app.
  */
@@ -46,14 +46,17 @@ export async function exportLibrary(
   scope: ExportScope,
   { library = defaultLibrary, now = Date.now }: Deps = {},
 ): Promise<ExportedFile> {
-  const [allAreas, allScenes, party, enemies, allEffects, allAssets] = await Promise.all([
-    library.listAreas(),
-    library.listScenes(),
-    library.listUnits('party'),
-    library.listUnits('enemy'),
-    library.listEffects(),
-    library.listAssets(),
-  ])
+  const [allAreas, allScenes, party, enemies, allEffects, allAssets, allClocks] = await Promise.all(
+    [
+      library.listAreas(),
+      library.listScenes(),
+      library.listUnits('party'),
+      library.listUnits('enemy'),
+      library.listEffects(),
+      library.listAssets(),
+      library.listClocks(),
+    ],
+  )
   const allUnits = [...party, ...enemies]
   const backup = scope.kind === 'backup'
   const wantedAreas = backup ? null : new Set(scope.kind === 'areas' ? scope.areaIds : [])
@@ -63,6 +66,12 @@ export async function exportLibrary(
   const scenes = backup
     ? allScenes
     : allScenes.filter((s) => s.areaId !== null && areaIds.has(s.areaId))
+
+  const sceneIds = new Set(scenes.map((s) => s.id))
+  // The clocks of the campaign belong to no area.
+  const clocks = backup
+    ? allClocks
+    : allClocks.filter((c) => c.sceneId !== null && sceneIds.has(c.sceneId))
 
   const unitIds = new Set(scenes.flatMap(sceneUnits))
   const units = backup ? allUnits : allUnits.filter((u) => unitIds.has(u.id))
@@ -104,6 +113,7 @@ export async function exportLibrary(
     effects,
     // A file whose bytes are gone (never expected) is left out rather than half-exported.
     assets: assets.filter((a) => files.has(a.id)),
+    clocks,
     settings,
   }
   const fileName = `${fileNameOf(manifest)}${LEAF_EXTENSION}`

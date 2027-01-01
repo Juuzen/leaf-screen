@@ -401,19 +401,52 @@ describe('import', () => {
   })
 
   it('a backup brings the look of the app, with the settings', async () => {
-    setTheme({ style: 'natural', finish: 'pixel', palette: 'teal', mode: 'light' })
+    const look = {
+      style: 'natural',
+      finish: 'pixel',
+      palette: 'teal',
+      mode: 'light',
+      clocks: 'ring',
+    } as const
+    setTheme(look)
     const { bytes } = await exportLibrary({ kind: 'backup' }, { library: source })
     setTheme(DEFAULT_THEME)
 
     await importLeaf(unpackLeaf(bytes), {}, { library: target })
     expect(useTheme.getState()).toEqual(DEFAULT_THEME)
     await importLeaf(unpackLeaf(bytes), { settings: true }, { library: target })
-    expect(useTheme.getState()).toEqual({
-      style: 'natural',
-      finish: 'pixel',
-      palette: 'teal',
-      mode: 'light',
+    expect(useTheme.getState()).toEqual(look)
+  })
+
+  it('an area brings the clocks of its scenes, a backup those of the campaign too', async () => {
+    const area = await source.createArea('Porto')
+    await source.addScene(createNarrativeScene('banchina', 'Banchina'), area.id)
+    const clock = { description: '', total: 6, done: 2 }
+    await source.addClock({ ...clock, name: 'della scena', sceneId: 'banchina' })
+    await source.addClock({ ...clock, name: 'della campagna', sceneId: null })
+
+    const part = await exportLibrary({ kind: 'areas', areaIds: [area.id] }, { library: source })
+    expect(part.manifest.clocks.map((c) => c.name)).toEqual(['della scena'])
+    const { bytes } = await exportLibrary({ kind: 'backup' }, { library: source })
+    expect(await importLeaf(unpackLeaf(bytes), {}, { library: target })).toMatchObject({
+      clocks: 2,
     })
+    const [scene] = await target.listScenes()
+    // Both of the same instant: by name.
+    expect(await target.listClocks()).toMatchObject([
+      { name: 'della campagna', sceneId: null },
+      { name: 'della scena', done: 2, sceneId: scene!.id },
+    ])
+  })
+
+  it('reads a file made before the clocks', async () => {
+    const { manifest } = await exportLibrary({ kind: 'backup' }, { library: source })
+    const { clocks: _, ...old } = manifest
+    const { clock: _sound, ...system } = manifest.settings!.sounds.system
+    const settings = { ...manifest.settings, sounds: { ...manifest.settings!.sounds, system } }
+    const read = unpackLeaf(packLeaf({ ...old, settings } as never, new Map())).manifest
+    expect(read.clocks).toEqual([])
+    expect(read.settings!.sounds.system.clock).toBeNull()
   })
 
   it('a backup from before the themes leaves the look as it is', async () => {

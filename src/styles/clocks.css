@@ -1,0 +1,247 @@
+/*
+ * The clocks (features/display/clock): pies in the colours of the game window. The movements change
+ * only opacity and scale, never a colour, so nothing flashes in a tint of its own.
+ */
+@layer components {
+  .clock-pies {
+    --clock-tone: var(--window-frame);
+    --clock-frame: color-mix(in oklab, var(--window-frame) 78%, var(--window-top));
+    @apply inline-flex shrink-0 items-center justify-center;
+  }
+
+  .clock-pie {
+    @apply relative inline-block shrink-0;
+  }
+
+  /* What ties the pies of one clock together. */
+  .clock-pie + .clock-pie {
+    margin-left: 12px;
+  }
+
+  .clock-pie + .clock-pie::before {
+    content: '';
+    position: absolute;
+    top: calc(50% - 3px);
+    right: calc(100% - 1px);
+    width: 14px;
+    height: 6px;
+    background: var(--clock-frame);
+  }
+
+  .clock-pie.small + .clock-pie {
+    margin-left: 5px;
+  }
+
+  .clock-pie.small + .clock-pie::before {
+    top: calc(50% - 1px);
+    width: 7px;
+    height: 2px;
+  }
+
+  .clock-pie svg {
+    @apply relative block overflow-visible;
+  }
+
+  .clock-line {
+    stroke: var(--clock-tone);
+  }
+
+  .clock-metal {
+    fill: var(--clock-frame);
+  }
+
+  .clock-deep {
+    fill: color-mix(in oklab, var(--window-deep) 70%, black);
+  }
+
+  .clock-core {
+    fill: var(--window-deep);
+  }
+
+  .clock-screw {
+    stroke: var(--window-deep);
+  }
+
+  .clock-full {
+    fill: var(--clock-tone);
+  }
+
+  .clock-light {
+    fill: color-mix(in oklab, var(--clock-tone) 55%, white);
+  }
+
+  .clock-shade {
+    fill: color-mix(in oklab, var(--clock-tone) 72%, var(--window-top));
+  }
+
+  .clock-empty {
+    fill: rgb(0 0 0 / 0.42);
+    stroke: color-mix(in oklab, var(--clock-tone) 38%, transparent);
+  }
+
+  [data-outlined] .clock-empty {
+    fill: color-mix(in oklab, black 55%, var(--window-top));
+    stroke: none;
+  }
+
+  [data-outlined='true'] .clock-empty {
+    fill: color-mix(in oklab, var(--window-top) 70%, var(--window-mid));
+  }
+
+  /* Numbers in the interface's font, whatever the style: it has figures all of one height. */
+  .clock-number {
+    @apply absolute inset-0 grid place-items-center leading-none font-bold text-window-strong tabular-nums;
+    font-family: var(--game-font-text, var(--console-font-text));
+    text-box: trim-both cap alphabetic;
+    text-shadow: none;
+  }
+
+  /* A success more: the slice grows from the middle. One less: it goes back there. */
+  .clock-grow {
+    animation: clock-grow 0.55s cubic-bezier(0.2, 0.75, 0.25, 1) var(--clock-delay) backwards;
+  }
+
+  .clock-shrink {
+    animation: clock-shrink 0.45s cubic-bezier(0.5, 0, 0.75, 0.3) var(--clock-delay) both;
+  }
+
+  /* In the pixel finish, one ring of squares after the other. */
+  .clock-grow.clock-squares {
+    animation: clock-appear 1ms linear calc(var(--clock-delay) + var(--step) * 0.11s) backwards;
+  }
+
+  .clock-shrink.clock-squares {
+    animation: clock-leave 1ms linear calc(var(--clock-delay) + var(--step) * 0.09s) both;
+  }
+
+  .clock-glow {
+    fill: white;
+    opacity: 0;
+  }
+
+  /* The halo: rings of squares, or a soft ring behind the pie, fainter. */
+  .clock-halo {
+    fill: var(--clock-tone);
+    opacity: 0;
+  }
+
+  .clock-halo > :nth-child(1) {
+    opacity: 0.45;
+  }
+
+  .clock-halo > :nth-child(2) {
+    opacity: 0.25;
+  }
+
+  .clock-halo > :nth-child(3) {
+    opacity: 0.1;
+  }
+
+  .clock-pie[data-finish-of='soft']::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -22%;
+    background: radial-gradient(
+      closest-side,
+      transparent 60%,
+      color-mix(in oklab, var(--clock-tone) 34%, transparent) 66%,
+      color-mix(in oklab, var(--clock-tone) 12%, transparent) 82%,
+      transparent
+    );
+    opacity: 0;
+  }
+
+  /* Complete: three breaths of white, then a halo stays. */
+  [data-celebrates] .clock-pie {
+    isolation: isolate;
+  }
+
+  [data-celebrates] .clock-glow {
+    animation: clock-glow 1.1s ease-in-out calc(var(--clock-delay) + 0.6s) 3;
+  }
+
+  [data-celebrates] .clock-filled {
+    animation: clock-breathe 1.1s ease-in-out calc(var(--clock-delay) + 0.6s) 3;
+  }
+
+  [data-celebrates] .clock-halo,
+  [data-celebrates] .clock-pie[data-finish-of='soft']::after {
+    opacity: 0.4;
+    animation: clock-halo 1.1s ease-in-out calc(var(--clock-delay) + 0.6s) 3 backwards;
+  }
+
+  [data-celebrates] [data-outlined] :is(.clock-glow, .clock-halo),
+  [data-celebrates] [data-outlined] .clock-filled {
+    animation-timing-function: steps(4);
+  }
+}
+
+@keyframes clock-grow {
+  from {
+    transform: scale(0);
+  }
+}
+
+@keyframes clock-shrink {
+  to {
+    transform: scale(0);
+  }
+}
+
+@keyframes clock-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes clock-leave {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes clock-glow {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  45%,
+  60% {
+    opacity: 1;
+  }
+}
+
+@keyframes clock-breathe {
+  0%,
+  100% {
+    opacity: 0.7;
+  }
+  45%,
+  60% {
+    opacity: 1;
+  }
+}
+
+@keyframes clock-halo {
+  0% {
+    opacity: 0;
+  }
+  45%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clock-pies :is(g, path),
+  .clock-pies .clock-pie::after {
+    animation: none !important;
+  }
+  .clock-shrink {
+    opacity: 0;
+  }
+}
