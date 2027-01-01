@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 
 import { isDesktop } from '@/app/platform/desktop'
+import { usePlayerWindowLink } from '@/app/platform/playerFullscreen'
 import { AssetSourceContext } from '@/app/assets/assetResolver'
 import { createEmptyShow } from '@/domain'
 import { EffectsFpsContext, FULL_FPS } from '@/effects'
@@ -41,8 +42,8 @@ function useSceneDemo(enabled: boolean) {
  * Player-facing screen. Read-only: it renders whatever the Master window publishes.
  * `#/display?demo=1` shows a sample encounter, handy to preview layouts and sprites;
  * `#/display?demo=scene` goes round sample scenes, a battle and a blackout, to see the
- * transitions. In the browser the first click unlocks audio playback (autoplay policy); the
- * desktop app needs no click.
+ * transitions. Opened from the Master, sound may start at once; a window opened by hand needs a
+ * first click to unlock it (autoplay policy). The desktop app needs no click.
  */
 export function DisplayPage() {
   const { t } = useTranslation()
@@ -61,6 +62,7 @@ export function DisplayPage() {
   const assets = useContext(AssetSourceContext)
   const demoAssets = useMemo(() => withDemoPictures(assets), [assets])
 
+  usePlayerWindowLink()
   useDisplaySync(!isDemo)
   useLibraryFeedSync()
   useProgramAudio(battle, show)
@@ -74,7 +76,10 @@ export function DisplayPage() {
   }, [isDemo, demo, showBattle, setShow])
 
   useEffect(() => {
-    if (isDesktop()) displayAudio()?.unlock()
+    // Resolves only once the browser lets sound start: until then "press to start" stays.
+    void displayAudio()
+      ?.unlock()
+      .then(() => setStarted(true))
   }, [])
 
   return (
@@ -101,7 +106,7 @@ export function DisplayPage() {
           <button
             type="button"
             onClick={() => {
-              displayAudio()?.unlock()
+              void displayAudio()?.unlock()
               setStarted(true)
             }}
             className="absolute inset-0 z-[2000] flex cursor-pointer flex-col items-center justify-center gap-6 bg-black/70 text-ink"

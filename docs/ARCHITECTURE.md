@@ -141,7 +141,7 @@ Libreria: **Motion** (`motion/react`). `MotionConfig reducedMotion="user"` rispe
 Si usa l'hash routing, che funziona offline e su qualsiasi host statico:
 
 - `#/master` è la plancia del GM e apre la **Regia** (`#/master/stage`). Le altre sezioni: `battle`, `party`, `enemies`, `audio`, `video`, `settings`; l'editor di una scena è `scenes/:sceneId` (`?new=1` mette il cursore sul nome). I vecchi indirizzi `screen` e `scenes` portano a `battle` e a `stage`;
-- `#/display` è lo schermo dei giocatori, aperto dal Master con `window.open`. Al primo clic sblocca l'audio. `?demo=1` mostra una battaglia di prova, `?demo=scene` le transizioni tra scene.
+- `#/display` è lo schermo dei giocatori, aperto dal Master con `window.open` (vedi [Schermo giocatori nel browser](#schermo-giocatori-nel-browser)). Aperto dalla plancia l'audio parte da solo; aperto a mano lo sblocca il primo clic. `?demo=1` mostra una battaglia di prova, `?demo=scene` le transizioni tra scene.
 
 ## Sincronizzazione Master → Display (fase 4)
 
@@ -301,6 +301,13 @@ La stessa web app, impacchettata con Electron per Windows (installer NSIS e port
 - **Sicurezza.** `contextIsolation`, `sandbox`, niente `nodeIntegration`; nessuna nuova finestra né navigazione fuori dall'app; permessi negati tranne lo schermo intero; un'istanza sola (due Master si contenderebbero lo stesso schermo e la stessa libreria); menu nascosto fuori dallo sviluppo.
 - **Aggiornamenti.** `electron-updater` controlla le GitHub Release all'avvio e ogni 6 ore, solo nell'app installata e nell'AppImage (non nella portable né in sviluppo). Scarica in sottofondo; la barra dei comandi mostra il download e poi **Riavvia e aggiorna**: l'app non si riavvia mai da sola durante una sessione. Il workflow `release.yml` parte a ogni push su `main`: se la versione di `package.json` non ha ancora un tag prepara una release in bozza, esegue i test, costruisce Windows e Linux e solo alla fine la pubblica, creando il tag. Una release incompleta non esiste mai. La CI rifiuta le PR verso `main` che non aumentano la versione.
 - **Dati separati.** Browser e app desktop hanno origini diverse, quindi librerie diverse: i dati si spostano con un backup `.leaf` (fase 16).
+
+## Schermo giocatori nel browser
+
+Solo Chromium (Chrome, Edge). Altrove, con un solo monitor o senza permesso, resta la finestra 1280×720 da spostare a mano.
+
+- **Monitor** (`app/platform/browserMonitors.ts`, Window Management API). Con più monitor "Apri schermo giocatori" chiede una volta il permesso e apre la finestra grande quanto il monitor scelto nelle Impostazioni, altrimenti il primo su cui non c'è la plancia. Il browser non dà ai monitor un identificativo stabile: la scelta (`leaf-screen.player-monitor`) ricorda nome, risoluzione e posizione, e se non corrisponde più torna automatica.
+- **Schermo intero** (`app/platform/playerFullscreen.ts`). Una pagina ci va solo dopo un clic fatto su di lei, e aprire un popup già a schermo intero non è possibile per un sito normale. Il pulsante "Schermo intero" della plancia cede quindi il proprio clic alla finestra dei giocatori (`postMessage` con `delegate: 'fullscreen'`). Serve la finestra vera, non il BroadcastChannel: ogni 2 s il Display si annuncia a `window.opener` e dice se è già a schermo intero, così il pulsante torna anche dopo un ricaricamento della plancia.
 
 ## Aree, scene e messa in onda (fase 11)
 

@@ -40,7 +40,7 @@ export type AttachedSound = { release: (fadeSeconds: number) => void }
 
 export type AudioEngine = {
   /** Call from a click: browsers only let a page make sound after a user gesture. */
-  unlock: () => void
+  unlock: () => Promise<void>
   setLevels: (levels: AudioLevels) => void
   /**
    * The music that should be playing (null: silence). A new run crossfades over its own fade,
@@ -306,7 +306,7 @@ export function createAudioEngine({
 
   return {
     unlock() {
-      void context.resume().then(() => {
+      return context.resume().then(() => {
         for (const element of [...attached, ...streams]) play(element)
       })
     },
