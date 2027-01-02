@@ -1,0 +1,293 @@
+import { ArrowLeft, Map as MapIcon, Trash2 } from 'lucide-react'
+import { useMemo, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, useNavigate } from 'react-router'
+
+import { useShowDefaults } from '@/app/library/hooks'
+import { library } from '@/app/library/library'
+import { useShowStore } from '@/app/store'
+import {
+  BLOCKED_CELL,
+  cellsOf,
+  DEFAULT_SHOW_DEFAULTS,
+  MAX_MAP_DESCRIPTION,
+  MAX_MAP_NAME,
+  paintCells,
+  WHOLE_MAP,
+  withGrid,
+  withPicture,
+  type CellKey,
+  type MapCellValue,
+  type MapGrid,
+  type WorldMap,
+} from '@/domain'
+import { Button } from '@/shared/ui/Button'
+import { TextAreaField, TextField } from '@/shared/ui/fields'
+
+import { AssetPicker } from '../assets/AssetPicker'
+import { AudioSection } from '../audio/AudioSection'
+import { SaveIndicator } from '../library/SaveIndicator'
+import { useAutosave } from '../library/useAutosave'
+import { EditorTabs } from '../scenes/EditorTabs'
+import { sectionPath } from '../shell/sections'
+import { sendMap } from '../stage/mapStage'
+import { useRegia } from '../stage/regiaStore'
+import { CellName } from './CellName'
+import { DeleteMapDialog } from './DeleteMapDialog'
+import { GridTab } from './GridTab'
+import { LevelsTab } from './LevelsTab'
+import { MapPad } from './MapPad'
+import { SendMapButton } from './SendMapButton'
+
+/** A file whose size the browser could not read. */
+const UNKNOWN_SIZE = { width: 1920, height: 1080 }
+
+export function MapEditorTopBar({ children }: { children?: ReactNode }) {
+  const { t } = useTranslation()
+  return (
+    <header className="flex flex-wrap items-center gap-x-6 gap-y-3">
+      <Link
+        to={sectionPath('maps')}
+        className="control inline-flex h-9 items-center gap-1.5 px-2 text-sm text-soft hover:bg-raised hover:text-ink-strong focus-visible:outline-focus"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        {t('maps.back')}
+      </Link>
+      <h2
+        id="map-editor-title"
+        className="flex items-center gap-2 font-heading text-2xl font-bold tracking-wide"
+      >
+        <MapIcon className="h-5 w-5 text-accent-ink" aria-hidden="true" />
+        {t('maps.title')}
+      </h2>
+      <div className="ml-auto flex flex-wrap items-center gap-2">{children}</div>
+    </header>
+  )
+}
+
+/**
+ * A map of the world: its picture, the grid over it, how dangerous each cell is, its sound.
+ * Saves by itself. What the players see of it is chosen in the Regia.
+ */
+export function MapEditor({ map, autoFocusName }: { map: WorldMap; autoFocusName?: boolean }) {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const defaults = useShowDefaults() ?? DEFAULT_SHOW_DEFAULTS
+  const [draft, setDraft] = useState(() => {
+    const { name, description, picture, grid, cells, tints, tintLowest, audio } = map
+    return { name, description, picture, grid, cells, tints, tintLowest, audio }
+  })
+  const set = (changes: Partial<typeof draft>) => setDraft((d) => ({ ...d, ...changes }))
+  /** As last painted, while grids are tried: each is laid on this, so trying loses nothing. */
+  const [painted, setPainted] = useState<Pick<WorldMap, 'grid' | 'cells'> | null>(null)
+  const [tab, setTab] = useState<'details' | 'grid' | 'levels' | 'audio'>(
+    map.picture ? 'levels' : 'details',
+  )
+  const [brush, setBrush] = useState<MapCellValue>(2)
+  const [view, setView] = useState(WHOLE_MAP)
+  const [deleting, setDeleting] = useState(false)
+  const onAir = useShowStore((s) => s.show.map?.mapId === map.id)
+
+  // A picture deleted from the library is cleared here too.
+  const [hadPicture, setHadPicture] = useState(map.picture !== null)
+  if (hadPicture !== (map.picture !== null)) {
+    setHadPicture(!hadPicture)
+    if (!map.picture) set({ picture: null })
+  }
+
+  const missing = draft.name.trim() === ''
+  const status = useAutosave(missing ? null : draft, (d) => library.updateMap(map.id, d))
+
+  const { picture, grid, cells } = draft
+  const all = useMemo(
+    () => (picture ? cellsOf(grid, picture).map((cell) => cell.key) : []),
+    [grid, picture],
+  )
+  const onMap = useMemo(() => new Set(all), [all])
+  const counts = useMemo(() => {
+    const found = Array.from({ length: BLOCKED_CELL + 1 }, () => 0)
+    for (const key of all) found[cells[key] ?? 0]!++
+    return found
+  }, [all, cells])
+
+  const changeGrid = (changes: Partial<MapGrid>) => {
+    const from = painted ?? { grid, cells }
+    setPainted(from)
+    set(withGrid({ ...from, picture }, { ...grid, ...changes }))
+  }
+  const paint = (keys: CellKey[]) => {
+    const inside = keys.filter((key) => onMap.has(key))
+    setDraft((d) => ({ ...d, cells: paintCells(d.cells, inside, brush) }))
+    setPainted(null)
+  }
+  const changePicture = async (assetId: string | null) => {
+    const asset = assetId ? await library.getAsset(assetId) : null
+    const next = assetId && {
+      assetId,
+      width: asset?.width || UNKNOWN_SIZE.width,
+      height: asset?.height || UNKNOWN_SIZE.height,
+    }
+    set(withPicture(draft, next || null))
+    setPainted(null)
+    setView(WHOLE_MAP)
+  }
+
+  return (
+    <section aria-labelledby="map-editor-title" className="flex flex-col gap-6">
+      <MapEditorTopBar>
+        <Button variant="danger-outline" onClick={() => setDeleting(true)}>
+          <Trash2 className="h-4 w-4" aria-hidden="true" />
+          {t('maps.delete')}
+        </Button>
+        <SendMapButton
+          map={{ id: map.id, picture }}
+          onSend={() => {
+            useRegia.getState().openMap(map.id)
+            sendMap(map.id)
+            void navigate(sectionPath('stage'))
+          }}
+        />
+      </MapEditorTopBar>
+
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+          <TextField
+            label={t('maps.name')}
+            placeholder={t('maps.namePlaceholder')}
+            value={draft.name}
+            maxLength={MAX_MAP_NAME}
+            autoFocus={autoFocusName}
+            onFocus={(e) => autoFocusName && e.currentTarget.select()}
+            onChange={(e) => set({ name: e.target.value })}
+            aria-invalid={missing || undefined}
+            className="min-w-[min(16rem,100%)] flex-1 [&_input]:h-12 [&_input]:font-display [&_input]:text-xl [&_input]:font-semibold"
+          />
+          {/* As wide as "Saving…", so the name does not resize while typing. */}
+          <div className="flex min-h-12 min-w-28 items-center">
+            <SaveIndicator status={status} />
+          </div>
+        </div>
+        {missing && <p className="text-xs text-danger-ink">{t('maps.nameMissing')}</p>}
+        {onAir && <p className="text-sm text-muted">{t('sceneEditor.liveHint')}</p>}
+      </div>
+
+      <div className="grid items-start gap-6 @4xl:grid-cols-[minmax(0,1fr)_22rem]">
+        {picture ? (
+          // In the shape of its picture, all in the window with what is above and under it.
+          <div
+            className="mx-auto w-full"
+            style={{
+              maxWidth: `calc(max(18rem, 100dvh - 20rem) * ${picture.width / picture.height})`,
+            }}
+          >
+            <MapPad
+              name={draft.name}
+              picture={picture}
+              map={draft}
+              showGrid
+              showLevels={tab === 'levels'}
+              view={view}
+              onView={setView}
+              frame={picture}
+              onPaint={tab === 'levels' ? paint : undefined}
+            >
+              {(hovered) =>
+                hovered !== null && tab === 'levels' ? (
+                  <CellName value={hovered} map={draft} />
+                ) : (
+                  <>
+                    {t('maps.cells', { count: all.length })}.{' '}
+                    {t(tab === 'levels' ? 'maps.paintHint' : 'maps.panHint')}
+                  </>
+                )
+              }
+            </MapPad>
+          </div>
+        ) : (
+          <p className="flex aspect-4/3 max-h-[60dvh] items-center justify-center rounded-lg border border-dashed border-edge px-6 text-center text-sm text-muted">
+            {t('maps.editor.noPicture')}
+          </p>
+        )}
+
+        <EditorTabs
+          label={t('maps.editor.tabs.label')}
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            {
+              key: 'details',
+              label: t('maps.editor.tabs.details'),
+              content: (
+                <div className="flex flex-col gap-5">
+                  <AssetPicker
+                    role="background"
+                    imagesOnly
+                    label={t('maps.editor.picture')}
+                    value={picture?.assetId ?? null}
+                    onChange={(assetId) => void changePicture(assetId)}
+                  >
+                    {picture && (
+                      <span className="text-sm text-muted tabular-nums">
+                        {t('maps.editor.pictureSize', picture)}
+                      </span>
+                    )}
+                  </AssetPicker>
+                  <TextAreaField
+                    label={t('maps.editor.description')}
+                    hint={t('maps.editor.descriptionHint')}
+                    rows={6}
+                    maxLength={MAX_MAP_DESCRIPTION}
+                    value={draft.description}
+                    onValueChange={(description) => set({ description })}
+                  />
+                </div>
+              ),
+            },
+            {
+              key: 'grid',
+              label: t('maps.editor.tabs.grid'),
+              content: (
+                <GridTab grid={grid} picture={picture ?? UNKNOWN_SIZE} onChange={changeGrid} />
+              ),
+            },
+            {
+              key: 'levels',
+              label: t('maps.editor.tabs.levels'),
+              content: (
+                <LevelsTab
+                  brush={brush}
+                  onBrush={setBrush}
+                  counts={counts}
+                  look={draft}
+                  onLook={set}
+                />
+              ),
+            },
+            {
+              key: 'audio',
+              label: t('maps.editor.tabs.audio'),
+              content: (
+                <>
+                  <p className="text-sm text-soft">{t('maps.editor.audioHint')}</p>
+                  <AudioSection
+                    audio={draft.audio}
+                    defaultFade={defaults.musicFadeSeconds}
+                    onChange={(audio) => set({ audio })}
+                  />
+                </>
+              ),
+            },
+          ]}
+        />
+      </div>
+
+      {deleting && (
+        <DeleteMapDialog
+          map={map}
+          onDeleted={() => void navigate(sectionPath('maps'))}
+          onClose={() => setDeleting(false)}
+        />
+      )}
+    </section>
+  )
+}

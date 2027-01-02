@@ -1,5 +1,5 @@
-import { Moon, Music } from 'lucide-react'
-import { useMemo, type RefObject } from 'react'
+import { Moon, Music, X } from 'lucide-react'
+import { useId, useMemo, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useAssetMeta } from '@/app/library/assetHooks'
@@ -21,6 +21,7 @@ function useOnAirStatus(): string {
   const phase = useBattleStore((s) => s.battle.phase)
   if (show.blackout.on) return t('stage.onAir.blackout')
   if (isResting(show)) return t('stage.onAir.rest')
+  if (show.map) return show.map.name
   if (show.mode === 'scene' && show.live) return show.live.name
   if (show.mode === 'battle') {
     return t(phase === 'ended' ? 'stage.onAir.ended' : 'stage.onAir.battle')
@@ -71,7 +72,8 @@ function NowPlaying() {
   const rest = show.rest?.fade ?? null
   const track = useAssetMeta((rest ?? show.audio.intro ?? show.audio.music)?.assetId ?? null)
   const ambient = rest ? 0 : show.audio.ambient.length
-  const videoSound = !rest && show.mode === 'scene' && (show.live?.media?.videoAudio ?? false)
+  const videoSound =
+    !rest && show.mode === 'scene' && !show.map?.under && (show.live?.media?.videoAudio ?? false)
   const playing = [
     track?.name,
     ambient > 0 ? t('stage.onAir.ambient', { count: ambient }) : null,
@@ -90,6 +92,30 @@ function NowPlaying() {
         {playing.length > 0 ? playing.join(' · ') : t('stage.onAir.noMusic')}
       </span>
     </p>
+  )
+}
+
+/** The way back to the scene under a map, with the scene's texts, effects and sound. */
+function CloseMapButton() {
+  const { t } = useTranslation()
+  const open = useShowStore((s) => s.show.map !== null)
+  const scene = useShowStore((s) => s.show.live?.name)
+  const dispatch = useShowStore((s) => s.dispatch)
+  if (!open) return null
+  return (
+    <button
+      type="button"
+      onClick={() => dispatch({ type: 'CLOSE_MAP' })}
+      className={`${WINDOW_BUTTON} ${WINDOW_ON}`}
+    >
+      <X className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <span className="shrink-0">{t('maps.regia.closeMap')}</span>
+      {scene && (
+        <span className="min-w-0 truncate text-xs font-medium opacity-80">
+          {t('maps.regia.over', { scene })}
+        </span>
+      )}
+    </button>
   )
 }
 
@@ -121,10 +147,11 @@ function BlackoutButton() {
  */
 function QuickCommands({ addRef }: { addRef: RefObject<HTMLDivElement | null> }) {
   const { t } = useTranslation()
+  const id = useId()
   return (
-    <section aria-labelledby="regia-quick" className="flex flex-col gap-1.5">
+    <section aria-labelledby={id} className="flex flex-col gap-1.5">
       <h3
-        id="regia-quick"
+        id={id}
         className="text-xs font-semibold tracking-wider text-window-muted/80 uppercase [text-shadow:none] short:sr-only"
       >
         {t('stage.onAir.quickCommands')}
@@ -149,15 +176,16 @@ export function OnAirPanel({ addRef }: { addRef: RefObject<HTMLDivElement | null
   const show = useShowStore((s) => s.show)
   const visible = useMemo(() => projectForPlayers(battle), [battle])
   const status = useOnAirStatus()
+  const id = useId()
 
   return (
     <section
-      aria-labelledby="regia-on-air"
+      aria-labelledby={id}
       className="jrpg-window flex h-auto flex-col gap-2.5 px-4 py-3 [--ornament-zoom:var(--ornament-tight)] short:gap-2 short:py-2.5"
     >
       <header className="flex items-center gap-2">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h2 id="regia-on-air" className="flex min-w-0 items-baseline gap-2">
+          <h2 id={id} className="flex min-w-0 items-baseline gap-2">
             <span
               aria-hidden="true"
               className="h-2 w-2 shrink-0 translate-y-[-1px] self-center rounded-full bg-tally"
@@ -173,6 +201,8 @@ export function OnAirPanel({ addRef }: { addRef: RefObject<HTMLDivElement | null
         </div>
         <BlackoutButton />
       </header>
+      {/* Above the monitor: there it stays in sight on a laptop too. */}
+      <CloseMapButton />
       <div aria-hidden="true" className="pointer-events-none rounded-lg ring-3 ring-tally">
         <ScaledStage>
           <ProgramScreen battle={visible} show={show} />

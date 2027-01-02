@@ -8,26 +8,34 @@ import { useShowStore } from '@/app/store'
 import {
   DEFAULT_SHOW_DEFAULTS,
   isResting,
+  isSceneShown,
   resolveLiveScene,
+  resolveMap,
+  WHOLE_MAP,
   type Encounter,
   type NarrativeScene as NarrativeSceneData,
   type Scene,
   type Unit,
   type UnitId,
+  type WorldMap,
 } from '@/domain'
 import {
   BattleScene as BattleStage,
   NarrativeScene,
   AmbienceLayer,
   HeadingText,
+  MapScreen,
   OverlayText,
   SceneEditingContext,
   ScaledStage,
 } from '@/features/display'
 import { Button } from '@/shared/ui/Button'
 
+import { SendMapButton } from '../maps/SendMapButton'
 import { previewBattle } from '../scenes/layout/previewBattle'
 import { BattleInProgressNote, SendEncounterButton } from '../scenes/SendEncounterButton'
+import { PlayerLayers } from './MapCommands'
+import { sendMap, useMapStage } from './mapStage'
 import { sendScene } from './sendScene'
 
 const PREVIEW_TIMING = { seconds: 0.3, delay: 0 }
@@ -50,7 +58,7 @@ function NarrativePreview({ scene }: { scene: NarrativeSceneData }) {
   const { t } = useTranslation()
   const defaults = useShowDefaults() ?? DEFAULT_SHOW_DEFAULTS
   const snapshot = useMemo(() => resolveLiveScene(scene, defaults), [scene, defaults])
-  const onAir = useShowStore((s) => s.show.mode === 'scene' && s.show.live?.sceneId === scene.id)
+  const onAir = useShowStore((s) => isSceneShown(s.show, scene.id))
   const resting = useShowStore((s) => isResting(s.show))
   const free = !onAir && !resting
 
@@ -136,12 +144,42 @@ function BattlePreview({ scene }: { scene: Encounter }) {
   )
 }
 
+/** A map as the players would see it, and what they see over its picture. */
+function MapPreview({ map }: { map: WorldMap }) {
+  const { t } = useTranslation()
+  const defaults = useShowDefaults() ?? DEFAULT_SHOW_DEFAULTS
+  const snapshot = useMemo(() => resolveMap(map, defaults), [map, defaults])
+  const gmView = useMapStage((s) => (s.follow ? s.view : null))
+  const openView = useShowStore((s) => (s.show.map?.mapId === map.id ? s.show.map.view : null))
+
+  return (
+    <>
+      <div aria-hidden="true" className="pointer-events-none rounded-lg ring-2 ring-accent/70">
+        <ScaledStage>
+          {snapshot && <MapScreen map={snapshot} view={gmView ?? openView ?? WHOLE_MAP} />}
+        </ScaledStage>
+      </div>
+      <SceneFacts scene={map}>{t('maps.regia.kind')}</SceneFacts>
+      {map.picture && <PlayerLayers map={map} inline />}
+      <SendMapButton
+        map={map}
+        onSend={() => sendMap(map.id)}
+        className="h-12 w-full text-base"
+        iconClassName="h-5 w-5"
+      >
+        <EnterKey />
+      </SendMapButton>
+    </>
+  )
+}
+
 /** Name, one fact (timing or line-up) and the sound. */
-function SceneFacts({ scene, children }: { scene: Scene; children: string }) {
+function SceneFacts({ scene, children }: { scene: Scene | WorldMap; children: string }) {
   const { t } = useTranslation()
   const { music, defaultMusicId, ambient } = scene.audio
   const track = useAssetMeta(music.find((m) => m.id === defaultMusicId)?.assetId ?? null)?.name
-  const videoSound = scene.kind === 'narrative' && (scene.media?.videoAudio ?? false)
+  const videoSound =
+    'kind' in scene && scene.kind === 'narrative' && (scene.media?.videoAudio ?? false)
   const sound = [
     track,
     ambient.length > 0 ? t('stage.onAir.ambient', { count: ambient.length }) : null,
@@ -166,17 +204,19 @@ function SceneFacts({ scene, children }: { scene: Scene; children: string }) {
 }
 
 /**
- * The selected scene or encounter before it goes on air. "Manda in onda" is the page's one
+ * The selected scene, encounter or map before it goes on air. "Manda in onda" is the page's one
  * primary command.
  */
-export function PreviewPanel({ scene }: { scene: Scene | null }) {
+export function PreviewPanel({ scene, map }: { scene: Scene | null; map: WorldMap | null }) {
   const { t } = useTranslation()
   return (
     <section aria-labelledby="regia-preview" className="flex flex-col gap-3 short:gap-2">
       <h2 id="regia-preview" className="text-xs font-semibold tracking-wider text-muted uppercase">
         {t('stage.preview.title')}
       </h2>
-      {scene === null ? (
+      {map ? (
+        <MapPreview map={map} />
+      ) : scene === null ? (
         <>
           <div className="flex aspect-video items-center justify-center rounded-lg bg-panel/60 px-8 text-center text-sm text-muted ring-1 ring-line">
             {t('stage.preview.empty')}

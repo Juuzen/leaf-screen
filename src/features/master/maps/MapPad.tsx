@@ -1,0 +1,258 @@
+import { Minus, Plus, Scan } from 'lucide-react'
+import {
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react'
+import { useTranslation } from 'react-i18next'
+
+import {
+  cellAt,
+  cellsBetween,
+  cellsPath,
+  MAX_MAP_ZOOM,
+  panMap,
+  WHOLE_MAP,
+  zoomMap,
+  type CellKey,
+  type MapCell,
+  type MapCellValue,
+  type MapPicture,
+  type MapSize,
+  type MapView,
+  type WorldMap,
+} from '@/domain'
+import { MapFrame } from '@/features/display'
+
+const ZOOM_STEP = 1.25
+/** How far the arrows move the map: a part of the frame's width. */
+const PAN_STEP = 0.05
+const ARROWS: Record<string, [number, number]> = {
+  ArrowLeft: [1, 0],
+  ArrowRight: [-1, 0],
+  ArrowUp: [0, 1],
+  ArrowDown: [0, -1],
+}
+
+const ZOOM_BUTTON =
+  'control inline-flex h-8 min-w-8 items-center justify-center gap-1.5 bg-field px-2 text-sm font-medium text-soft ring-1 ring-edge hover:bg-raised hover:text-ink-strong focus-visible:outline-focus disabled:text-dim disabled:hover:bg-field'
+
+type Props = {
+  name: string
+  picture: MapPicture
+  map: Pick<WorldMap, 'grid' | 'cells' | 'tints' | 'tintLowest'>
+  showGrid: boolean
+  showLevels: boolean
+  view: MapView
+  onView: (view: MapView) => void
+  /** The shape it is shown in: that of the picture, or of the players' screen. */
+  frame: MapSize
+  /** Pressing and dragging paints the cells instead of moving the map. */
+  onPaint?: (cells: CellKey[]) => void
+  /** Beside the zoom, under the map: told what the cell under the pointer is. */
+  children: (hovered: MapCellValue | null) => ReactNode
+}
+
+/**
+ * A map the GM works on. The wheel zooms on the pointer; dragging moves the map or paints, and
+ * then the other buttons, or Space, move it. With the focus, arrows and + − do the same.
+ */
+export function MapPad({
+  name,
+  picture,
+  map,
+  showGrid,
+  showLevels,
+  view,
+  onView,
+  frame,
+  onPaint,
+  children,
+}: Props) {
+  const { t } = useTranslation()
+  const { grid, cells, tints, tintLowest } = map
+  const pad = useRef<HTMLDivElement>(null)
+  const art = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ kind: 'pan' | 'paint'; x: number; y: number } | null>(null)
+  const space = useRef(false)
+  const [moving, setMoving] = useState(false)
+  const [hover, setHover] = useState<MapCell | null>(null)
+  const levels = useMemo(
+    () => (showLevels ? { cells, tints, tintLowest } : null),
+    [showLevels, cells, tints, tintLowest],
+  )
+
+  const zoom = (factor: number, at?: { x: number; y: number }) =>
+    onView(zoomMap(frame, picture, view, factor, at))
+
+  const onWheel = useEffectEvent((e: WheelEvent) => {
+    e.preventDefault()
+    const box = pad.current!.getBoundingClientRect()
+    zoom(2 ** (-e.deltaY / 400), {
+      x: ((e.clientX - box.left) / box.width) * frame.width,
+      y: ((e.clientY - box.top) / box.height) * frame.height,
+    })
+  })
+  // While the pointer is on the map Space is the map's, whatever button was pressed last.
+  const onSpace = useEffectEvent((e: globalThis.KeyboardEvent) => {
+    if (e.code !== 'Space' || !onPaint) return
+    if (e.type === 'keydown' && !pad.current!.matches(':hover')) return
+    if (e.target instanceof Element && e.target.closest('input, textarea')) return
+    if (e.type === 'keydown' || space.current) e.preventDefault()
+    space.current = e.type === 'keydown'
+  })
+  useEffect(() => {
+    const element = pad.current!
+    // React listens to the wheel without the right to stop the page from scrolling.
+    const wheel = (e: WheelEvent) => onWheel(e)
+    const key = (e: globalThis.KeyboardEvent) => onSpace(e)
+    element.addEventListener('wheel', wheel, { passive: false })
+    window.addEventListener('keydown', key)
+    window.addEventListener('keyup', key)
+    return () => {
+      element.removeEventListener('wheel', wheel)
+      window.removeEventListener('keydown', key)
+      window.removeEventListener('keyup', key)
+    }
+  }, [])
+
+  /** The point of the picture under a point of the window. */
+  const pictureAt = (x: number, y: number) => {
+    const box = art.current!.getBoundingClientRect()
+    return {
+      x: ((x - box.left) / box.width) * picture.width,
+      y: ((y - box.top) / box.height) * picture.height,
+    }
+  }
+
+  const onPointerDown = (e: PointerEvent) => {
+    const kind = !onPaint || e.button !== 0 || space.current ? 'pan' : 'paint'
+    e.currentTarget.setPointerCapture(e.pointerId)
+    drag.current = { kind, x: e.clientX, y: e.clientY }
+    if (kind === 'pan') setMoving(true)
+    else onPaint?.([cellAt(grid, pictureAt(e.clientX, e.clientY)).key])
+  }
+  const onPointerMove = (e: PointerEvent) => {
+    const at = pictureAt(e.clientX, e.clientY)
+    const from = drag.current
+    if (from?.kind === 'pan') {
+      const scale = frame.width / pad.current!.getBoundingClientRect().width
+      const by = { x: (e.clientX - from.x) * scale, y: (e.clientY - from.y) * scale }
+      onView(panMap(frame, picture, view, by))
+    } else if (from) {
+      onPaint?.(cellsBetween(grid, pictureAt(from.x, from.y), at))
+    }
+    if (from) drag.current = { ...from, x: e.clientX, y: e.clientY }
+    const inside = at.x >= 0 && at.y >= 0 && at.x <= picture.width && at.y <= picture.height
+    const cell = inside ? cellAt(grid, at) : null
+    if (cell?.key !== hover?.key) setHover(cell)
+  }
+  const onPointerUp = () => {
+    drag.current = null
+    setMoving(false)
+  }
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return
+    const step = ARROWS[e.key]
+    if (step) {
+      const [x, y] = step.map((n) => n * frame.width * PAN_STEP) as [number, number]
+      onView(panMap(frame, picture, view, { x, y }))
+    } else if (e.key === '+') zoom(ZOOM_STEP)
+    else if (e.key === '-') zoom(1 / ZOOM_STEP)
+    else return
+    e.preventDefault()
+  }
+
+  return (
+    <div className="flex flex-col gap-2.5">
+      <div
+        ref={pad}
+        role="application"
+        tabIndex={0}
+        aria-label={t('maps.map', { name })}
+        className={`relative w-full touch-none overflow-hidden rounded-lg bg-well ring-1 ring-line select-none focus-visible:outline-2 focus-visible:outline-focus ${
+          moving ? 'cursor-grabbing' : onPaint ? 'cursor-crosshair' : 'cursor-grab'
+        }`}
+        style={{ aspectRatio: `${frame.width} / ${frame.height}` }}
+        onContextMenu={(e) => e.preventDefault()}
+        onKeyDown={onKeyDown}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        onPointerLeave={() => setHover(null)}
+      >
+        <MapFrame
+          ref={art}
+          picture={picture}
+          grid={grid}
+          // The levels always bring the grid with them.
+          showGrid={showGrid || showLevels}
+          levels={levels}
+          view={view}
+          frame={frame}
+        >
+          {hover && !moving && (
+            <svg
+              viewBox={`0 0 ${picture.width} ${picture.height}`}
+              className="pointer-events-none absolute inset-0 h-full w-full"
+              aria-hidden="true"
+            >
+              <path
+                d={cellsPath(grid, [hover])}
+                fill="none"
+                stroke="white"
+                strokeWidth={picture.width / 400 / view.zoom}
+              />
+            </svg>
+          )}
+        </MapFrame>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0 text-sm text-muted">
+          {children(hover && (cells[hover.key] ?? 0))}
+        </div>
+        <div role="group" aria-label={t('maps.zoom')} className="ml-auto flex shrink-0 gap-1.5">
+          <button
+            type="button"
+            className={ZOOM_BUTTON}
+            aria-label={t('maps.zoomOut')}
+            title={t('maps.zoomOut')}
+            disabled={view.zoom <= 1}
+            onClick={() => zoom(1 / ZOOM_STEP)}
+          >
+            <Minus className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <output className="inline-flex w-12 items-center justify-center text-sm text-ink-soft tabular-nums">
+            {Math.round(view.zoom * 100)}%
+          </output>
+          <button
+            type="button"
+            className={ZOOM_BUTTON}
+            aria-label={t('maps.zoomIn')}
+            title={t('maps.zoomIn')}
+            disabled={view.zoom >= MAX_MAP_ZOOM}
+            onClick={() => zoom(ZOOM_STEP)}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className={ZOOM_BUTTON}
+            disabled={view.zoom === 1}
+            onClick={() => onView(WHOLE_MAP)}
+          >
+            <Scan className="h-4 w-4" aria-hidden="true" />
+            {t('maps.whole')}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}

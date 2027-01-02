@@ -202,10 +202,13 @@ export function LiveTextsButton() {
   const reading = useShowStore(
     (s) => anyTextVisible(s.show) || (s.show.quickText?.visible ?? false),
   )
+  // A map covers every text, the quick one too.
+  const mapOpen = useShowStore((s) => s.show.map !== null)
   return (
     <Popover
       label={t('texts.live.all')}
-      title={t('texts.live.title')}
+      title={t(mapOpen ? 'maps.regia.coversScene' : 'texts.live.title')}
+      disabled={mapOpen}
       align="start"
       triggerClassName={`${QUICK_COMMAND} ${reading ? WINDOW_ON : WINDOW_OFF}`}
       panelClassName="w-[min(24rem,calc(100vw-2rem))]"

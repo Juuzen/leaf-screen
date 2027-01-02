@@ -67,12 +67,13 @@ export function LiveEffectsButton() {
   const { t } = useTranslation()
   const effects = useShowStore((s) => s.show.effects)
   const chosen = useChosenEffects()
+  const mapOpen = useShowStore((s) => s.show.map !== null)
   const none = chosen.length === 0 && effects.length === 0
   return (
     <Popover
       label={t('ambience.title')}
-      title={t(none ? 'ambience.liveNone' : 'ambience.live')}
-      disabled={none}
+      title={t(mapOpen ? 'maps.regia.coversScene' : none ? 'ambience.liveNone' : 'ambience.live')}
+      disabled={none || mapOpen}
       align="start"
       triggerClassName={`${QUICK_COMMAND} ${effects.length > 0 ? WINDOW_ON : WINDOW_OFF}`}
       panelClassName="w-[min(28rem,calc(100vw-2rem))]"

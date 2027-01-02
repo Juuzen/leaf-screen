@@ -12,6 +12,8 @@ import { UnitLibraryPage } from './library/UnitLibraryPage'
 import { SceneEditorPage } from './scenes/SceneEditorPage'
 import { ScreenControlPage } from './screen/ScreenControlPage'
 import { SettingsPage } from './settings/SettingsPage'
+import { MapEditorPage } from './maps/MapEditorPage'
+import { MapsPage } from './maps/MapsPage'
 import { MasterLayout } from './shell/MasterLayout'
 import { RegiaPage } from './stage/RegiaPage'
 import { EffectEditorPage } from './studio/EffectEditorPage'
@@ -33,6 +35,8 @@ export function renderMaster(path = '/master/battle') {
           { path: 'scenes/:sceneId', element: <SceneEditorPage /> },
           { path: 'effects', element: <EffectsPage /> },
           { path: 'effects/:effectId', element: <EffectEditorPage /> },
+          { path: 'maps', element: <MapsPage /> },
+          { path: 'maps/:mapId', element: <MapEditorPage /> },
           { path: 'clocks', element: <ClocksPage /> },
           { path: 'audio', element: <AudioLibraryPage /> },
           { path: 'video', element: <VideoLibraryPage /> },
