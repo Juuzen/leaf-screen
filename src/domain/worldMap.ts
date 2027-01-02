@@ -210,7 +210,9 @@ export const MapSnapshotSchema = z.object({
   levels: z.object(levelsShape).nullable(),
   texts: z.array(MapTextSchema),
   /** null = hidden, or not on this map. */
-  party: z.object({ marker: PartyMarkerSchema, x: z.number(), y: z.number() }).nullable(),
+  party: z
+    .object({ marker: PartyMarkerSchema, x: z.number(), y: z.number(), left: z.boolean() })
+    .nullable(),
   audio: AudioPlanSchema,
   fadeSeconds: PictureFadeSchema,
 })

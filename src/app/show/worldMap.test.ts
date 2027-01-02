@@ -50,7 +50,7 @@ describe('a map goes on air', () => {
     await library.updateMap(map.id, { showLevels: true, cells: { '2,2': 4 } })
     await waitFor(() => expect(shown()?.levels?.cells).toEqual({ '2,2': 4 }))
     await library.updateWorldParty({ place: { mapId: map.id, x: 5, y: 6 } })
-    await waitFor(() => expect(shown()?.party).toEqual({ marker: 'travellers', x: 5, y: 6 }))
+    await waitFor(() => expect(shown()?.party).toMatchObject({ marker: 'travellers', x: 5, y: 6 }))
     // Gone to another map.
     await library.updateWorldParty({ place: { mapId: 'isole', x: 5, y: 6 } })
     await waitFor(() => expect(shown()?.party).toBeNull())

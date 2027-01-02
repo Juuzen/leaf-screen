@@ -100,19 +100,19 @@ describe('the maps of the library', () => {
 
   it('the party is in one place, which a larger picture keeps and a deleted map loses', async () => {
     const { map, picture } = await seed()
-    expect(await library.getWorldParty()).toEqual({ marker: 'travellers', place: null })
+    expect(await library.getWorldParty()).toMatchObject({ marker: 'travellers', place: null })
     await library.updateWorldParty({ place: { mapId: map.id, x: 100, y: 50 } })
-    await library.updateWorldParty({ marker: 'camp' })
+    await library.updateWorldParty({ marker: 'ship' })
     const hd = { assetId: picture.id, width: 4096, height: 3072 }
     await library.updateMap(map.id, (current) => withPicture(current, hd))
     const place = { mapId: map.id, x: 200, y: 100 }
-    expect(await library.getWorldParty()).toEqual({ marker: 'camp', place })
+    expect(await library.getWorldParty()).toMatchObject({ marker: 'ship', place })
 
     const other = await library.addMap(createWorldMap('Isole'))
     await library.deleteMap(other.id)
     expect((await library.getWorldParty()).place).toEqual(place)
     await library.deleteMap(map.id)
-    expect(await library.getWorldParty()).toEqual({ marker: 'camp', place: null })
+    expect(await library.getWorldParty()).toMatchObject({ marker: 'ship', place: null })
   })
 
   it('opens a library made before the maps (v10)', async () => {

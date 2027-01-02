@@ -46,6 +46,14 @@ function viewAt(frame: MapSize, picture: MapSize, zoom: number, left: number, to
   }
 }
 
+/** Brings a point of the picture to the middle of the frame, as far as its edges let it. */
+export function centreMap(frame: MapSize, picture: MapSize, at: MapPoint, zoom: number): MapView {
+  const { width, height } = placeMap(frame, picture, { zoom, x: 0.5, y: 0.5 })
+  const left = frame.width / 2 - (at.x / picture.width) * width
+  const top = frame.height / 2 - (at.y / picture.height) * height
+  return viewAt(frame, picture, zoom, left, top)
+}
+
 /** Moves the picture by some pixels of the frame. */
 export function panMap(frame: MapSize, picture: MapSize, view: MapView, by: MapPoint): MapView {
   const { left, top } = placeMap(frame, picture, view)

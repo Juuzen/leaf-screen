@@ -31,6 +31,7 @@ export function createSettingsLibrary(db: LibraryDb) {
           victory: { ...defaults.outcomes.victory, ...value?.outcomes?.victory },
           defeat: { ...defaults.outcomes.defeat, ...value?.outcomes?.defeat },
         },
+        travel: value?.travel,
       })
       return parsed.success ? parsed.data : defaults
     },
