@@ -3,8 +3,8 @@ import { z } from 'zod'
 import { BattleStateSchema, ShowStateSchema, type BattleEvent } from '@/domain'
 
 export { SYNC_CHANNEL_NAME } from '@/shared/lib/storageKeys'
-/** v10 (phase 39): each ending of a battle has its own words and time. */
-export const PROTOCOL_VERSION = 10
+/** v11 (phase 44): a map of the world over the scene. */
+export const PROTOCOL_VERSION = 11
 
 const version = z.literal(PROTOCOL_VERSION)
 const displayId = z.string().min(1)

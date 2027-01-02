@@ -244,10 +244,10 @@ describe('Master ↔ Display sync', () => {
     })
 
     // A Display left open during an update could not read the battle: it must reload.
-    it('is a protocol of its own since each ending has its words and time', () => {
+    it('is a protocol of its own since a map can be over the scene', () => {
       const hello = { type: 'HELLO', displayId: 'x' }
-      expect(parseSyncMessage({ ...hello, v: 9 })).toBeNull()
-      expect(parseSyncMessage({ ...hello, v: 10 })).not.toBeNull()
+      expect(parseSyncMessage({ ...hello, v: 10 })).toBeNull()
+      expect(parseSyncMessage({ ...hello, v: 11 })).not.toBeNull()
     })
 
     it('refuses a snapshot of the previous protocol', () => {

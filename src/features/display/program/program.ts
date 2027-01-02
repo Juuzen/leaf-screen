@@ -19,6 +19,9 @@ export function programOf(show: ShowState | null): Program {
 /** With reduced motion, crossfades stay short (a fade is not movement, but it is time). */
 export const REDUCED_MOTION_MAX_SECONDS = 0.2
 
+/** A picture slow to load does not hold the crossfade back longer than this. */
+export const READY_TIMEOUT_MS = 1500
+
 /**
  * How long the picture waits before changing: behind a transition, until it covers the screen.
  * With reduced motion there are no transitions.

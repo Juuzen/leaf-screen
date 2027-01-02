@@ -10,20 +10,22 @@ type Props = {
   scene: LiveScene
   /** Called once the scene can be shown: its picture loaded, or it has none. */
   onReady?: () => void
+  /** Its video keeps playing without a sound: something with its own covers it. */
+  hushed?: boolean
 }
 
 /**
  * A narrative scene on the player screen: its picture (image, animated GIF or looping video)
  * over the whole stage. A scene without a picture, or whose file is gone, is black.
  */
-export function NarrativeScene({ scene, onReady }: Props) {
+export function NarrativeScene({ scene, onReady, hushed = false }: Props) {
   const asset = useAssetLoad(scene.media?.assetId ?? null)
   const picture = asset && (asset.kind === 'image' || asset.kind === 'video') ? asset : null
   // Nothing to wait for: no picture, a missing file, or one that is not a picture.
   const nothingToLoad = asset !== undefined && picture === null
   // A video may bring its own sound, on the player screen only.
   const withSound = picture?.kind === 'video' && (scene.media?.videoAudio ?? false)
-  const videoSound = useVideoSound(withSound ? scene.fadeSeconds : null)
+  const videoSound = useVideoSound(withSound ? scene.fadeSeconds : null, hushed)
 
   useEffect(() => {
     if (nothingToLoad) onReady?.()

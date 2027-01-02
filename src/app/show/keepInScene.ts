@@ -24,7 +24,8 @@ export async function keepInScene(
   { library = defaultLibrary, store = defaultShowStore }: Deps = {},
 ): Promise<boolean> {
   const { show } = store.getState()
-  if (show.mode !== 'scene' || !show.live) return false
+  // What is added over the sound of a map is not of the scene under it.
+  if (show.mode !== 'scene' || !show.live || show.map?.under) return false
   const { sceneId } = show.live
 
   /** Read and written in one go, so that keeping two things in a row loses neither. */

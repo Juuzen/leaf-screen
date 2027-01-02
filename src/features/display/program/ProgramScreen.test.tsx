@@ -25,8 +25,14 @@ import type { ResolvedAsset } from '@/app/assets/assetResolver'
 import { ambienceLoader, TRANSITION_COVERED_AT, transitionLoader } from '@/effects'
 
 import { demoBattle } from '../demo/demoBattle'
-import { changeDelayOf, fadeSecondsOf, programOf, REDUCED_MOTION_MAX_SECONDS } from './program'
-import { ProgramScreen, READY_TIMEOUT_MS } from './ProgramScreen'
+import {
+  changeDelayOf,
+  fadeSecondsOf,
+  programOf,
+  READY_TIMEOUT_MS,
+  REDUCED_MOTION_MAX_SECONDS,
+} from './program'
+import { ProgramScreen } from './ProgramScreen'
 
 function scene(id: string, patch: Partial<NarrativeScene> = {}): LiveScene {
   const base = createNarrativeScene(id, id) as NarrativeScene
