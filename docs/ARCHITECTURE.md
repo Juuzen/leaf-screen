@@ -635,6 +635,17 @@ Le sezioni sopra che parlano di preparazione, "Inizia battaglia", "Termina scena
 - **Regia** (`master/stage`): `MapColumn` sotto le aree, `MapPanel` al posto delle scene, "Espandi" con gli stessi comandi in un dialogo. `mapStage` tiene ciò che inquadra e vede il GM, e lo manda ai giocatori al massimo dieci volte al secondo; il Display raccorda il movimento. Con una mappa aperta Testi ed Effetti sono spenti.
 - **Versioni**: Dexie v11, protocollo v11. I file `.leaf` hanno `maps`, facoltativo e solo nel backup: `LEAF_VERSION` resta 2. Allo show basta il valore predefinito, e così ai campi aggiunti alle mappe dopo la prima stesura.
 
+## Viaggio del party (fase 45)
+
+- **Stato** (`domain/travel.ts`, `ShowState.travel`): `LiveTravel` ha le celle del percorso (i loro centri, in pixel dell'immagine), il giorno, la fase e gli esiti. Fasi: `planning` (il GM sceglie le celle), `rolling` (i giocatori tirano per la cella in cui stanno per entrare), `outcome` (il party è arrivato e il GM racconta). Sta accanto a `map`, non dentro: se la mappa si chiude per una scena o un incontro, il viaggio è in pausa e resta. `shownTravel` dice se i giocatori lo stanno guardando. Si conserva ricaricando la pagina; un'app aperta da capo parte senza niente in onda, viaggio compreso.
+- **Percorso**: `neighboursOf` dà le celle che condividono un lato, in ogni griglia. Nessun limite sulle celle impraticabili: non hanno un dado, e l'esito lo decide il GM.
+- **Un giorno** (`app/show/travel.ts`): `tellTravel` segna l'esito, sposta il party anche nella libreria e manda nello stesso comando la nuova inquadratura, così camera e party partono insieme. `level` viaggia nello stato perché i giocatori devono sapere che dado tirare anche con la difficoltà nascosta.
+- **Da solo**: `startTravelTimer` fa partire la musica quando il party arriva (`arrivesAt`) e prosegue 5 secondi dopo un esito "nessuno" (`goesOnAt`). Con lo schermo nero o durante un riposo aspetta. `keepTravel` segue le modifiche alla mappa: un'altra difficoltà cambia il dado, un'altra griglia chiude il viaggio.
+- **Musiche**: `SoundSettings.travel`, una per la scoperta e una per il pericolo, come vittoria e sconfitta. `telling` ricorda cosa suonava: proseguendo torna, a meno che il GM non abbia scelto altro.
+- **Disegno** (`features/display/map`): `useWalk` muove party e inquadratura lungo la linea di `routePoint`, un fotogramma alla volta. `TravelRoute` disegna i trattini, `TravelLayer` la finestra del tiro e i banner, dal lato dove il party non c'è.
+- **Segnaposto**: Viandanti, Veliero e Aeronave. Gli ultimi due hanno un file `-going` per attraversare una cella, lungo quanto `WALK_SECONDS`, su un canvas più largo per la scia (`MARKER_WAY`); verso sinistra si specchiano. `banner`, `camp`, `crystal` e `lantern` restano nella cartella ma non si possono scegliere.
+- **Versioni**: nessuna nuova. I campi nuovi di show, suoni e party hanno un valore predefinito.
+
 ## Roadmap
 
 | Fase | Contenuto                                                                                                                                                                        | Stato |
@@ -683,3 +694,4 @@ Le sezioni sopra che parlano di preparazione, "Inizia battaglia", "Termina scena
 | 42   | Incontri di soli nemici: chi scende in campo si sceglie a "Manda in onda"; tabella con filtri ed etichette, anteprima dell'ingresso                                              | ✅    |
 | 43   | Orologi della campagna, delle scene e degli incontri: torte a spicchi per ogni stile, finestra e avvisi sullo schermo giocatori, gestione da Regia, Battaglia e sezione propria  | ✅    |
 | 44   | Mappe del mondo sopra la scena: griglia, difficoltà dei Tiri di Viaggio dipinte sulle celle, testi, posizione del party, audio proprio, zoom della Regia che i giocatori seguono | ✅    |
+| 45   | Viaggio del party: percorso sulla mappa, un Tiro di Viaggio al giorno con esito e musica, pausa e ripresa                                                                        | ✅    |
