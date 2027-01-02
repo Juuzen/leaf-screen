@@ -12,7 +12,7 @@ import {
 import { MapSwatch } from '@/features/display'
 import { Slider, Toggle } from '@/shared/ui/fields'
 
-import { cellNameKey } from './cellName'
+import { cellNameKey } from './cellNameKey'
 import { CHOICE, CHOICE_OFF, CHOICE_ON, LABEL } from './styles'
 
 type Look = Pick<WorldMap, 'tints' | 'tintLowest'>

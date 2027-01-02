@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { MAP_LEVELS, type MapCellValue, type WorldMap } from '@/domain'
 import { MapSwatch } from '@/features/display'
 
-import { cellNameKey } from './cellName'
+import { cellNameKey } from './cellNameKey'
 
 /** A kind of cell: how it looks, its name and its die. */
 export function CellName({

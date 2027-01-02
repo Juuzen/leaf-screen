@@ -94,4 +94,11 @@ describe('a map on the player screen', () => {
       for (const d of shapes) expect(d).toMatch(/^M[-\d]/)
     },
   )
+
+  // With `evenodd`, a leaf lying over its arm cuts a hole in it.
+  it.each(STYLES)('the parts of the cross add up where they overlap, style %s', (style) => {
+    setTheme({ ...DEFAULT_THEME, style })
+    const { container } = show(open({ showLevels: true, cells: { '4,4': BLOCKED_CELL } }))
+    expect(container.querySelector('defs path[fill-rule="evenodd"]')).toBeNull()
+  })
 })
