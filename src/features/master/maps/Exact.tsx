@@ -45,7 +45,7 @@ export function Exact({ label, value, min, max, step = 1, unit, onChange }: Exac
           }}
           onBlur={() => setTyped(null)}
         />
-        <span aria-hidden="true" className="w-4">
+        <span aria-hidden="true" className="min-w-4 whitespace-nowrap">
           {unit}
         </span>
       </span>

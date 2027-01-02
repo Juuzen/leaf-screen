@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { library } from '@/app/library/library'
 import { setTravelPath } from '@/app/show/travel'
 import { useShowStore } from '@/app/store'
-import { shownTravel, type WorldMap } from '@/domain'
+import { resolveFog, shownTravel, type WorldMap } from '@/domain'
 import { Toggle } from '@/shared/ui/fields'
 
 import { CellName } from '../maps/CellName'
@@ -44,7 +44,7 @@ function GridToggle({
 
 export function MyLayers() {
   const { t } = useTranslation()
-  const { showGrid, showLevels, showTexts } = useMapStage()
+  const { showGrid, showLevels, showTexts, showFog } = useMapStage()
   const set = useMapStage.setState
   return (
     <fieldset className="grid gap-2.5">
@@ -59,6 +59,11 @@ export function MyLayers() {
         label={t('maps.regia.texts')}
         checked={showTexts}
         onChange={(on) => set({ showTexts: on })}
+      />
+      <Toggle
+        label={t('maps.regia.fog')}
+        checked={showFog}
+        onChange={(on) => set({ showFog: on })}
       />
     </fieldset>
   )
@@ -95,6 +100,11 @@ export function PlayerLayers({ map }: { map: WorldMap }) {
         label={t('maps.regia.levels')}
         checked={map.showLevels}
         onChange={(showLevels) => set({ showLevels })}
+      />
+      <Toggle
+        label={t('maps.regia.fog')}
+        checked={map.showFog}
+        onChange={(showFog) => set({ showFog })}
       />
     </fieldset>
   )
@@ -150,7 +160,7 @@ export function FollowToggle() {
 /** The selected map in the shape of the players' screen: framing it frames theirs. */
 export function StageMap({ map }: { map: WorldMap }) {
   const { t } = useTranslation()
-  const { view, showGrid, showLevels, showTexts, placing } = useMapStage()
+  const { view, showGrid, showLevels, showTexts, showFog, placing } = useMapStage()
   const { party, moveParty } = usePartyOn(map.id)
   const travel = useShowStore((s) => shownTravel(s.show))
   const here = travel?.mapId === map.id ? travel : null
@@ -166,6 +176,7 @@ export function StageMap({ map }: { map: WorldMap }) {
       onView={setMapView}
       frame={SCREEN}
       texts={showTexts ? map.texts : []}
+      fog={showFog && map.showFog ? resolveFog(map, party) : null}
       party={party}
       travel={here}
       onPath={here?.phase === 'planning' ? setTravelPath : undefined}

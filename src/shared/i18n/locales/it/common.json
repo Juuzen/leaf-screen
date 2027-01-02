@@ -1066,7 +1066,7 @@
     "title": "Licenza di Fabula Ultima",
     "notice": "$t(app.title) è una produzione indipendente di Michele Rega e non è affiliata a Need Games né a Rooster Games. È pubblicata secondo la Fabula Ultima Third-Party Tabletop License 1.0. Fabula Ultima è un gioco di ruolo creato da Emanuele Galletto e pubblicato da Need Games. Fabula Ultima è © Need Games e Rooster Games.",
     "requires": "$t(app.title) richiede il Manuale Base di Fabula Ultima.",
-    "ai": "Questa app contiene materiale generato con l’intelligenza artificiale: codice, testi dell’interfaccia, icone, segnaposto, cornici e motivi degli stili.",
+    "ai": "Questa app contiene materiale generato con l’intelligenza artificiale: codice, testi dell’interfaccia, icone, segnaposto, nebbia delle mappe, cornici e motivi degli stili.",
     "read": "Testo della licenza:",
     "components": "Testi completi delle licenze",
     "componentsFailed": "Licenze non disponibili."
@@ -1918,7 +1918,7 @@
     "edit": "Modifica",
     "delete": "Elimina",
     "deleteTitle": "Eliminare «{{name}}»?",
-    "deleteText": "Spariscono la mappa, la griglia, le difficoltà e i testi. Se il party è qui, resta senza una posizione. L’immagine resta in libreria. Se la mappa è in onda, resta sullo schermo finché non la chiudi.",
+    "deleteText": "Spariscono la mappa, la griglia, le difficoltà, la nebbia e i testi. Se il party è qui, resta senza una posizione. L’immagine resta in libreria. Se la mappa è in onda, resta sullo schermo finché non la chiudi.",
     "noPicture": "Senza immagine",
     "legend": "Tiri di Viaggio",
     "levels": {
@@ -1944,6 +1944,7 @@
         "details": "Dettagli",
         "grid": "Griglia",
         "levels": "Difficoltà",
+        "fog": "Nebbia",
         "texts": "Testi",
         "audio": "Audio"
       },
@@ -1998,7 +1999,8 @@
       "coversScene": "Con una mappa aperta i testi e gli effetti della scena sono nascosti",
       "name": "Nome",
       "party": "Party",
-      "texts": "Testi"
+      "texts": "Testi",
+      "fog": "Nebbia"
     },
     "texts": {
       "handle": "Testo: {{text}}. Trascina, o usa le frecce, per spostarlo.",
@@ -2036,6 +2038,45 @@
       "move": "Sposta",
       "cancel": "Annulla",
       "remove": "Togli"
+    },
+    "fog": {
+      "show": "Nebbia per i giocatori",
+      "showHint": "Copre immagine e testi lontano dal party. Griglia e difficoltà restano sopra.",
+      "away": "Il party non è su questa mappa: la nebbia copre tutto, tranne le celle visitate e quelle visibili.",
+      "style": "Stile",
+      "styles": {
+        "mist": "Nebbia",
+        "clouds": "Nuvole",
+        "dark": "Tenebre",
+        "parchment": "Pergamena",
+        "aether": "Etere"
+      },
+      "clear": "Visibile intorno al party",
+      "halves_one": "mezza cella",
+      "halves_other": "mezze celle",
+      "cells_one": "cella",
+      "cells_other": "celle",
+      "fade": "Si infittisce in",
+      "halo": "Penombra intorno alle visitate",
+      "opacity": "Opacità massima",
+      "keep": "Ricorda le celle visitate",
+      "keepHint": "Quelle attraversate nei viaggi restano sgombre, con la penombra intorno.",
+      "visited_one": "{{count}} cella attraversata",
+      "visited_other": "{{count}} celle attraversate",
+      "forget": "Dimentica",
+      "byHand": "Celle a mano",
+      "byHandHint": "Scegli un segno, poi tieni premuto sulla mappa e passa sopra le celle.",
+      "brush": "Segno per le celle",
+      "brushes": {
+        "open": "Visibile",
+        "closed": "Coperta",
+        "auto": "Segue il party"
+      },
+      "brushHints": {
+        "open": "Sempre sgombra",
+        "closed": "Si scopre solo da vicino",
+        "auto": "Toglie il segno"
+      }
     }
   },
   "travel": {

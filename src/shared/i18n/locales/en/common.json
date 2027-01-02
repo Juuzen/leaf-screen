@@ -1066,7 +1066,7 @@
     "title": "Fabula Ultima license",
     "notice": "$t(app.title) is an independent production by Michele Rega and is not affiliated with Need Games or Rooster Games. It is published under the Fabula Ultima Third-Party Tabletop License 1.0. Fabula Ultima is a roleplaying game created by Emanuele Galletto and published by Need Games. Fabula Ultima is © Need Games and Rooster Games.",
     "requires": "$t(app.title) requires the Fabula Ultima Core Rulebook.",
-    "ai": "This app contains AI-generated content: code, interface texts, icons, map markers, frames and patterns of the styles.",
+    "ai": "This app contains AI-generated content: code, interface texts, icons, map markers, map fog, frames and patterns of the styles.",
     "read": "Text of the license:",
     "components": "Full texts of the licenses",
     "componentsFailed": "Licenses not available."
@@ -1944,6 +1944,7 @@
         "details": "Details",
         "grid": "Grid",
         "levels": "Difficulty",
+        "fog": "Fog",
         "texts": "Texts",
         "audio": "Audio"
       },
@@ -1998,7 +1999,8 @@
       "coversScene": "While a map is open, the texts and effects of the scene are hidden",
       "name": "Name",
       "party": "Party",
-      "texts": "Texts"
+      "texts": "Texts",
+      "fog": "Fog"
     },
     "texts": {
       "handle": "Text: {{text}}. Drag it, or use the arrows, to move it.",
@@ -2036,6 +2038,45 @@
       "move": "Move",
       "cancel": "Cancel",
       "remove": "Remove"
+    },
+    "fog": {
+      "show": "Fog for the players",
+      "showHint": "Covers picture and texts far from the party. Grid and difficulty stay on top.",
+      "away": "The party is not on this map: the fog covers everything, except visited and visible cells.",
+      "style": "Style",
+      "styles": {
+        "mist": "Mist",
+        "clouds": "Clouds",
+        "dark": "Darkness",
+        "parchment": "Parchment",
+        "aether": "Aether"
+      },
+      "clear": "Visible around the party",
+      "halves_one": "half cell",
+      "halves_other": "half cells",
+      "cells_one": "cell",
+      "cells_other": "cells",
+      "fade": "Thickens over",
+      "halo": "Half-light around visited cells",
+      "opacity": "Maximum opacity",
+      "keep": "Remember visited cells",
+      "keepHint": "Those crossed on journeys stay clear, with the half-light around them.",
+      "visited_one": "{{count}} cell crossed",
+      "visited_other": "{{count}} cells crossed",
+      "forget": "Forget",
+      "byHand": "Cells by hand",
+      "byHandHint": "Choose a mark, then hold down on the map and move over the cells.",
+      "brush": "Mark for the cells",
+      "brushes": {
+        "open": "Visible",
+        "closed": "Covered",
+        "auto": "Follows the party"
+      },
+      "brushHints": {
+        "open": "Always clear",
+        "closed": "Clears only from nearby",
+        "auto": "Removes the mark"
+      }
     }
   },
   "travel": {
