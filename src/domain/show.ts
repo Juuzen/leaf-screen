@@ -15,6 +15,7 @@ import {
   enterPlan,
   LiveAudioSchema,
   resolveAudio,
+  restoreAudio,
   SILENCE,
   SILENT_PLAN,
   startMusic,
@@ -42,11 +43,13 @@ import {
 } from './clock'
 import { PictureFadeSchema } from './fades'
 import { HEADING_ID, LiveHeadingSchema, resolveHeading } from './heading'
-import { LiveRestSchema, type LiveRest } from './rest'
+import type { MapView } from './mapView'
+import { isResting, LiveRestSchema, type LiveRest } from './rest'
 import { SceneMediaSchema, type NarrativeScene } from './scene'
 import { DEFAULT_SHOW_DEFAULTS, type ShowDefaults } from './showDefaults'
 import { LiveStudySchema, studyEntries, type LiveStudy } from './study'
 import { MAX_TEXT_LENGTH, TextOverlaySchema, TextStyleSchema } from './text'
+import { hasOwnSound, LiveMapSchema, type LiveMap, type MapSnapshot } from './worldMap'
 
 /**
  * The narrative scene on the player screen, as a snapshot: every timing already resolved
@@ -104,12 +107,18 @@ export const ShowStateSchema = z.object({
   effectsFadeSeconds: PictureFadeSchema.default(MANUAL_EFFECT_FADE_SECONDS),
   /** The music and the ambient sounds playing now. */
   audio: LiveAudioSchema,
+  /** A map open over the scene, which waits under it with its texts and effects; null = none. */
+  map: LiveMapSchema.nullable().default(null),
   /** The party is resting, over everything else on air; null otherwise. */
   rest: LiveRestSchema.nullable().default(null),
   /** The clocks the players may see, and what of them is on screen. */
   clocks: LiveClocksSchema.default(NO_CLOCKS),
 })
 export type ShowState = z.infer<typeof ShowStateSchema>
+
+/** Whether the players are seeing this scene: on air, with no map over it. */
+export const isSceneShown = (show: ShowState, sceneId: string): boolean =>
+  show.mode === 'scene' && show.map === null && show.live?.sceneId === sceneId
 
 export function createEmptyShow(): ShowState {
   return {
@@ -125,6 +134,7 @@ export function createEmptyShow(): ShowState {
     effects: [],
     effectsFadeSeconds: MANUAL_EFFECT_FADE_SECONDS,
     audio: SILENCE,
+    map: null,
     rest: null,
     clocks: NO_CLOCKS,
   }
@@ -174,6 +184,12 @@ export type ShowCommand =
   | { type: 'END_INTRO' }
   /** Back to the narrative scene that was on before the battle. */
   | { type: 'EXIT_BATTLE' }
+  /** Opens a map over the scene, or over black. Not over a battle, nor while the screen rests. */
+  | { type: 'OPEN_MAP'; map: MapSnapshot; view: MapView }
+  /** The open map was edited, or the GM shows more or less of it. */
+  | { type: 'REFRESH_MAP'; map: MapSnapshot }
+  | { type: 'SET_MAP_VIEW'; view: MapView }
+  | { type: 'CLOSE_MAP' }
   /** The party rests: what is on air waits under it, and comes back as it was. */
   | { type: 'START_REST'; rest: LiveRest }
   | { type: 'END_REST' }
@@ -207,6 +223,23 @@ function initialVisibility(scene: LiveScene): Record<string, boolean> {
 }
 
 /**
+ * The sound with this map open. Its own takes the place of the scene's, which waits in `under`;
+ * a map without sound leaves the scene's playing.
+ */
+function withMap(
+  { audio, cue, map: open }: ShowState,
+  map: Omit<LiveMap, 'under'>,
+  env: AudioEnv,
+): Pick<ShowState, 'audio' | 'map'> {
+  const under = open?.under ?? null
+  if (!hasOwnSound(map.audio)) {
+    return { audio: under ? restoreAudio(audio, under, env) : audio, map: { ...map, under: null } }
+  }
+  const own = enterPlan(audio, map.audio, `map:${cue}`, env)
+  return { audio: own, map: { ...map, under: under ?? audio } }
+}
+
+/**
  * Applies a command of the GM to what is on air. Pure; returns the same object when the
  * command changes nothing, so no-op commands are not sent to the Display.
  */
@@ -233,6 +266,7 @@ export function applyShowCommand(
         transition: null,
         effects: command.scene.effects,
         effectsFadeSeconds: command.scene.fadeSeconds,
+        map: null,
         rest: null,
         clocks: closeClocks(state.clocks),
       }
@@ -248,10 +282,13 @@ export function applyShowCommand(
           [HEADING_ID]: state.textVisibility[HEADING_ID] ?? heading.stay !== 'manual',
         }),
       }
-      const audio =
-        state.mode === 'scene'
-          ? updatePlan(state.audio, state.live.audio, command.scene.audio, `${state.cue}`, env)
-          : state.audio
+      const before = state.live.audio
+      const updated = (audio: LiveAudio) =>
+        updatePlan(audio, before, command.scene.audio, `${state.cue}`, env)
+      // Covered by the sound of a map, the scene's changes are heard once it closes.
+      const under = state.map?.under
+      const audio = state.mode === 'scene' && !under ? updated(state.audio) : state.audio
+      const map = state.map && under ? { ...state.map, under: updated(under) } : state.map
       const effects =
         state.mode === 'scene'
           ? updateEffects(state.effects, state.live.effects, command.scene.effects)
@@ -261,6 +298,7 @@ export function applyShowCommand(
         live: command.scene,
         textVisibility,
         audio,
+        map,
         effects,
         effectsFadeSeconds: MANUAL_EFFECT_FADE_SECONDS,
       }
@@ -322,6 +360,7 @@ export function applyShowCommand(
         audio: enterPlan(state.audio, command.audio ?? SILENT_PLAN, `${state.cue + 1}`, env, {
           intro: command.intro,
         }),
+        map: null,
         rest: null,
         clocks: closeClocks(state.clocks),
       }
@@ -345,6 +384,39 @@ export function applyShowCommand(
         audio: enterPlan(state.audio, state.live?.audio ?? SILENT_PLAN, `${state.cue + 1}`, env, {
           restartMusic: true,
         }),
+      }
+
+    case 'OPEN_MAP': {
+      if (state.mode === 'battle' || isResting(state)) return state
+      const run = (state.map?.run ?? 0) + 1
+      return { ...state, ...withMap(state, { ...command.map, view: command.view, run }, env) }
+    }
+
+    case 'REFRESH_MAP': {
+      const { map } = state
+      if (map?.mapId !== command.map.mapId) return state
+      const { audio: before } = map
+      const { audio: after } = command.map
+      // Who is heard does not change: only what was edited does.
+      if (hasOwnSound(before) === hasOwnSound(after)) {
+        const audio = map.under
+          ? updatePlan(state.audio, before, after, `map:${state.cue}`, env)
+          : state.audio
+        return { ...state, audio, map: { ...map, ...command.map } }
+      }
+      return { ...state, ...withMap(state, { ...map, ...command.map }, env) }
+    }
+
+    case 'SET_MAP_VIEW':
+      if (!state.map) return state
+      return { ...state, map: { ...state.map, view: command.view } }
+
+    case 'CLOSE_MAP':
+      if (!state.map) return state
+      return {
+        ...state,
+        map: null,
+        audio: state.map.under ? restoreAudio(state.audio, state.map.under, env) : state.audio,
       }
 
     case 'START_REST':
@@ -380,8 +452,13 @@ export function applyShowCommand(
     case 'END_INTRO':
       return state.audio.intro ? sounding({ ...state.audio, intro: null }) : state
 
-    case 'PLAY_MUSIC':
-      return sounding(startMusic(state.audio, command.track, false, env))
+    case 'PLAY_MUSIC': {
+      const next = sounding(startMusic(state.audio, command.track, false, env))
+      const { map } = state
+      // Music of the map, picked from the mixer: it is over when the map closes.
+      const ofMap = map?.audio.music.some((m) => m.linkId === command.track?.linkId) ?? false
+      return map && ofMap && !map.under ? { ...next, map: { ...map, under: state.audio } } : next
+    }
 
     case 'SET_MUSIC':
       if (!state.audio.music) return state
