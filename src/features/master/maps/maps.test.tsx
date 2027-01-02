@@ -6,6 +6,7 @@ import { library } from '@/app/library/library'
 import { battleStore, showStore } from '@/app/store'
 import {
   BLOCKED_CELL,
+  createDefaultSoundSettings,
   createEmptyBattle,
   createEmptyShow,
   createMapText,
@@ -233,7 +234,7 @@ describe('the party on the maps', () => {
     renderMaster('/master/stage')
     await user.click(await screen.findByRole('button', { name: /^Terre note/ }))
     expect(await screen.findByText('Il party è su Isole')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Segnaposto del party' }))
+    await user.click(await screen.findByRole('button', { name: 'Segnaposto del party' }))
     await user.click(screen.getByRole('button', { name: 'Aeronave' }))
 
     await user.click(screen.getByRole('button', { name: 'Posiziona qui' }))
@@ -258,6 +259,131 @@ describe('the party on the maps', () => {
     await user.click(await screen.findByRole('button', { name: 'Posiziona qui' }))
     await user.click(screen.getByRole('button', { name: /^Isole/ }))
     await waitFor(() => expect(useMapStage.getState().placing).toBe(false))
+  })
+})
+
+describe('a journey from the Regia', () => {
+  const travel = () => show().travel
+  const begin = async () => {
+    const user = userEvent.setup()
+    const map = await addMap({ cells: { '4,5': 2, '3,5': BLOCKED_CELL } })
+    await library.updateWorldParty({ place: { mapId: map.id, x: 550, y: 550 } })
+    renderMaster('/master/stage')
+    const command = await screen.findByRole('button', { name: 'Viaggio del party' })
+    await waitFor(() => expect(command).toBeEnabled())
+    await user.click(command)
+    await waitFor(() => expect(travel()?.phase).toBe('planning'))
+    return { user, map, surface: await pad() }
+  }
+  const outcome = (name: RegExp) =>
+    within(screen.getByRole('group', { name: 'Esito del Tiro di Viaggio' })).getByRole('button', {
+      name,
+    })
+  // In jsdom the picture is as large as the window, wherever the map has moved.
+  const choose = (surface: HTMLElement) => {
+    fireEvent.pointerDown(surface, at(450, 550))
+    fireEvent.pointerMove(surface, at(350, 550))
+    fireEvent.pointerUp(surface, at(350, 550))
+  }
+
+  it('needs the party on a map', async () => {
+    renderMaster('/master/stage')
+    await addMap()
+    expect(await screen.findByText('Il party non è su nessuna mappa.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Viaggio del party' })).toBeDisabled()
+  })
+
+  it('takes the cells clicked or dragged over, one beside the other', async () => {
+    const { user, surface } = await begin()
+    // Too far, and only by a corner: not cells to go to.
+    fireEvent.pointerDown(surface, at(150, 150))
+    fireEvent.pointerUp(surface, at(150, 150))
+    fireEvent.pointerDown(surface, at(450, 450))
+    fireEvent.pointerUp(surface, at(450, 450))
+    expect(travel()?.cells).toHaveLength(1)
+    choose(surface)
+    expect(travel()?.cells.map((cell) => cell.x)).toEqual([550, 450, 350])
+    expect(screen.getByText('Percorso di 2 giorni')).toBeInTheDocument()
+    await user.keyboard('{Backspace}')
+    expect(travel()?.cells).toHaveLength(2)
+    // Dragged back over the last step, the path loses it.
+    fireEvent.pointerDown(surface, at(350, 550))
+    fireEvent.pointerMove(surface, at(450, 550))
+    fireEvent.pointerUp(surface, at(450, 550))
+    expect(travel()?.cells).toHaveLength(2)
+    await user.click(screen.getByRole('button', { name: 'Ricomincia il percorso' }))
+    expect(screen.getByRole('button', { name: 'Approva il viaggio' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Rinuncia' }))
+    expect(travel()).toBeNull()
+  })
+
+  it('goes a day at a time, and can be stopped', async () => {
+    const { user, map, surface } = await begin()
+    choose(surface)
+    await user.click(screen.getByRole('button', { name: 'Approva il viaggio' }))
+    expect(await screen.findByRole('heading', { name: 'Giorno 1 di 2' })).toBeInTheDocument()
+    const goOn = screen.getByRole('button', { name: 'Prosegui: giorno 2' })
+    expect(goOn).toBeDisabled()
+    await user.click(outcome(/^Pericolo/))
+    await waitFor(() => expect(goOn).toBeEnabled())
+    expect(screen.queryByText(/da solo/)).toBeNull()
+    await user.click(outcome(/^Nessuno/))
+    expect(await screen.findByText(/^Prosegue da solo tra 5 s/)).toBeInTheDocument()
+    await user.click(goOn)
+    await waitFor(() => expect(travel()).toMatchObject({ day: 2, outcomes: ['none'] }))
+
+    await user.click(screen.getByRole('button', { name: 'Interrompi' }))
+    await user.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', {
+        name: 'Interrompi il viaggio',
+      }),
+    )
+    expect(travel()).toBeNull()
+    expect((await library.getWorldParty()).place).toEqual({ mapId: map.id, x: 450, y: 550 })
+    expect(show().map?.mapId).toBe(map.id)
+  })
+
+  it('waits while the map is closed, then goes on from there', async () => {
+    const { user, surface } = await begin()
+    choose(surface)
+    await user.click(screen.getByRole('button', { name: 'Approva il viaggio' }))
+    await screen.findByRole('heading', { name: 'Giorno 1 di 2' })
+    await user.click(outcome(/^Scoperta/))
+    await waitFor(() => expect(travel()?.phase).toBe('outcome'))
+    await user.click(screen.getByRole('button', { name: /^Chiudi la mappa/ }))
+    expect(screen.getByText('Viaggio in pausa')).toBeInTheDocument()
+    // The party cannot be moved by hand meanwhile.
+    expect(screen.queryByRole('button', { name: 'Sposta' })).toBeNull()
+    await user.click(screen.getAllByRole('button', { name: 'Riprendi il viaggio' })[0]!)
+    expect(await screen.findByRole('heading', { name: 'Giorno 2 di 2' })).toBeInTheDocument()
+    expect(show().map).not.toBeNull()
+  })
+
+  it('has a music for a discovery and one for a danger', async () => {
+    const user = userEvent.setup()
+    await addMap()
+    const blob = new Blob(['x'], { type: 'audio/ogg' })
+    const dread = await library.addAsset({ name: 'Paura', blob, role: 'music' })
+    await library.saveSoundSettings({
+      ...createDefaultSoundSettings(),
+      travel: {
+        discovery: { assetId: null, loop: false },
+        danger: { assetId: dread.id, loop: false },
+      },
+    })
+    renderMaster('/master/stage')
+    await user.click(await screen.findByRole('button', { name: 'Musiche del viaggio' }))
+    const [wonder, loop] = await screen.findAllByRole('switch', { name: 'In loop' })
+    expect(wonder).toBeDisabled()
+    await waitFor(() => expect(loop).toBeEnabled())
+    await user.click(loop!)
+    await waitFor(async () =>
+      expect((await library.getSoundSettings()).travel.danger).toEqual({
+        assetId: dread.id,
+        loop: true,
+      }),
+    )
+    expect(await library.assetUsage(dread.id)).toBe(1)
   })
 })
 

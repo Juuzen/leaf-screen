@@ -210,6 +210,7 @@ export function MapEditor({ map, autoFocusName }: { map: WorldMap; autoFocusName
                   : undefined
               }
               party={party}
+              travel={null}
               onPick={
                 placing
                   ? (place) => {

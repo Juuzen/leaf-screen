@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { AssetResolverProvider } from '@/app/assets/AssetResolverProvider'
@@ -13,16 +13,22 @@ import {
   PARTY_MARKERS,
   resolveMap,
   WHOLE_MAP,
+  planTravel,
+  startDay,
+  tellDay,
+  WALK_SECONDS,
   withPicture,
+  type LiveTravel,
   type ShowState,
   type WorldMap,
   type WorldParty,
 } from '@/domain'
-import { markerLoader } from '@/effects'
+import { MARKER_WAY, markerLoader } from '@/effects'
 import { DEFAULT_THEME, STYLES } from '@/shared/theme/theme'
 import { setTheme } from '@/shared/theme/themeStore'
 
 import { ProgramScreen } from '../program/ProgramScreen'
+import { routePoint } from './route'
 
 const terre = { assetId: 'terre.png', width: 2048, height: 1536 }
 const files = (id: string) => ({ url: `blob:${id}`, kind: 'image' }) as const
@@ -112,7 +118,11 @@ describe('a map on the player screen', () => {
 
   it('has the party in the middle of its cell, 80 pixels or as large as the cell', () => {
     const grid = { ...withPicture(createWorldMap('x'), terre).grid, shape: 'square' } as const
-    const party = { marker: 'ship', place: { mapId: 'terre', x: 1100, y: 900 } } as const
+    const party = {
+      marker: 'ship',
+      place: { mapId: 'terre', x: 1100, y: 900 },
+      left: false,
+    } as const
     // The whole picture is as high as the screen: 1536 of its pixels on 1080.
     const placed = (size: number) => {
       const { unmount } = show(open({ grid: { ...grid, size, offsetX: 0, offsetY: 0 } }, party))
@@ -135,6 +145,16 @@ describe('a map on the player screen', () => {
     expect(meta).toMatchObject({ size: [40, 40], loop: true })
   })
 
+  it.each(['ship', 'airship'] as const)(
+    'the %s has a way of its own to cross a cell',
+    async (id) => {
+      const { meta } = await markerLoader(`${id}-going`)!()
+      const { width, height, origin } = MARKER_WAY
+      expect(meta).toMatchObject({ size: [width, height], origin, loop: false })
+      expect(meta.duration).toBe(WALK_SECONDS[id])
+    },
+  )
+
   it.each(STYLES.flatMap((style) => (['soft', 'pixel'] as const).map((f) => [style, f] as const)))(
     'the cross has a shape of its own in the style %s, %s',
     (style, finish) => {
@@ -151,5 +171,82 @@ describe('a map on the player screen', () => {
     setTheme({ ...DEFAULT_THEME, style })
     const { container } = show(open({ showLevels: true, cells: { '4,4': BLOCKED_CELL } }))
     expect(container.querySelector('defs path[fill-rule="evenodd"]')).toBeNull()
+  })
+})
+
+describe('a journey on the player screen', () => {
+  const party = {
+    marker: 'ship',
+    place: { mapId: 'terre', x: 1050, y: 750 },
+    left: false,
+  } as const
+  const grid = {
+    ...withPicture(createWorldMap('x'), terre).grid,
+    shape: 'square',
+    size: 100,
+  } as const
+  const cells = [1050, 950, 850].map((x) => ({ x, y: 750 }))
+  const planned: LiveTravel = { ...planTravel('terre', cells[0]!, false), cells }
+  const ground = { grid, cells: { '9,7': 2, '8,7': BLOCKED_CELL } }
+  const during = (travel: LiveTravel, patch: Partial<WorldMap> = {}) => ({
+    ...open({ grid, ...patch }, party),
+    travel,
+  })
+
+  it('shows the path while the GM chooses it, and no roll yet', () => {
+    show(during(planned))
+    expect(screen.getByTestId('travel-route')).toBeInTheDocument()
+    expect(screen.getAllByTestId('travel-dash')).toHaveLength(7)
+    expect(screen.queryByTestId('travel-roll')).toBeNull()
+  })
+
+  it('tells the day and the die, with the difficulties hidden too', () => {
+    show(during(startDay(planned, 1, ground)))
+    const roll = screen.getByRole('region', { name: 'Viaggio del party' })
+    expect(roll).toHaveTextContent('Giorno 1 di 2')
+    expect(roll).toHaveTextContent('d10')
+    expect(roll).toHaveTextContent('Medio')
+  })
+
+  it('has no die for a cell nobody can cross', () => {
+    show(during(startDay(planned, 2, ground)))
+    const roll = screen.getByTestId('travel-roll')
+    expect(roll).toHaveTextContent('Impraticabile')
+    expect(roll.textContent).not.toMatch(/d\d/)
+  })
+
+  it('the roll is on the other side of the party', () => {
+    const { unmount } = show(during(startDay(planned, 1, ground)))
+    expect(screen.getByTestId('travel-roll').dataset.side).toBe('right')
+    unmount()
+    const far = [1950, 1850].map((x) => ({ x, y: 750 }))
+    show(during(startDay({ ...planned, cells: far }, 1, ground)))
+    expect(screen.getByTestId('travel-roll').dataset.side).toBe('left')
+  })
+
+  it('says how it went only once the party is there', async () => {
+    show(during(tellDay(startDay(planned, 1, ground), 'danger', Date.now(), 0.1)))
+    expect(screen.queryByTestId('travel-outcome')).toBeNull()
+    await waitFor(() => expect(screen.getByText('Pericolo!')).toBeInTheDocument())
+  })
+
+  it('the ship looks where it goes', () => {
+    show(during(startDay(planned, 1, ground)))
+    expect(screen.getByTestId('map-party').dataset.left).toBe('true')
+  })
+
+  it('on another map there is none of it', () => {
+    show(during({ ...startDay(planned, 1, ground), mapId: 'isole' }))
+    expect(screen.queryByTestId('travel-route')).toBeNull()
+    expect(screen.queryByTestId('travel-roll')).toBeNull()
+  })
+
+  it('the line goes through the middle of every cell, and back over itself', () => {
+    const there = [...cells, cells[1]!]
+    there.forEach((cell, i) => expect(routePoint(there, i)).toMatchObject(cell))
+    const { x, y } = routePoint(cells, 0.5)
+    expect(x).toBeGreaterThan(950)
+    expect(x).toBeLessThan(1050)
+    expect(y).toBe(750)
   })
 })

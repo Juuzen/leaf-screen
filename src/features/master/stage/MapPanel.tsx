@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 
+import { useShowStore } from '@/app/store'
 import type { WorldMap } from '@/domain'
 import { Button } from '@/shared/ui/Button'
 
@@ -18,6 +19,7 @@ import {
 } from './MapCommands'
 import { sendMap } from './mapStage'
 import { OnAirPanel } from './OnAirPanel'
+import { TravelPanel } from './TravelPanel'
 
 const TITLE = 'min-w-0 truncate font-display text-2xl font-bold tracking-wide text-ink-strong'
 
@@ -69,7 +71,8 @@ function MapDialog({ map, onClose }: { map: WorldMap; onClose: () => void }) {
               <StageMap map={map} />
             </div>
           </div>
-          <div className="flex shrink-0 flex-col gap-5 lg:w-72 lg:overflow-y-auto lg:p-1">
+          <div className="flex shrink-0 flex-col gap-5 lg:w-80 lg:overflow-y-auto lg:p-1">
+            <TravelPanel map={map} />
             <StageParty mapId={map.id} />
             <MyLayers />
             <PlayerLayers map={map} />
@@ -96,6 +99,7 @@ function MapDialog({ map, onClose }: { map: WorldMap; onClose: () => void }) {
 export function MapPanel({ map }: { map: WorldMap }) {
   const { t } = useTranslation()
   const [expanded, setExpanded] = useState(false)
+  const travelling = useShowStore((s) => s.show.travel?.mapId === map.id)
   return (
     <section
       aria-labelledby="regia-map"
@@ -115,7 +119,16 @@ export function MapPanel({ map }: { map: WorldMap }) {
       </header>
       {map.picture ? (
         <>
-          <StageMap map={map} />
+          <div
+            className="mx-auto w-full"
+            // The commands of a journey are pressed at every step: the map leaves them room.
+            style={
+              travelling ? { maxWidth: 'max(24rem, calc((100dvh - 27rem) * 16 / 9))' } : undefined
+            }
+          >
+            <StageMap map={map} />
+          </div>
+          <TravelPanel map={map} />
           <div className="grid grid-cols-2 items-start gap-6">
             <MyLayers />
             <div className="flex flex-col gap-4">

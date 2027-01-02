@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 
+import { resumeTravel } from '@/app/show/travel'
 import { openMap } from '@/app/show/worldMap'
 import { showStore } from '@/app/store'
 import { WHOLE_MAP, type MapView } from '@/domain'
@@ -69,10 +70,25 @@ export function selectMap(mapId: string) {
   useMapStage.setState({ view: map?.mapId === mapId ? map.view : WHOLE_MAP })
 }
 
-/** "Manda in onda" of the selected map: as the GM frames it, or whole. */
+/** The GM looks where a journey has brought the players: its map, around the party. */
+export function lookAtParty() {
+  const { map } = showStore.getState().show
+  if (!map) return
+  useRegia.getState().openMap(map.mapId)
+  useMapStage.setState({ view: map.view, placing: false })
+}
+
+/**
+ * "Manda in onda" of the selected map: as the GM frames it, or whole. Where a journey was waiting,
+ * it goes on.
+ */
 export function sendMap(mapId: string) {
   const { view, follow } = useMapStage.getState()
-  openMap(mapId, follow ? view : WHOLE_MAP).catch((error: unknown) =>
-    console.error('Could not open the map', error),
-  )
+  const { map, travel } = showStore.getState().show
+  const travelling = travel?.mapId === mapId
+  if (travelling && map?.mapId === mapId) return
+  const opening = travelling
+    ? resumeTravel().then(lookAtParty)
+    : openMap(mapId, follow ? view : WHOLE_MAP)
+  opening.catch((error: unknown) => console.error('Could not open the map', error))
 }

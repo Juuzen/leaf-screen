@@ -2025,10 +2025,6 @@
       "changeMarker": "Cambia segnaposto",
       "markers": {
         "travellers": "Viandanti",
-        "banner": "Stendardo",
-        "crystal": "Cristallo",
-        "camp": "Accampamento",
-        "lantern": "Lanterna",
         "ship": "Veliero",
         "airship": "Aeronave"
       },
@@ -2041,5 +2037,62 @@
       "cancel": "Annulla",
       "remove": "Togli"
     }
+  },
+  "travel": {
+    "title": "Viaggio del party",
+    "day": "Giorno {{day}} di {{days}}",
+    "roll": "Tiro di Viaggio",
+    "banner": {
+      "discovery": "Scoperta!",
+      "none": "Nessun imprevisto",
+      "danger": "Pericolo!"
+    },
+    "nowhere": "Il party non è su nessuna mappa.",
+    "fighting": "Finisci prima la battaglia.",
+    "resting": "Il party sta riposando.",
+    "choose": "Scegli il percorso",
+    "path_one": "Percorso di {{count}} giorno",
+    "path_other": "Percorso di {{count}} giorni",
+    "hint": "Clicca o trascina sulle celle in ordine, partendo dal party.",
+    "days": "Giorni di viaggio",
+    "undo": "Togli l’ultima",
+    "restart": "Ricomincia il percorso",
+    "approve": "Approva il viaggio",
+    "giveUp": "Rinuncia",
+    "outcome": "Esito del Tiro di Viaggio",
+    "outcomes": {
+      "discovery": "Scoperta",
+      "none": "Nessuno",
+      "danger": "Pericolo"
+    },
+    "numbers": {
+      "discovery": "1",
+      "none": "da 2 a 5",
+      "danger": "6 o più"
+    },
+    "next": "Prosegui: giorno {{day}}",
+    "nextDie": "Prosegui: giorno {{day}}, {{die}}",
+    "finish": "Concludi il viaggio",
+    "goesOn": "Prosegue da solo tra {{seconds}} s",
+    "ends": "Si conclude da solo tra {{seconds}} s",
+    "stop": "Interrompi",
+    "stopTitle": "Interrompere il viaggio?",
+    "stopText": "Il percorso sparisce e il party resta nella cella che ha raggiunto.",
+    "stopConfirm": "Interrompi il viaggio",
+    "cancel": "Annulla",
+    "paused": "Viaggio in pausa",
+    "resume": "Riprendi il viaggio",
+    "resumeLast": "Torna alla mappa e concludi",
+    "back": "Torna al viaggio",
+    "planning": "Scelta del percorso",
+    "status": "Viaggio, giorno {{day}} di {{days}}",
+    "away": "Il party è in viaggio",
+    "settings": "Musiche del viaggio",
+    "settingsHint": "Partono quando il party arriva nella cella, al posto di ciò che suona. Quando prosegui torna la musica di prima.",
+    "music": {
+      "discovery": "Musica della scoperta",
+      "danger": "Musica del pericolo"
+    },
+    "loop": "In loop"
   }
 }

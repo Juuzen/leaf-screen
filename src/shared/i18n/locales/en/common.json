@@ -2025,10 +2025,6 @@
       "changeMarker": "Change the marker",
       "markers": {
         "travellers": "Travellers",
-        "banner": "Banner",
-        "crystal": "Crystal",
-        "camp": "Camp",
-        "lantern": "Lantern",
         "ship": "Ship",
         "airship": "Airship"
       },
@@ -2041,5 +2037,62 @@
       "cancel": "Cancel",
       "remove": "Remove"
     }
+  },
+  "travel": {
+    "title": "Journey of the party",
+    "day": "Day {{day}} of {{days}}",
+    "roll": "Travel Roll",
+    "banner": {
+      "discovery": "Discovery!",
+      "none": "All quiet",
+      "danger": "Danger!"
+    },
+    "nowhere": "The party is on no map.",
+    "fighting": "End the battle first.",
+    "resting": "The party is resting.",
+    "choose": "Choose the path",
+    "path_one": "A path of {{count}} day",
+    "path_other": "A path of {{count}} days",
+    "hint": "Click or drag over the cells in order, starting from the party.",
+    "days": "Days of travel",
+    "undo": "Remove the last",
+    "restart": "Start the path over",
+    "approve": "Approve the journey",
+    "giveUp": "Give up",
+    "outcome": "Outcome of the Travel Roll",
+    "outcomes": {
+      "discovery": "Discovery",
+      "none": "Nothing",
+      "danger": "Danger"
+    },
+    "numbers": {
+      "discovery": "1",
+      "none": "2 to 5",
+      "danger": "6 or more"
+    },
+    "next": "Go on: day {{day}}",
+    "nextDie": "Go on: day {{day}}, {{die}}",
+    "finish": "End the journey",
+    "goesOn": "Goes on by itself in {{seconds}} s",
+    "ends": "Ends by itself in {{seconds}} s",
+    "stop": "Stop",
+    "stopTitle": "Stop the journey?",
+    "stopText": "The path disappears and the party stays in the cell it has reached.",
+    "stopConfirm": "Stop the journey",
+    "cancel": "Cancel",
+    "paused": "Journey on hold",
+    "resume": "Resume the journey",
+    "resumeLast": "Back to the map, and end it",
+    "back": "Back to the journey",
+    "planning": "Choosing the path",
+    "status": "Journey, day {{day}} of {{days}}",
+    "away": "The party is on a journey",
+    "settings": "Music of the journey",
+    "settingsHint": "It starts when the party arrives in the cell, in place of what is playing. When you go on, the music from before comes back.",
+    "music": {
+      "discovery": "Music of a discovery",
+      "danger": "Music of a danger"
+    },
+    "loop": "Loop"
   }
 }

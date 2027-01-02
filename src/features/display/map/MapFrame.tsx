@@ -1,13 +1,17 @@
-import { memo, useId, useMemo, type ReactNode, type Ref } from 'react'
+import { AnimatePresence } from 'motion/react'
+import { memo, useEffect, useId, useMemo, type ReactNode, type Ref } from 'react'
 
 import { useAssetUrl } from '@/app/assets/assetResolver'
 import {
   BLOCKED_CELL,
+  cellAt,
   cellsOf,
   cellsPath,
+  looksLeft,
   MAP_LEVELS,
   placeMap,
   WHOLE_MAP,
+  type LiveTravel,
   type MapGrid,
   type MapPicture,
   type MapSize,
@@ -15,9 +19,12 @@ import {
   type MapView,
   type PartyOnMap,
 } from '@/domain'
+import { markerLoader } from '@/effects'
 
 import { CrossShape } from './MapCross'
 import { PartyOnCell } from './PartyMarker'
+import { TravelRoute } from './TravelRoute'
+import { useWalk } from './useWalk'
 
 /** The cross reads even where the GM makes the lines almost invisible. */
 const CROSS_OPACITY = 0.9
@@ -109,6 +116,8 @@ type Props = Omit<ArtProps, 'url'> & {
   picture: MapPicture
   view: MapView
   party: PartyOnMap | null
+  /** The journey on this map: then it says where the party is. */
+  travel: LiveTravel | null
   /** The box it is shown in: its shape matters, not its size. */
   frame: MapSize
   /** Glides to a new view instead of jumping. */
@@ -127,15 +136,25 @@ export function MapFrame({
   grid,
   showGrid,
   levels,
-  view,
+  view: wanted,
   party,
+  travel,
   frame,
-  smooth = false,
+  smooth: glides = false,
   onReady,
   ref,
   children,
 }: Props) {
   const url = useAssetUrl(picture.assetId)
+  const marker = party?.marker ?? null
+  const { view, at, progress, walking, hop } = useWalk(travel, wanted, marker)
+  // The walk moves everything by itself, a frame at a time.
+  const smooth = glides && !walking
+  const travelling = travel !== null
+  useEffect(() => {
+    // Ready before the first step.
+    if (travelling && marker) void markerLoader(`${marker}-going`)?.()
+  }, [travelling, marker])
   const whole = placeMap(frame, picture, WHOLE_MAP)
   const placed = placeMap(frame, picture, view)
   const percent = (part: number, all: number) => `${(part / all) * 100}%`
@@ -164,9 +183,27 @@ export function MapFrame({
       >
         <MapArt url={url} picture={picture} grid={grid} showGrid={showGrid} levels={levels} />
         {children}
+        <svg
+          viewBox={`0 0 ${picture.width} ${picture.height}`}
+          className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+          aria-hidden="true"
+        >
+          <AnimatePresence>
+            {travel && <TravelRoute key="route" travel={travel} grid={grid} progress={progress} />}
+          </AnimatePresence>
+        </svg>
       </div>
       <PartyOnCell
-        party={party}
+        party={
+          party && {
+            marker: party.marker,
+            at: at ?? cellAt(grid, party).centre,
+            left: travel ? looksLeft(travel) : party.left,
+            travelling,
+            walking,
+            hop,
+          }
+        }
         grid={grid}
         picture={picture}
         view={view}
