@@ -8,7 +8,14 @@ import { Button } from '@/shared/ui/Button'
 
 import { SendMapButton } from '../maps/SendMapButton'
 import { mapPath } from '../shell/sections'
-import { FollowToggle, MyLayers, PlayerLayers, StageMap } from './MapCommands'
+import {
+  FollowToggle,
+  MyLayers,
+  PlayerLayers,
+  StageMap,
+  StageParty,
+  TextSwitches,
+} from './MapCommands'
 import { sendMap } from './mapStage'
 import { OnAirPanel } from './OnAirPanel'
 
@@ -63,6 +70,7 @@ function MapDialog({ map, onClose }: { map: WorldMap; onClose: () => void }) {
             </div>
           </div>
           <div className="flex shrink-0 flex-col gap-5 lg:w-72 lg:overflow-y-auto lg:p-1">
+            <StageParty mapId={map.id} />
             <MyLayers />
             <PlayerLayers map={map} />
             <FollowToggle />
@@ -73,6 +81,7 @@ function MapDialog({ map, onClose }: { map: WorldMap; onClose: () => void }) {
               iconClassName="h-5 w-5"
             />
             <OnAirPanel addRef={addRef} />
+            <TextSwitches map={map} />
             {map.description && (
               <p className="text-sm whitespace-pre-line text-soft">{map.description}</p>
             )}
@@ -109,8 +118,12 @@ export function MapPanel({ map }: { map: WorldMap }) {
           <StageMap map={map} />
           <div className="grid grid-cols-2 items-start gap-6">
             <MyLayers />
-            <FollowToggle />
+            <div className="flex flex-col gap-4">
+              <StageParty mapId={map.id} />
+              <FollowToggle />
+            </div>
           </div>
+          <TextSwitches map={map} />
         </>
       ) : (
         <p className="max-w-prose rounded-lg border border-dashed border-edge px-5 py-8 text-sm text-soft">

@@ -13,9 +13,11 @@ import {
   type MapSize,
   type MapSnapshot,
   type MapView,
+  type PartyOnMap,
 } from '@/domain'
 
 import { CrossShape } from './MapCross'
+import { PartyOnCell } from './PartyMarker'
 
 /** The cross reads even where the GM makes the lines almost invisible. */
 const CROSS_OPACITY = 0.9
@@ -106,6 +108,7 @@ const MapArt = memo(function MapArt({ url, picture, grid, showGrid, levels }: Ar
 type Props = Omit<ArtProps, 'url'> & {
   picture: MapPicture
   view: MapView
+  party: PartyOnMap | null
   /** The box it is shown in: its shape matters, not its size. */
   frame: MapSize
   /** Glides to a new view instead of jumping. */
@@ -125,8 +128,9 @@ export function MapFrame({
   showGrid,
   levels,
   view,
+  party,
   frame,
-  smooth,
+  smooth = false,
   onReady,
   ref,
   children,
@@ -161,6 +165,14 @@ export function MapFrame({
         <MapArt url={url} picture={picture} grid={grid} showGrid={showGrid} levels={levels} />
         {children}
       </div>
+      <PartyOnCell
+        party={party}
+        grid={grid}
+        picture={picture}
+        view={view}
+        frame={frame}
+        smooth={smooth}
+      />
     </>
   )
 }

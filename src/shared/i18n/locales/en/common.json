@@ -1066,7 +1066,7 @@
     "title": "Fabula Ultima license",
     "notice": "$t(app.title) is an independent production by Michele Rega and is not affiliated with Need Games or Rooster Games. It is published under the Fabula Ultima Third-Party Tabletop License 1.0. Fabula Ultima is a roleplaying game created by Emanuele Galletto and published by Need Games. Fabula Ultima is © Need Games and Rooster Games.",
     "requires": "$t(app.title) requires the Fabula Ultima Core Rulebook.",
-    "ai": "This app contains AI-generated content: code, interface texts, icons, frames and patterns of the styles.",
+    "ai": "This app contains AI-generated content: code, interface texts, icons, map markers, frames and patterns of the styles.",
     "read": "Text of the license:",
     "components": "Full texts of the licenses",
     "componentsFailed": "Licenses not available."
@@ -1176,7 +1176,7 @@
     },
     "addsHint": "Everything is added to your library: nothing is overwritten. Files and sheets you already have are not duplicated.",
     "withSettings": "Also replace sounds, timings and look",
-    "withSettingsHint": "System sounds, victory and defeat music and the scenes’ default timings take the backup’s, and so do the app’s colours if the backup has them.",
+    "withSettingsHint": "System sounds, victory and defeat music and the scenes’ default timings take the backup’s, and so do the app’s colours and the place of the party on the maps if the backup has them.",
     "import": "Import",
     "importing": "Importing…",
     "problems": {
@@ -1905,7 +1905,7 @@
     "cancel": "Cancel"
   },
   "maps": {
-    "intro": "The maps of the world, for travelling: a picture, its grid and how hard each cell is.",
+    "intro": "The maps of the world, for travelling: a picture, its grid, how hard each cell is and the names of the places.",
     "new": "New map",
     "empty": "No maps yet. Create one and upload its picture: then open it from the Stage, over the scene.",
     "back": "Maps",
@@ -1918,7 +1918,7 @@
     "edit": "Edit",
     "delete": "Delete",
     "deleteTitle": "Delete “{{name}}”?",
-    "deleteText": "The map goes, with its grid and the difficulties you set. The picture stays in the library. If the map is on air, it stays on the screen until you close it.",
+    "deleteText": "The map goes, with its grid, difficulties and texts. If the party is here, it is left without a place. The picture stays in the library. If the map is on air, it stays on the screen until you close it.",
     "noPicture": "No picture",
     "legend": "Travel rolls",
     "levels": {
@@ -1944,6 +1944,7 @@
         "details": "Details",
         "grid": "Grid",
         "levels": "Difficulty",
+        "texts": "Texts",
         "audio": "Audio"
       },
       "picture": "Picture",
@@ -1991,11 +1992,54 @@
       "grid": "Grid",
       "gridWithLevels": "Always on with the difficulty.",
       "levels": "Difficulty",
-      "levelsHint": "Colours, crosses and legend.",
       "follow": "Players follow my view",
       "empty": "This map has no picture yet: add one from Edit to send it on air.",
       "battle": "Battle in progress",
-      "coversScene": "While a map is open, the texts and effects of the scene are hidden"
+      "coversScene": "While a map is open, the texts and effects of the scene are hidden",
+      "name": "Name",
+      "party": "Party",
+      "texts": "Texts"
+    },
+    "texts": {
+      "handle": "Text: {{text}}. Drag it, or use the arrows, to move it.",
+      "intro": "Drag them on the map.",
+      "full": "You have reached the most, {{count}} texts.",
+      "empty": "No texts yet: add the first, such as the name of a sea or a city.",
+      "list": "Texts of the map",
+      "new": "New text",
+      "visible": "Players see: {{text}}",
+      "seen": "Players see it",
+      "hidden": "Hidden from the players",
+      "delete": "Delete: {{text}}",
+      "size": "Size",
+      "opacity": "Opacity",
+      "outlineColor": "Outline colour",
+      "spacing": "Letter spacing",
+      "rotation": "Rotation",
+      "curve": "Curve",
+      "forPlayers": "Texts for the players"
+    },
+    "party": {
+      "title": "Party",
+      "marker": "Marker of the party",
+      "changeMarker": "Change the marker",
+      "markers": {
+        "travellers": "Travellers",
+        "banner": "Banner",
+        "crystal": "Crystal",
+        "camp": "Camp",
+        "lantern": "Lantern",
+        "ship": "Ship",
+        "airship": "Airship"
+      },
+      "here": "The party is here",
+      "elsewhere": "The party is on {{name}}",
+      "nowhere": "The party is on no map",
+      "pick": "Click the cell it is on",
+      "place": "Place it here",
+      "move": "Move",
+      "cancel": "Cancel",
+      "remove": "Remove"
     }
   }
 }

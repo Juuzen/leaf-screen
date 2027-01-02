@@ -19,6 +19,7 @@ import {
   type CellKey,
   type MapCellValue,
   type MapGrid,
+  type MapText,
   type WorldMap,
 } from '@/domain'
 import { Button } from '@/shared/ui/Button'
@@ -37,7 +38,11 @@ import { DeleteMapDialog } from './DeleteMapDialog'
 import { GridTab } from './GridTab'
 import { LevelsTab } from './LevelsTab'
 import { MapPad } from './MapPad'
+import { PartyPanel } from './PartyPanel'
 import { SendMapButton } from './SendMapButton'
+import { LABEL } from './styles'
+import { TextsTab } from './TextsTab'
+import { usePartyOn } from './usePartyOn'
 
 /** A file whose size the browser could not read. */
 const UNKNOWN_SIZE = { width: 1920, height: 1080 }
@@ -74,17 +79,20 @@ export function MapEditor({ map, autoFocusName }: { map: WorldMap; autoFocusName
   const navigate = useNavigate()
   const defaults = useShowDefaults() ?? DEFAULT_SHOW_DEFAULTS
   const [draft, setDraft] = useState(() => {
-    const { name, description, picture, grid, cells, tints, tintLowest, audio } = map
-    return { name, description, picture, grid, cells, tints, tintLowest, audio }
+    const { name, description, picture, grid, cells, tints, tintLowest, texts, audio } = map
+    return { name, description, picture, grid, cells, tints, tintLowest, texts, audio }
   })
   const set = (changes: Partial<typeof draft>) => setDraft((d) => ({ ...d, ...changes }))
   /** As last painted, while grids are tried: each is laid on this, so trying loses nothing. */
   const [painted, setPainted] = useState<Pick<WorldMap, 'grid' | 'cells'> | null>(null)
-  const [tab, setTab] = useState<'details' | 'grid' | 'levels' | 'audio'>(
+  const [tab, setTab] = useState<'details' | 'grid' | 'levels' | 'texts' | 'audio'>(
     map.picture ? 'levels' : 'details',
   )
   const [brush, setBrush] = useState<MapCellValue>(2)
   const [view, setView] = useState(WHOLE_MAP)
+  const [textId, setTextId] = useState(map.texts[0]?.id ?? null)
+  const [placing, setPlacing] = useState(false)
+  const { party, moveParty } = usePartyOn(map.id)
   const [deleting, setDeleting] = useState(false)
   const onAir = useShowStore((s) => s.show.map?.mapId === map.id)
 
@@ -120,6 +128,11 @@ export function MapEditor({ map, autoFocusName }: { map: WorldMap; autoFocusName
     setDraft((d) => ({ ...d, cells: paintCells(d.cells, inside, brush) }))
     setPainted(null)
   }
+  const changeText = (id: string, changes: Partial<MapText>) =>
+    setDraft((d) => ({
+      ...d,
+      texts: d.texts.map((text) => (text.id === id ? { ...text, ...changes } : text)),
+    }))
   const changePicture = async (assetId: string | null) => {
     const asset = assetId ? await library.getAsset(assetId) : null
     const next = assetId && {
@@ -127,7 +140,7 @@ export function MapEditor({ map, autoFocusName }: { map: WorldMap; autoFocusName
       width: asset?.width || UNKNOWN_SIZE.width,
       height: asset?.height || UNKNOWN_SIZE.height,
     }
-    set(withPicture(draft, next || null))
+    setDraft((d) => ({ ...d, ...withPicture(d, next || null) }))
     setPainted(null)
     setView(WHOLE_MAP)
   }
@@ -175,7 +188,7 @@ export function MapEditor({ map, autoFocusName }: { map: WorldMap; autoFocusName
         {picture ? (
           // In the shape of its picture, all in the window with what is above and under it.
           <div
-            className="mx-auto w-full"
+            className="mx-auto w-full @4xl:sticky @4xl:top-22"
             style={{
               maxWidth: `calc(max(18rem, 100dvh - 20rem) * ${picture.width / picture.height})`,
             }}
@@ -190,6 +203,21 @@ export function MapEditor({ map, autoFocusName }: { map: WorldMap; autoFocusName
               onView={setView}
               frame={picture}
               onPaint={tab === 'levels' ? paint : undefined}
+              texts={tab === 'levels' ? [] : draft.texts}
+              textHandles={
+                tab === 'texts'
+                  ? { selectedId: textId, onSelect: setTextId, onMove: changeText }
+                  : undefined
+              }
+              party={party}
+              onPick={
+                placing
+                  ? (place) => {
+                      moveParty(place)
+                      setPlacing(false)
+                    }
+                  : undefined
+              }
             >
               {(hovered) =>
                 hovered !== null && tab === 'levels' ? (
@@ -212,7 +240,10 @@ export function MapEditor({ map, autoFocusName }: { map: WorldMap; autoFocusName
         <EditorTabs
           label={t('maps.editor.tabs.label')}
           value={tab}
-          onChange={setTab}
+          onChange={(next) => {
+            setTab(next)
+            setPlacing(false)
+          }}
           tabs={[
             {
               key: 'details',
@@ -240,6 +271,12 @@ export function MapEditor({ map, autoFocusName }: { map: WorldMap; autoFocusName
                     value={draft.description}
                     onValueChange={(description) => set({ description })}
                   />
+                  {picture && (
+                    <div className="flex flex-col gap-1.5">
+                      <h3 className={LABEL}>{t('maps.party.title')}</h3>
+                      <PartyPanel mapId={map.id} placing={placing} onPlacing={setPlacing} />
+                    </div>
+                  )}
                 </div>
               ),
             },
@@ -260,6 +297,22 @@ export function MapEditor({ map, autoFocusName }: { map: WorldMap; autoFocusName
                   counts={counts}
                   look={draft}
                   onLook={set}
+                />
+              ),
+            },
+            {
+              key: 'texts',
+              label: t('maps.editor.tabs.texts'),
+              hidden: !picture,
+              content: picture && (
+                <TextsTab
+                  texts={draft.texts}
+                  selectedId={textId}
+                  onSelect={setTextId}
+                  onChange={changeText}
+                  onTexts={(texts) => set({ texts })}
+                  picture={picture}
+                  view={view}
                 />
               ),
             },

@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useAssetMeta } from '@/app/library/assetHooks'
-import { useShowDefaults, useUnits } from '@/app/library/hooks'
+import { useShowDefaults, useWorldParty, useUnits } from '@/app/library/hooks'
 import { useShowStore } from '@/app/store'
 import {
   DEFAULT_SHOW_DEFAULTS,
@@ -148,7 +148,11 @@ function BattlePreview({ scene }: { scene: Encounter }) {
 function MapPreview({ map }: { map: WorldMap }) {
   const { t } = useTranslation()
   const defaults = useShowDefaults() ?? DEFAULT_SHOW_DEFAULTS
-  const snapshot = useMemo(() => resolveMap(map, defaults), [map, defaults])
+  const party = useWorldParty()
+  const snapshot = useMemo(
+    () => resolveMap(map, defaults, undefined, party),
+    [map, defaults, party],
+  )
   const gmView = useMapStage((s) => (s.follow ? s.view : null))
   const openView = useShowStore((s) => (s.show.map?.mapId === map.id ? s.show.map.view : null))
 
@@ -160,7 +164,7 @@ function MapPreview({ map }: { map: WorldMap }) {
         </ScaledStage>
       </div>
       <SceneFacts scene={map}>{t('maps.regia.kind')}</SceneFacts>
-      {map.picture && <PlayerLayers map={map} inline />}
+      {map.picture && <PlayerLayers map={map} />}
       <SendMapButton
         map={map}
         onSend={() => sendMap(map.id)}

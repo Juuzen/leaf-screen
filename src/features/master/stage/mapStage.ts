@@ -16,6 +16,9 @@ type MapStage = {
   follow: boolean
   showGrid: boolean
   showLevels: boolean
+  showTexts: boolean
+  /** The next click on the map puts the party there. */
+  placing: boolean
 }
 
 export const useMapStage = create<MapStage>()(() => ({
@@ -23,7 +26,11 @@ export const useMapStage = create<MapStage>()(() => ({
   follow: true,
   showGrid: true,
   showLevels: true,
+  showTexts: true,
+  placing: false,
 }))
+
+export const setPlacing = (placing: boolean) => useMapStage.setState({ placing })
 
 /** The map selected in the Regia, if it is the open one and the players follow it. */
 function followed(): boolean {

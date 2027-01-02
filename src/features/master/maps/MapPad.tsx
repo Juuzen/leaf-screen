@@ -23,11 +23,14 @@ import {
   type MapCell,
   type MapCellValue,
   type MapPicture,
+  type MapPoint,
   type MapSize,
+  type MapText,
   type MapView,
+  type PartyOnMap,
   type WorldMap,
 } from '@/domain'
-import { MapFrame } from '@/features/display'
+import { MapFrame, MapTexts } from '@/features/display'
 
 const ZOOM_STEP = 1.25
 /** How far the arrows move the map: a part of the frame's width. */
@@ -42,6 +45,16 @@ const ARROWS: Record<string, [number, number]> = {
 const ZOOM_BUTTON =
   'control inline-flex h-8 min-w-8 items-center justify-center gap-1.5 bg-field px-2 text-sm font-medium text-soft ring-1 ring-edge hover:bg-raised hover:text-ink-strong focus-visible:outline-focus disabled:text-dim disabled:hover:bg-field'
 
+/** How far an arrow moves a text, and with Shift: parts of the picture's width. */
+const TEXT_STEP = 0.001
+const TEXT_LONG_STEP = 0.01
+
+export type TextHandles = {
+  selectedId: string | null
+  onSelect: (id: string) => void
+  onMove: (id: string, to: MapPoint) => void
+}
+
 type Props = {
   name: string
   picture: MapPicture
@@ -54,6 +67,12 @@ type Props = {
   frame: MapSize
   /** Pressing and dragging paints the cells instead of moving the map. */
   onPaint?: (cells: CellKey[]) => void
+  texts: readonly MapText[]
+  /** The texts can be taken and moved. */
+  textHandles?: TextHandles
+  party: PartyOnMap | null
+  /** The next click picks a cell, whatever else a press does: told its centre. */
+  onPick?: (centre: MapPoint) => void
   /** Beside the zoom, under the map: told what the cell under the pointer is. */
   children: (hovered: MapCellValue | null) => ReactNode
 }
@@ -72,6 +91,10 @@ export function MapPad({
   onView,
   frame,
   onPaint,
+  texts,
+  textHandles,
+  party,
+  onPick,
   children,
 }: Props) {
   const { t } = useTranslation()
@@ -79,6 +102,8 @@ export function MapPad({
   const pad = useRef<HTMLDivElement>(null)
   const art = useRef<HTMLDivElement>(null)
   const drag = useRef<{ kind: 'pan' | 'paint'; x: number; y: number } | null>(null)
+  /** The text being moved, and where it was taken from its middle. */
+  const held = useRef<{ id: string; x: number; y: number } | null>(null)
   const space = useRef(false)
   const [moving, setMoving] = useState(false)
   const [hover, setHover] = useState<MapCell | null>(null)
@@ -130,7 +155,20 @@ export function MapPad({
     }
   }
 
+  const isInside = ({ x, y }: MapPoint) =>
+    x >= 0 && y >= 0 && x <= picture.width && y <= picture.height
+  const moveText = (id: string, { x, y }: MapPoint) =>
+    textHandles?.onMove(id, {
+      x: Math.min(Math.max(x, 0), picture.width),
+      y: Math.min(Math.max(y, 0), picture.height),
+    })
+
   const onPointerDown = (e: PointerEvent) => {
+    if (onPick && e.button === 0) {
+      const at = pictureAt(e.clientX, e.clientY)
+      if (isInside(at)) onPick(cellAt(grid, at).centre)
+      return
+    }
     const kind = !onPaint || e.button !== 0 || space.current ? 'pan' : 'paint'
     e.currentTarget.setPointerCapture(e.pointerId)
     drag.current = { kind, x: e.clientX, y: e.clientY }
@@ -139,6 +177,11 @@ export function MapPad({
   }
   const onPointerMove = (e: PointerEvent) => {
     const at = pictureAt(e.clientX, e.clientY)
+    if (held.current) {
+      const { id, x, y } = held.current
+      moveText(id, { x: at.x - x, y: at.y - y })
+      return
+    }
     const from = drag.current
     if (from?.kind === 'pan') {
       const scale = frame.width / pad.current!.getBoundingClientRect().width
@@ -148,12 +191,12 @@ export function MapPad({
       onPaint?.(cellsBetween(grid, pictureAt(from.x, from.y), at))
     }
     if (from) drag.current = { ...from, x: e.clientX, y: e.clientY }
-    const inside = at.x >= 0 && at.y >= 0 && at.x <= picture.width && at.y <= picture.height
-    const cell = inside ? cellAt(grid, at) : null
+    const cell = isInside(at) ? cellAt(grid, at) : null
     if (cell?.key !== hover?.key) setHover(cell)
   }
   const onPointerUp = () => {
     drag.current = null
+    held.current = null
     setMoving(false)
   }
 
@@ -177,7 +220,7 @@ export function MapPad({
         tabIndex={0}
         aria-label={t('maps.map', { name })}
         className={`relative w-full touch-none overflow-hidden rounded-lg bg-well ring-1 ring-line select-none focus-visible:outline-2 focus-visible:outline-focus ${
-          moving ? 'cursor-grabbing' : onPaint ? 'cursor-crosshair' : 'cursor-grab'
+          moving ? 'cursor-grabbing' : onPaint || onPick ? 'cursor-crosshair' : 'cursor-grab'
         }`}
         style={{ aspectRatio: `${frame.width} / ${frame.height}` }}
         onContextMenu={(e) => e.preventDefault()}
@@ -196,9 +239,41 @@ export function MapPad({
           showGrid={showGrid || showLevels}
           levels={levels}
           view={view}
+          party={party}
           frame={frame}
         >
-          {hover && !moving && (
+          <MapTexts
+            texts={texts}
+            picture={picture}
+            grab={
+              textHandles && !onPick
+                ? {
+                    selectedId: textHandles.selectedId,
+                    mark: picture.width / 700 / view.zoom,
+                    onGrab: (text, e) => {
+                      if (e.button !== 0) return
+                      e.stopPropagation()
+                      const at = pictureAt(e.clientX, e.clientY)
+                      held.current = { id: text.id, x: at.x - text.x, y: at.y - text.y }
+                      pad.current!.setPointerCapture(e.pointerId)
+                      textHandles.onSelect(text.id)
+                    },
+                    onKeyDown: (text, e) => {
+                      const step = ARROWS[e.key]
+                      if (e.key === 'Enter' || e.key === ' ') textHandles.onSelect(text.id)
+                      else if (step) {
+                        const by = picture.width * (e.shiftKey ? TEXT_LONG_STEP : TEXT_STEP)
+                        // The arrows of the pad move the map, so the other way.
+                        moveText(text.id, { x: text.x - step[0] * by, y: text.y - step[1] * by })
+                      } else return
+                      e.preventDefault()
+                      e.stopPropagation()
+                    },
+                  }
+                : undefined
+            }
+          />
+          {hover && !moving && (!textHandles || onPick) && (
             <svg
               viewBox={`0 0 ${picture.width} ${picture.height}`}
               className="pointer-events-none absolute inset-0 h-full w-full"
@@ -206,7 +281,8 @@ export function MapPad({
             >
               <path
                 d={cellsPath(grid, [hover])}
-                fill="none"
+                fill={onPick ? 'white' : 'none'}
+                fillOpacity={0.3}
                 stroke="white"
                 strokeWidth={picture.width / 400 / view.zoom}
               />

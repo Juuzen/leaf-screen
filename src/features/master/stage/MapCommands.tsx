@@ -1,3 +1,4 @@
+import { Eye, EyeOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { library } from '@/app/library/library'
@@ -6,73 +7,135 @@ import { Toggle } from '@/shared/ui/fields'
 
 import { CellName } from '../maps/CellName'
 import { MapPad } from '../maps/MapPad'
-import { setFollow, setMapView, useMapStage } from './mapStage'
+import { PartyPanel } from '../maps/PartyPanel'
+import { CHOICE, CHOICE_OFF, CHOICE_ON } from '../maps/styles'
+import { usePartyOn } from '../maps/usePartyOn'
+import { setFollow, setMapView, setPlacing, useMapStage } from './mapStage'
 
 /** The shape of the players' screen. */
 const SCREEN = { width: 1920, height: 1080 }
 
-type LayersProps = {
-  title: string
-  showGrid: boolean
-  showLevels: boolean
-  levelsHint?: string
-  /** One switch beside the other, where the height is short. */
-  inline?: boolean
-  onChange: (changes: { showGrid?: boolean; showLevels?: boolean }) => void
-}
+const LEGEND = 'mb-2 text-xs font-semibold tracking-wider text-muted uppercase'
 
-/** Grid and levels, for one of the two screens. The levels bring the grid: its switch waits, on. */
-function Layers({ title, showGrid, showLevels, levelsHint, inline, onChange }: LayersProps) {
+/** The levels bring the grid: with them its switch waits, on. */
+function GridToggle({
+  grid,
+  levels,
+  onChange,
+}: {
+  grid: boolean
+  levels: boolean
+  onChange: (showGrid: boolean) => void
+}) {
   const { t } = useTranslation()
   return (
-    <fieldset className={`grid gap-2.5 ${inline ? 'grid-cols-2' : ''}`}>
-      <legend className="mb-2 text-xs font-semibold tracking-wider text-muted uppercase">
-        {title}
-      </legend>
+    <span title={levels ? t('maps.regia.gridWithLevels') : undefined}>
       <Toggle
         label={t('maps.regia.grid')}
-        description={showLevels ? t('maps.regia.gridWithLevels') : undefined}
-        checked={showGrid || showLevels}
-        disabled={showLevels}
-        onChange={(on) => onChange({ showGrid: on })}
+        checked={grid || levels}
+        disabled={levels}
+        onChange={onChange}
       />
-      <Toggle
-        label={t('maps.regia.levels')}
-        description={levelsHint}
-        checked={showLevels}
-        onChange={(on) => onChange({ showLevels: on })}
-      />
-    </fieldset>
+    </span>
   )
 }
 
 export function MyLayers() {
   const { t } = useTranslation()
-  const showGrid = useMapStage((s) => s.showGrid)
-  const showLevels = useMapStage((s) => s.showLevels)
+  const { showGrid, showLevels, showTexts } = useMapStage()
+  const set = useMapStage.setState
   return (
-    <Layers
-      title={t('maps.regia.mine')}
-      showGrid={showGrid}
-      showLevels={showLevels}
-      onChange={(changes) => useMapStage.setState(changes)}
-    />
+    <fieldset className="grid gap-2.5">
+      <legend className={LEGEND}>{t('maps.regia.mine')}</legend>
+      <GridToggle grid={showGrid} levels={showLevels} onChange={(on) => set({ showGrid: on })} />
+      <Toggle
+        label={t('maps.regia.levels')}
+        checked={showLevels}
+        onChange={(on) => set({ showLevels: on })}
+      />
+      <Toggle
+        label={t('maps.regia.texts')}
+        checked={showTexts}
+        onChange={(on) => set({ showTexts: on })}
+      />
+    </fieldset>
   )
 }
 
 /** What the players see over the picture: kept in the map, and at once on their screen. */
-export function PlayerLayers({ map, inline }: { map: WorldMap; inline?: boolean }) {
+export function PlayerLayers({ map }: { map: WorldMap }) {
   const { t } = useTranslation()
+  const set = (changes: Partial<WorldMap>) => void library.updateMap(map.id, changes)
   return (
-    <Layers
-      title={t('maps.regia.theirs')}
-      showGrid={map.showGrid}
-      showLevels={map.showLevels}
-      levelsHint={t('maps.regia.levelsHint')}
-      inline={inline}
-      onChange={(changes) => void library.updateMap(map.id, changes)}
-    />
+    <fieldset className="grid grid-cols-2 gap-x-3 gap-y-2.5">
+      <legend className={LEGEND}>{t('maps.regia.theirs')}</legend>
+      <Toggle
+        label={t('maps.regia.name')}
+        checked={map.showName}
+        onChange={(showName) => set({ showName })}
+      />
+      <Toggle
+        label={t('maps.regia.party')}
+        checked={map.showParty}
+        onChange={(showParty) => set({ showParty })}
+      />
+      <GridToggle
+        grid={map.showGrid}
+        levels={map.showLevels}
+        onChange={(showGrid) => set({ showGrid })}
+      />
+      <Toggle
+        label={t('maps.regia.texts')}
+        checked={map.showTexts}
+        onChange={(showTexts) => set({ showTexts })}
+      />
+      <Toggle
+        label={t('maps.regia.levels')}
+        checked={map.showLevels}
+        onChange={(showLevels) => set({ showLevels })}
+      />
+    </fieldset>
   )
+}
+
+/** Each text of the map, to show to the players or hide: a place is read once it is found. */
+export function TextSwitches({ map }: { map: WorldMap }) {
+  const { t } = useTranslation()
+  if (map.texts.length === 0) return null
+  const toggle = (id: string) =>
+    void library.updateMap(map.id, ({ texts }) => ({
+      texts: texts.map((text) => (text.id === id ? { ...text, visible: !text.visible } : text)),
+    }))
+  return (
+    <fieldset disabled={!map.showTexts} className="group">
+      <legend className={LEGEND}>{t('maps.texts.forPlayers')}</legend>
+      <div className="flex flex-wrap gap-1.5 group-disabled:opacity-50">
+        {map.texts.map((text) => {
+          const Icon = text.visible ? Eye : EyeOff
+          return (
+            <button
+              key={text.id}
+              type="button"
+              aria-pressed={text.visible}
+              onClick={() => toggle(text.id)}
+              className={`${CHOICE} inline-flex h-8 max-w-56 items-center gap-1.5 px-2.5 text-sm ${
+                text.visible ? CHOICE_ON : CHOICE_OFF
+              }`}
+            >
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="truncate">{text.text.trim() || t('texts.untitled')}</span>
+            </button>
+          )
+        })}
+      </div>
+    </fieldset>
+  )
+}
+
+/** Where the party is, and how it looks on the maps. */
+export function StageParty({ mapId }: { mapId: string }) {
+  const placing = useMapStage((s) => s.placing)
+  return <PartyPanel mapId={mapId} placing={placing} onPlacing={setPlacing} />
 }
 
 export function FollowToggle() {
@@ -84,7 +147,8 @@ export function FollowToggle() {
 /** The selected map in the shape of the players' screen: framing it frames theirs. */
 export function StageMap({ map }: { map: WorldMap }) {
   const { t } = useTranslation()
-  const { view, showGrid, showLevels } = useMapStage()
+  const { view, showGrid, showLevels, showTexts, placing } = useMapStage()
+  const { party, moveParty } = usePartyOn(map.id)
   if (!map.picture) return null
   return (
     <MapPad
@@ -96,6 +160,16 @@ export function StageMap({ map }: { map: WorldMap }) {
       view={view}
       onView={setMapView}
       frame={SCREEN}
+      texts={showTexts ? map.texts : []}
+      party={party}
+      onPick={
+        placing
+          ? (place) => {
+              moveParty(place)
+              setPlacing(false)
+            }
+          : undefined
+      }
     >
       {(hovered) => (hovered === null ? t('maps.panHint') : <CellName value={hovered} map={map} />)}
     </MapPad>

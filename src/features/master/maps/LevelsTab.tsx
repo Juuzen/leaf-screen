@@ -1,4 +1,3 @@
-import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -13,7 +12,8 @@ import { MapSwatch } from '@/features/display'
 import { Slider, Toggle } from '@/shared/ui/fields'
 
 import { cellNameKey } from './cellNameKey'
-import { CHOICE, CHOICE_OFF, CHOICE_ON, LABEL } from './styles'
+import { ColorField } from './ColorField'
+import { CHOICE, CHOICE_OFF, CHOICE_ON } from './styles'
 
 type Look = Pick<WorldMap, 'tints' | 'tintLowest'>
 
@@ -28,7 +28,6 @@ function LookFields({
   onLook: (changes: Partial<Look>) => void
 }) {
   const { t } = useTranslation()
-  const id = useId()
   if (value === BLOCKED_CELL) {
     return <p className="text-sm text-muted">{t('maps.editor.blockedHint')}</p>
   }
@@ -47,19 +46,11 @@ function LookFields({
       )}
       {(value > 0 || look.tintLowest) && (
         <div className="flex items-end gap-4">
-          <div className="flex flex-col gap-1">
-            <label htmlFor={id} className={LABEL}>
-              {t('maps.editor.color')}
-            </label>
-            <input
-              id={id}
-              type="color"
-              value={tint.color}
-              title={tint.color}
-              onChange={(e) => change({ color: e.target.value })}
-              className="h-10 w-14 cursor-pointer rounded-md border border-stroke bg-field p-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            />
-          </div>
+          <ColorField
+            label={t('maps.editor.color')}
+            value={tint.color}
+            onChange={(color) => change({ color })}
+          />
           <Slider
             label={t('maps.editor.opacity')}
             className="min-w-0 flex-1"

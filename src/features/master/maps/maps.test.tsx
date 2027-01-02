@@ -8,6 +8,7 @@ import {
   BLOCKED_CELL,
   createEmptyBattle,
   createEmptyShow,
+  createMapText,
   createNarrativeScene,
   createTextOverlay,
   createWorldMap,
@@ -48,8 +49,20 @@ beforeEach(async () => {
   battleStore.setState({ battle: createEmptyBattle(), lastError: null })
   showStore.setState({ show: createEmptyShow() })
   useRegia.setState({ areaId: null, sceneId: null, mapId: null })
-  useMapStage.setState({ view: WHOLE_MAP, follow: true, showGrid: true, showLevels: true })
-  await Promise.all([library.db.maps.clear(), library.db.scenes.clear(), library.db.areas.clear()])
+  useMapStage.setState({
+    view: WHOLE_MAP,
+    follow: true,
+    showGrid: true,
+    showLevels: true,
+    showTexts: true,
+    placing: false,
+  })
+  await Promise.all([
+    library.db.maps.clear(),
+    library.db.scenes.clear(),
+    library.db.areas.clear(),
+    library.db.settings.clear(),
+  ])
 })
 afterEach(() => vi.restoreAllMocks())
 
@@ -129,10 +142,129 @@ describe('the editor of a map', () => {
   })
 })
 
-describe('the maps in the Regia', () => {
-  const openRegia = async () => {
+describe('the texts of a map in the editor', () => {
+  const openTexts = async () => {
     const user = userEvent.setup()
-    const map = await addMap({ cells: { '1,0': 2 } })
+    const map = await addMap()
+    renderMaster(`/master/maps/${map.id}`)
+    await user.click(await screen.findByRole('tab', { name: 'Testi' }))
+    return { user, texts: async () => (await library.getMap(map.id))!.texts }
+  }
+
+  it('adds them in the middle of the view, writes them, hides them and deletes them', async () => {
+    const { user, texts } = await openTexts()
+    await user.click(screen.getByRole('button', { name: 'Aggiungi testo' }))
+    const words = screen.getByLabelText('Testo')
+    await user.clear(words)
+    await user.type(words, 'Mare di Ponente')
+    const panel = within(screen.getByRole('tabpanel'))
+    fireEvent.change(panel.getByLabelText('Colore'), { target: { value: '#aaddff' } })
+    fireEvent.change(screen.getByRole('slider', { name: 'Curvatura' }), { target: { value: '45' } })
+    await user.click(screen.getByRole('button', { name: 'Contorno' }))
+    expect(screen.queryByLabelText('Colore contorno')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Aggiungi testo' }))
+    await user.click(screen.getByRole('button', { name: 'I giocatori vedono: Nuovo testo' }))
+    const look = { x: 500, y: 500, color: '#aaddff', outline: false }
+    await waitFor(async () =>
+      expect(await texts()).toMatchObject([
+        { ...look, text: 'Mare di Ponente', curve: 45, visible: true },
+        { ...look, text: 'Nuovo testo', curve: 0, visible: false },
+      ]),
+    )
+    await user.click(screen.getByRole('button', { name: 'Elimina: Nuovo testo' }))
+    // The one before it is chosen.
+    expect(screen.getByLabelText('Testo')).toHaveValue('Mare di Ponente')
+    await waitFor(async () => expect(await texts()).toHaveLength(1))
+  })
+
+  it('moves them by dragging, and with the arrows, never off the map', async () => {
+    const { user, texts } = await openTexts()
+    await user.click(screen.getByRole('button', { name: 'Aggiungi testo' }))
+    const surface = await pad()
+    const handle = within(surface).getByRole('button', { name: /^Testo: Nuovo testo/ })
+    // Taken a little off its middle, it does not jump there.
+    fireEvent.pointerDown(handle, at(510, 505))
+    fireEvent.pointerMove(surface, at(210, 305))
+    fireEvent.pointerUp(surface, at(210, 305))
+    fireEvent.pointerMove(surface, at(900, 900))
+    await waitFor(async () => expect(await texts()).toMatchObject([{ x: 200, y: 300 }]))
+    fireEvent.keyDown(handle, { key: 'ArrowRight', shiftKey: true })
+    fireEvent.keyDown(handle, { key: 'ArrowUp' })
+    await waitFor(async () => expect(await texts()).toMatchObject([{ x: 210, y: 299 }]))
+    fireEvent.pointerDown(handle, at(210, 299))
+    fireEvent.pointerMove(surface, at(-400, 299))
+    fireEvent.pointerUp(surface, at(-400, 299))
+    await waitFor(async () => expect(await texts()).toMatchObject([{ x: 0, y: 299 }]))
+  })
+})
+
+describe('the party on the maps', () => {
+  const place = async () => (await library.getWorldParty()).place
+
+  it('goes on the clicked cell, even on an impassable one, and off again', async () => {
+    const user = userEvent.setup()
+    const map = await addMap({ cells: { '2,3': BLOCKED_CELL } })
+    renderMaster(`/master/maps/${map.id}`)
+    await user.click(await screen.findByRole('tab', { name: 'Dettagli' }))
+    expect(await screen.findByText('Il party non è su nessuna mappa')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Posiziona qui' }))
+    const surface = await pad()
+    // Outside the map nothing happens: it goes on waiting.
+    fireEvent.pointerDown(surface, at(1200, 380))
+    expect(screen.getByText('Clicca la cella in cui si trova')).toBeInTheDocument()
+    // Another tab gives it up: there a press does something else.
+    await user.click(screen.getByRole('tab', { name: 'Testi' }))
+    await user.click(screen.getByRole('tab', { name: 'Dettagli' }))
+    await user.click(screen.getByRole('button', { name: 'Posiziona qui' }))
+    fireEvent.pointerDown(surface, at(210, 380))
+    fireEvent.pointerUp(surface, at(210, 380))
+    await waitFor(async () => expect(await place()).toEqual({ mapId: map.id, x: 250, y: 350 }))
+    expect(await screen.findByText('Il party è qui')).toBeInTheDocument()
+    expect(screen.getByTestId('map-party')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Togli' }))
+    await waitFor(async () => expect(await place()).toBeNull())
+  })
+
+  it('leaves the map it was on, and keeps its picture on all of them', async () => {
+    const user = userEvent.setup()
+    const before = await addMap({ name: 'Isole' })
+    await library.updateWorldParty({ place: { mapId: before.id, x: 1, y: 1 } })
+    const map = await addMap()
+    renderMaster('/master/stage')
+    await user.click(await screen.findByRole('button', { name: /^Terre note/ }))
+    expect(await screen.findByText('Il party è su Isole')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Segnaposto del party' }))
+    await user.click(screen.getByRole('button', { name: 'Aeronave' }))
+
+    await user.click(screen.getByRole('button', { name: 'Posiziona qui' }))
+    await user.keyboard('{Escape}')
+    expect(screen.getByText('Il party è su Isole')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Posiziona qui' }))
+    fireEvent.pointerDown(await pad(), at(500, 500))
+    await waitFor(async () =>
+      expect(await library.getWorldParty()).toMatchObject({
+        marker: 'airship',
+        place: { mapId: map.id },
+      }),
+    )
+  })
+
+  it('another map gives up placing it', async () => {
+    const user = userEvent.setup()
+    await addMap()
+    await addMap({ name: 'Isole' })
+    renderMaster('/master/stage')
+    await user.click(await screen.findByRole('button', { name: /^Terre note/ }))
+    await user.click(await screen.findByRole('button', { name: 'Posiziona qui' }))
+    await user.click(screen.getByRole('button', { name: /^Isole/ }))
+    await waitFor(() => expect(useMapStage.getState().placing).toBe(false))
+  })
+})
+
+describe('the maps in the Regia', () => {
+  const openRegia = async (patch: Partial<NewWorldMap> = {}) => {
+    const user = userEvent.setup()
+    const map = await addMap({ cells: { '1,0': 2 }, ...patch })
     const area = await library.createArea('Porto')
     const scene = createNarrativeScene('molo', 'Il molo') as NarrativeScene
     await library.addScene(
@@ -190,6 +322,21 @@ describe('the maps in the Regia', () => {
     expect(theirs().getByRole('switch', { name: /Griglia/ })).toBeDisabled()
     // The grid's own choice waits for the levels to go.
     expect(await library.getMap(map.id)).toMatchObject({ showGrid: false, showLevels: true })
+  })
+
+  it('shows each text to the players by itself, and all of them together', async () => {
+    const spot = { x: 500, y: 500, sizePx: 30 }
+    const secret = { ...createMapText('b', 'Covo', spot), visible: false }
+    const { user } = await openRegia({ texts: [createMapText('a', 'Porto Eringio', spot), secret] })
+    const names = () => show().map?.texts.map((text) => text.text)
+    await user.click(screen.getByRole('button', { name: /^Manda in onda/ }))
+    await waitFor(() => expect(names()).toEqual(['Porto Eringio']))
+    const chips = within(screen.getByRole('group', { name: 'Testi per i giocatori' }))
+    await user.click(chips.getByRole('button', { name: 'Covo', pressed: false }))
+    await waitFor(() => expect(names()).toEqual(['Porto Eringio', 'Covo']))
+    await user.click(theirs().getByRole('switch', { name: 'Testi' }))
+    await waitFor(() => expect(names()).toEqual([]))
+    expect(chips.getByRole('button', { name: 'Covo' })).toBeDisabled()
   })
 
   it('the players follow what the GM frames, unless told not to', async () => {
