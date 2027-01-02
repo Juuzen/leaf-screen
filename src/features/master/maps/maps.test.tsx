@@ -56,6 +56,7 @@ beforeEach(async () => {
     showGrid: true,
     showLevels: true,
     showTexts: true,
+    showFog: true,
     placing: false,
   })
   await Promise.all([
@@ -90,6 +91,41 @@ describe('the maps section', () => {
 })
 
 describe('the editor of a map', () => {
+  it('has a fog of its own, and cells marked by hand', async () => {
+    const user = userEvent.setup()
+    const map = await addMap({ visited: { '8,8': true } })
+    const saved = async () => (await library.getMap(map.id))!
+    renderMaster(`/master/maps/${map.id}`)
+    const surface = await pad()
+    await user.click(screen.getByRole('tab', { name: 'Nebbia' }))
+    expect(screen.getByText(/Il party non è su questa mappa/)).toBeInTheDocument()
+    await user.click(screen.getByRole('switch', { name: /^Nebbia per i giocatori/ }))
+    await user.click(screen.getByRole('button', { name: 'Tenebre' }))
+    fireEvent.change(screen.getByRole('slider', { name: 'Visibile intorno al party' }), {
+      target: { value: '3' },
+    })
+    await waitFor(async () =>
+      expect(await saved()).toMatchObject({ showFog: true, fog: { style: 'dark', clear: 3 } }),
+    )
+
+    fireEvent.pointerDown(surface, at(50, 50))
+    fireEvent.pointerMove(surface, at(250, 50))
+    fireEvent.pointerUp(surface, at(250, 50))
+    await user.click(screen.getByRole('button', { name: /^Coperta/ }))
+    fireEvent.pointerDown(surface, at(150, 50))
+    fireEvent.pointerUp(surface, at(150, 50))
+    await user.click(screen.getByRole('button', { name: /^Segue il party/ }))
+    fireEvent.pointerDown(surface, at(250, 50))
+    fireEvent.pointerUp(surface, at(250, 50))
+    await user.click(screen.getByRole('button', { name: 'Dimentica' }))
+    await waitFor(async () =>
+      expect(await saved()).toMatchObject({ marks: { '0,0': 'open', '1,0': 'closed' } }),
+    )
+    expect((await saved()).marks['2,0']).toBeUndefined()
+    await waitFor(async () => expect((await saved()).visited).toEqual({}))
+    expect((await saved()).cells).toEqual({})
+  })
+
   it('paints every cell a stroke crosses, and none with the other buttons', async () => {
     const user = userEvent.setup()
     const map = await addMap()

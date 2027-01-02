@@ -105,7 +105,8 @@ describe('the texts of a map', () => {
   })
 
   it('a map saved before them has none, and shows its name', () => {
-    const { texts: _t, showName: _n, showParty: _p, showTexts: _s, ...old } = worldMap()
+    const { texts: _t, showName: _n, showParty: _p, showTexts: _s, ...rest } = worldMap()
+    const { showFog: _f, fog: _o, marks: _m, visited: _v, ...old } = rest
     expect(WorldMapSchema.parse(old)).toEqual(worldMap())
   })
 })

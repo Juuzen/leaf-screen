@@ -116,6 +116,36 @@ describe('a map on the player screen', () => {
     expect(container.querySelectorAll('textPath')).toHaveLength(1)
   })
 
+  // No graphics card here: what is drawn in its place must cover the map all the same.
+  it('hides the map under the fog, with its names, but not the grid nor the levels', () => {
+    const texts = [createMapText('a', 'Mare', { x: 300, y: 400, sizePx: 50 })]
+    const place = { mapId: 'terre', x: 1100, y: 900 }
+    const party = { marker: 'ship', place, left: false } as const
+    const before = (a: Element, b: Element) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+
+    const { unmount } = show(open({ texts, showFog: true }, party))
+    const fog = screen.getByTestId('map-fog')
+    expect(fog.dataset.style).toBe('mist')
+    const cover = fog.parentElement!.querySelector('g[mask] rect')!
+    expect(cover).toHaveAttribute('width', '2048')
+    expect(before(screen.getByTestId('map-text'), fog)).toBe(true)
+    expect(before(fog, screen.getByTestId('map-grid'))).toBe(true)
+    expect(before(fog, screen.getByTestId('map-party'))).toBe(true)
+    unmount()
+
+    // Over the colours of the levels, where they fade with the distance.
+    show(open({ texts, showFog: true, showLevels: true, cells: { '3,3': 4 } }, party))
+    const text = screen.getByTestId('map-text')
+    expect(before(screen.getByTestId('map-level-veryHigh'), text)).toBe(true)
+    expect(text.closest('g[mask]')).not.toBeNull()
+  })
+
+  it('has no fog until the GM wants it', () => {
+    show(open())
+    expect(screen.queryByTestId('map-fog')).toBeNull()
+  })
+
   it('has the party in the middle of its cell, 80 pixels or as large as the cell', () => {
     const grid = { ...withPicture(createWorldMap('x'), terre).grid, shape: 'square' } as const
     const party = {

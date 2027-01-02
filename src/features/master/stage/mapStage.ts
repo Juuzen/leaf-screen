@@ -18,6 +18,7 @@ type MapStage = {
   showGrid: boolean
   showLevels: boolean
   showTexts: boolean
+  showFog: boolean
   /** The next click on the map puts the party there. */
   placing: boolean
 }
@@ -28,6 +29,7 @@ export const useMapStage = create<MapStage>()(() => ({
   showGrid: true,
   showLevels: true,
   showTexts: true,
+  showFog: true,
   placing: false,
 }))
 

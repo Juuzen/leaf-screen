@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 
 import { useShowDefaults } from '@/app/library/hooks'
+import { useAssetUrl } from '@/app/assets/assetResolver'
 import { library } from '@/app/library/library'
 import { useShowStore } from '@/app/store'
 import {
@@ -12,11 +13,15 @@ import {
   DEFAULT_SHOW_DEFAULTS,
   MAX_MAP_DESCRIPTION,
   MAX_MAP_NAME,
+  markCells,
   paintCells,
+  resolveFog,
   WHOLE_MAP,
   withGrid,
   withPicture,
   type CellKey,
+  type FogMark,
+  type MapCells,
   type MapCellValue,
   type MapGrid,
   type MapText,
@@ -35,6 +40,7 @@ import { sendMap } from '../stage/mapStage'
 import { useRegia } from '../stage/regiaStore'
 import { CellName } from './CellName'
 import { DeleteMapDialog } from './DeleteMapDialog'
+import { FogTab } from './FogTab'
 import { GridTab } from './GridTab'
 import { LevelsTab } from './LevelsTab'
 import { MapPad } from './MapPad'
@@ -80,15 +86,20 @@ export function MapEditor({ map, autoFocusName }: { map: WorldMap; autoFocusName
   const defaults = useShowDefaults() ?? DEFAULT_SHOW_DEFAULTS
   const [draft, setDraft] = useState(() => {
     const { name, description, picture, grid, cells, tints, tintLowest, texts, audio } = map
-    return { name, description, picture, grid, cells, tints, tintLowest, texts, audio }
+    const { showFog, fog, marks, visited } = map
+    return {
+      ...{ name, description, picture, grid, cells, tints, tintLowest, texts, audio },
+      ...{ showFog, fog, marks, visited },
+    }
   })
   const set = (changes: Partial<typeof draft>) => setDraft((d) => ({ ...d, ...changes }))
   /** As last painted, while grids are tried: each is laid on this, so trying loses nothing. */
-  const [painted, setPainted] = useState<Pick<WorldMap, 'grid' | 'cells'> | null>(null)
-  const [tab, setTab] = useState<'details' | 'grid' | 'levels' | 'texts' | 'audio'>(
+  const [painted, setPainted] = useState<({ grid: MapGrid } & MapCells) | null>(null)
+  const [tab, setTab] = useState<'details' | 'grid' | 'levels' | 'fog' | 'texts' | 'audio'>(
     map.picture ? 'levels' : 'details',
   )
   const [brush, setBrush] = useState<MapCellValue>(2)
+  const [fogBrush, setFogBrush] = useState<FogMark | null>('open')
   const [view, setView] = useState(WHOLE_MAP)
   const [textId, setTextId] = useState(map.texts[0]?.id ?? null)
   const [placing, setPlacing] = useState(false)
@@ -106,7 +117,8 @@ export function MapEditor({ map, autoFocusName }: { map: WorldMap; autoFocusName
   const missing = draft.name.trim() === ''
   const status = useAutosave(missing ? null : draft, (d) => library.updateMap(map.id, d))
 
-  const { picture, grid, cells } = draft
+  const { picture, grid, cells, marks, visited } = draft
+  const pictureUrl = useAssetUrl(picture?.assetId ?? null)
   const all = useMemo(
     () => (picture ? cellsOf(grid, picture).map((cell) => cell.key) : []),
     [grid, picture],
@@ -119,13 +131,18 @@ export function MapEditor({ map, autoFocusName }: { map: WorldMap; autoFocusName
   }, [all, cells])
 
   const changeGrid = (changes: Partial<MapGrid>) => {
-    const from = painted ?? { grid, cells }
+    const from = painted ?? { grid, cells, marks, visited }
     setPainted(from)
     set(withGrid({ ...from, picture }, { ...grid, ...changes }))
   }
+  const painting = tab === 'levels' || tab === 'fog'
   const paint = (keys: CellKey[]) => {
     const inside = keys.filter((key) => onMap.has(key))
-    setDraft((d) => ({ ...d, cells: paintCells(d.cells, inside, brush) }))
+    setDraft((d) =>
+      tab === 'fog'
+        ? { ...d, marks: markCells(d.marks, inside, fogBrush) }
+        : { ...d, cells: paintCells(d.cells, inside, brush) },
+    )
     setPainted(null)
   }
   const changeText = (id: string, changes: Partial<MapText>) =>
@@ -184,7 +201,7 @@ export function MapEditor({ map, autoFocusName }: { map: WorldMap; autoFocusName
         {onAir && <p className="text-sm text-muted">{t('sceneEditor.liveHint')}</p>}
       </div>
 
-      <div className="grid items-start gap-6 @4xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid items-start gap-6 @4xl:grid-cols-[minmax(0,1fr)_22rem] @4xl:[&_[role=tab]]:px-1.5">
         {picture ? (
           // In the shape of its picture, all in the window with what is above and under it.
           <div
@@ -202,13 +219,15 @@ export function MapEditor({ map, autoFocusName }: { map: WorldMap; autoFocusName
               view={view}
               onView={setView}
               frame={picture}
-              onPaint={tab === 'levels' ? paint : undefined}
+              onPaint={painting ? paint : undefined}
               texts={tab === 'levels' ? [] : draft.texts}
               textHandles={
                 tab === 'texts'
                   ? { selectedId: textId, onSelect: setTextId, onMove: changeText }
                   : undefined
               }
+              fog={tab === 'fog' ? resolveFog(draft, party) : null}
+              marks={tab === 'fog' ? marks : undefined}
               party={party}
               travel={null}
               onPick={
@@ -226,7 +245,7 @@ export function MapEditor({ map, autoFocusName }: { map: WorldMap; autoFocusName
                 ) : (
                   <>
                     {t('maps.cells', { count: all.length })}.{' '}
-                    {t(tab === 'levels' ? 'maps.paintHint' : 'maps.panHint')}
+                    {t(painting ? 'maps.paintHint' : 'maps.panHint')}
                   </>
                 )
               }
@@ -298,6 +317,25 @@ export function MapEditor({ map, autoFocusName }: { map: WorldMap; autoFocusName
                   counts={counts}
                   look={draft}
                   onLook={set}
+                />
+              ),
+            },
+            {
+              key: 'fog',
+              label: t('maps.editor.tabs.fog'),
+              hidden: !picture,
+              content: (
+                <FogTab
+                  map={draft}
+                  onChange={(changes) => {
+                    set(changes)
+                    if (changes.visited) setPainted(null)
+                  }}
+                  pictureUrl={pictureUrl}
+                  shown={tab === 'fog'}
+                  here={party !== null}
+                  brush={fogBrush}
+                  onBrush={setFogBrush}
                 />
               ),
             },

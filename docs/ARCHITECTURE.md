@@ -646,6 +646,18 @@ Le sezioni sopra che parlano di preparazione, "Inizia battaglia", "Termina scena
 - **Segnaposto**: Viandanti, Veliero e Aeronave. Gli ultimi due hanno un file `-going` per attraversare una cella, lungo quanto `WALK_SECONDS`, su un canvas più largo per la scia (`MARKER_WAY`); verso sinistra si specchiano. `banner`, `camp`, `crystal` e `lantern` restano nella cartella ma non si possono scegliere.
 - **Versioni**: nessuna nuova. I campi nuovi di show, suoni e party hanno un valore predefinito.
 
+## Nebbia di guerra (fase 46)
+
+- **Modello** (`domain/fog.ts`): nella mappa stanno `showFog`, l'aspetto (`fog`), i segni del GM (`marks`: `open` sempre sgombra, `closed` sgombra solo vicino al party) e le celle dei viaggi (`visited`). `fog.clear`, la vista del party, è in **mezze celle**; `fade` e `halo` in celle. `withGrid` e `withPicture` portano segni e celle visitate come le difficoltà.
+- **Celle visitate**: le scrivono solo i viaggi (`app/show/travel.ts`), anche a nebbia spenta. Spostare il party a mano non ne aggiunge.
+- **In onda** (`resolveFog`): al Display arrivano le celle sgombre, quelle coperte e il luogo del party, anche se il suo segnaposto è nascosto. L'immagine gli arriva intera: la nebbia la copre, non la ritaglia.
+- **Luce** (`features/display/map/fogLight.ts`): un'immagine piccola, bianca dove la mappa è sgombra senza il party e grigia nella penombra. Le celle si disegnano un po' più grandi, si sfocano e si tagliano a metà, così il bordo gira intorno al gruppo e non intorno a ogni cella; da lì `distances` misura la penombra.
+- **Disegno** (`effects/fog`): uno shader WebGL, un programma per stile e finitura. Mette insieme la luce e la distanza dal party. Il motivo è misurato sulla mappa e mai sullo zoom, altrimenti scivolerebbe mentre la si ingrandisce; i quadretti pixel cambiano misura solo a scatti di zoom.
+- **Strati** (`MapFrame`): immagine e testi, nebbia, poi difficoltà, griglia, percorso e party. Con la difficoltà in vista i testi salgono sopra i colori e sbiadiscono con la distanza (`FogMask`). Il GM vede la nebbia al 55%.
+- **Mai scoperta** (`FogLayer`): a ogni fotogramma chiede alla pagina dov'è l'immagine, che scorre con una transizione CSS, e copre tutto il riquadro. Il primo disegno è nello stesso fotogramma in cui compare la mappa. Senza WebGL, o se la scheda grafica lo perde, al suo posto c'è una tinta piatta con gli stessi bordi.
+- **Mentre il party cammina** è lui ad aprirla; le celle appena visitate entrano nella luce quando arriva.
+- **Versioni**: nessuna nuova, come per il viaggio.
+
 ## Roadmap
 
 | Fase | Contenuto                                                                                                                                                                        | Stato |
@@ -695,3 +707,4 @@ Le sezioni sopra che parlano di preparazione, "Inizia battaglia", "Termina scena
 | 43   | Orologi della campagna, delle scene e degli incontri: torte a spicchi per ogni stile, finestra e avvisi sullo schermo giocatori, gestione da Regia, Battaglia e sezione propria  | ✅    |
 | 44   | Mappe del mondo sopra la scena: griglia, difficoltà dei Tiri di Viaggio dipinte sulle celle, testi, posizione del party, audio proprio, zoom della Regia che i giocatori seguono | ✅    |
 | 45   | Viaggio del party: percorso sulla mappa, un Tiro di Viaggio al giorno con esito e musica, pausa e ripresa                                                                        | ✅    |
+| 46   | Nebbia di guerra: cinque stili, distanza dal party, celle visitate e celle segnate a mano, penombra                                                                              | ✅    |

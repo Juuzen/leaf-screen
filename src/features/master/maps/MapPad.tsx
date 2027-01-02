@@ -21,9 +21,11 @@ import {
   WHOLE_MAP,
   zoomMap,
   type CellKey,
+  type FogMarks,
   type LiveTravel,
   type MapCell,
   type MapCellValue,
+  type MapFog,
   type MapPicture,
   type MapPoint,
   type MapSize,
@@ -34,6 +36,7 @@ import {
 } from '@/domain'
 import { MapFrame, MapTexts } from '@/features/display'
 
+import { FogCells } from './FogCells'
 import { TravelDays } from './TravelDays'
 
 const ZOOM_STEP = 1.25
@@ -74,6 +77,10 @@ type Props = {
   texts: readonly MapText[]
   /** The texts can be taken and moved. */
   textHandles?: TextHandles
+  /** null = no fog. The GM sees through it. */
+  fog?: MapFog | null
+  /** The cells marked for the fog are in sight: then the texts are under it, as for the players. */
+  marks?: FogMarks
   party: PartyOnMap | null
   /** The journey on this map, if there is one. */
   travel: LiveTravel | null
@@ -101,6 +108,8 @@ export function MapPad({
   onPaint,
   texts,
   textHandles,
+  fog = null,
+  marks,
   party,
   travel,
   onPath,
@@ -285,11 +294,15 @@ export function MapPad({
           levels={levels}
           view={view}
           party={party}
+          fog={fog}
+          veil
+          texts={marks && <MapTexts texts={texts} picture={picture} />}
           travel={travel}
           frame={frame}
         >
+          {marks && <FogCells marks={marks} grid={grid} picture={picture} />}
           <MapTexts
-            texts={texts}
+            texts={marks ? [] : texts}
             picture={picture}
             grab={
               textHandles && !onPick

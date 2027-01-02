@@ -13,6 +13,15 @@ import {
 } from './audio'
 import { PictureFadeSchema } from './fades'
 import {
+  DEFAULT_FOG,
+  FogMarksSchema,
+  FogSchema,
+  MapFogSchema,
+  resolveFog,
+  VisitedCellsSchema,
+} from './fog'
+import {
+  CellKeySchema,
   clampGrid,
   defaultGrid,
   MapGridSchema,
@@ -56,7 +65,7 @@ export type MapTint = z.infer<typeof MapTintSchema>
 /** What the cells of a map are, and how they look. */
 const levelsShape = {
   /** Only the cells that are not of the lowest level, which is what a cell is at first. */
-  cells: z.record(z.string().regex(/^-?\d+,-?\d+$/), MapCellValueSchema),
+  cells: z.record(CellKeySchema, MapCellValueSchema),
   /** One for each of MAP_LEVELS. A cell nobody can cross has a cross in place of a colour. */
   tints: z.array(MapTintSchema).length(MAP_LEVELS.length),
   /** Off, the cells of the lowest level show the map as it is. */
@@ -90,6 +99,9 @@ export const WorldMapSchema = z.object({
   grid: MapGridSchema,
   ...levelsShape,
   texts: z.array(MapTextSchema).max(MAX_MAP_TEXTS).default([]),
+  fog: FogSchema.default(DEFAULT_FOG),
+  marks: FogMarksSchema.default({}),
+  visited: VisitedCellsSchema.default({}),
   /** What the players see over the picture. The levels always bring the grid with them. */
   showGrid: z.boolean(),
   showLevels: z.boolean(),
@@ -97,6 +109,7 @@ export const WorldMapSchema = z.object({
   showParty: z.boolean().default(true),
   /** All of them at once: each text has its own switch too. */
   showTexts: z.boolean().default(true),
+  showFog: z.boolean().default(false),
   audio: SceneAudioSchema,
   createdAt: z.number(),
   updatedAt: z.number(),
@@ -117,16 +130,22 @@ export function createWorldMap(name: string): NewWorldMap {
     tints: DEFAULT_TINTS,
     tintLowest: false,
     texts: [],
+    fog: DEFAULT_FOG,
+    marks: {},
+    visited: {},
     showGrid: true,
     showLevels: false,
     showName: true,
     showParty: true,
     showTexts: true,
+    showFog: false,
     audio: NO_AUDIO,
   }
 }
 
-type Land = Pick<WorldMap, 'picture' | 'grid' | 'cells'>
+/** What is told cell by cell: it goes where its place goes. */
+export type MapCells = Pick<WorldMap, 'cells' | 'marks' | 'visited'>
+type Land = Pick<WorldMap, 'picture' | 'grid'> & MapCells
 
 /** The same place on another picture of the same map. */
 export function movePoint({ x, y }: MapPoint, from: MapSize | null, to: MapSize): MapPoint {
@@ -136,7 +155,7 @@ export function movePoint({ x, y }: MapPoint, from: MapSize | null, to: MapSize)
 }
 
 /** Changes the grid; what is on each place of the map stays there. */
-export function withGrid(land: Land, grid: MapGrid): Pick<WorldMap, 'grid' | 'cells'> {
+export function withGrid(land: Land, grid: MapGrid): Pick<WorldMap, 'grid'> & MapCells {
   const picture = land.picture ?? NO_PICTURE
   const next = clampGrid(grid, picture)
   const { shape, size, offsetX, offsetY } = land.grid
@@ -145,9 +164,13 @@ export function withGrid(land: Land, grid: MapGrid): Pick<WorldMap, 'grid' | 'ce
     next.size === size &&
     next.offsetX === offsetX &&
     next.offsetY === offsetY
+  const moved = <T>(cells: Record<CellKey, T>) =>
+    sameCells ? cells : resampleCells(cells, land.grid, next, picture)
   return {
     grid: next,
-    cells: sameCells ? land.cells : resampleCells(land.cells, land.grid, next, picture),
+    cells: moved(land.cells),
+    marks: moved(land.marks),
+    visited: moved(land.visited),
   }
 }
 
@@ -170,7 +193,8 @@ export function withPicture(
   }))
   if (!land.picture) {
     const { shape, opacity, dark } = grid
-    return { picture, cells: {}, grid: { ...defaultGrid(picture), shape, opacity, dark }, texts }
+    const next = { ...defaultGrid(picture), shape, opacity, dark }
+    return { picture, cells: {}, marks: {}, visited: {}, grid: next, texts }
   }
   const scaled = {
     ...grid,
@@ -213,6 +237,8 @@ export const MapSnapshotSchema = z.object({
   party: z
     .object({ marker: PartyMarkerSchema, x: z.number(), y: z.number(), left: z.boolean() })
     .nullable(),
+  /** null = the whole map is in sight. */
+  fog: MapFogSchema.nullable().default(null),
   audio: AudioPlanSchema,
   fadeSeconds: PictureFadeSchema,
 })
@@ -237,6 +263,7 @@ export function resolveMap(
 ): MapSnapshot | null {
   if (!map.picture) return null
   const { id, name, picture, grid, cells, tints, tintLowest, showGrid, showLevels } = map
+  const here = partyOn(party, id)
   return {
     mapId: id,
     name,
@@ -246,7 +273,8 @@ export function resolveMap(
     showGrid: showGrid || showLevels,
     levels: showLevels ? { cells, tints, tintLowest } : null,
     texts: map.showTexts ? map.texts.filter((text) => text.visible) : [],
-    party: map.showParty ? partyOn(party, id) : null,
+    party: map.showParty ? here : null,
+    fog: map.showFog ? resolveFog(map, here) : null,
     audio: resolveAudio(map.audio, tracks, defaults.musicFadeSeconds),
     fadeSeconds: defaults.fadeSeconds,
   }
