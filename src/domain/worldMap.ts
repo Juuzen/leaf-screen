@@ -19,9 +19,13 @@ import {
   resampleCells,
   type CellKey,
   type MapGrid,
+  type MapPoint,
+  type MapSize,
 } from './mapGrid'
+import { MAX_MAP_TEXT_SIZE, MAX_MAP_TEXTS, MapTextSchema, MIN_MAP_TEXT_SIZE } from './mapText'
 import { MapViewSchema } from './mapView'
 import type { ShowDefaults } from './showDefaults'
+import { DEFAULT_WORLD_PARTY, PartyMarkerSchema, partyOn, type WorldParty } from './worldParty'
 
 export const MAX_MAP_NAME = 60
 export const MAX_MAP_DESCRIPTION = 2000
@@ -85,9 +89,14 @@ export const WorldMapSchema = z.object({
   picture: MapPictureSchema.nullable(),
   grid: MapGridSchema,
   ...levelsShape,
+  texts: z.array(MapTextSchema).max(MAX_MAP_TEXTS).default([]),
   /** What the players see over the picture. The levels always bring the grid with them. */
   showGrid: z.boolean(),
   showLevels: z.boolean(),
+  showName: z.boolean().default(true),
+  showParty: z.boolean().default(true),
+  /** All of them at once: each text has its own switch too. */
+  showTexts: z.boolean().default(true),
   audio: SceneAudioSchema,
   createdAt: z.number(),
   updatedAt: z.number(),
@@ -107,13 +116,24 @@ export function createWorldMap(name: string): NewWorldMap {
     cells: {},
     tints: DEFAULT_TINTS,
     tintLowest: false,
+    texts: [],
     showGrid: true,
     showLevels: false,
+    showName: true,
+    showParty: true,
+    showTexts: true,
     audio: NO_AUDIO,
   }
 }
 
 type Land = Pick<WorldMap, 'picture' | 'grid' | 'cells'>
+
+/** The same place on another picture of the same map. */
+export function movePoint({ x, y }: MapPoint, from: MapSize | null, to: MapSize): MapPoint {
+  if (!from) return { x: Math.min(x, to.width), y: Math.min(y, to.height) }
+  const k = to.width / from.width
+  return { x: x * k, y: y * k }
+}
 
 /** Changes the grid; what is on each place of the map stays there. */
 export function withGrid(land: Land, grid: MapGrid): Pick<WorldMap, 'grid' | 'cells'> {
@@ -131,15 +151,27 @@ export function withGrid(land: Land, grid: MapGrid): Pick<WorldMap, 'grid' | 'ce
   }
 }
 
-/** Another picture. The grid grows or shrinks with it: a larger copy of the map keeps its cells. */
-export function withPicture(land: Land, picture: MapPicture | null): Land {
+/**
+ * Another picture. The grid and the texts grow or shrink with it: a larger copy of the map keeps
+ * everything in its place.
+ */
+export function withPicture(
+  land: Land & Pick<WorldMap, 'texts'>,
+  picture: MapPicture | null,
+): Land & Pick<WorldMap, 'texts'> {
   if (!picture) return { ...land, picture }
   const { grid } = land
+  const k = land.picture ? picture.width / land.picture.width : 1
+  const sized = (px: number) => Math.min(Math.max(px, MIN_MAP_TEXT_SIZE), MAX_MAP_TEXT_SIZE)
+  const texts = land.texts.map((text) => ({
+    ...text,
+    ...movePoint(text, land.picture, picture),
+    sizePx: sized(text.sizePx * k),
+  }))
   if (!land.picture) {
     const { shape, opacity, dark } = grid
-    return { picture, cells: {}, grid: { ...defaultGrid(picture), shape, opacity, dark } }
+    return { picture, cells: {}, grid: { ...defaultGrid(picture), shape, opacity, dark }, texts }
   }
-  const k = picture.width / land.picture.width
   const scaled = {
     ...grid,
     size: grid.size * k,
@@ -147,7 +179,7 @@ export function withPicture(land: Land, picture: MapPicture | null): Land {
     offsetY: grid.offsetY * k,
     line: grid.line * k,
   }
-  return { picture, ...withGrid({ ...land, picture, grid: scaled }, scaled) }
+  return { picture, texts, ...withGrid({ ...land, picture, grid: scaled }, scaled) }
 }
 
 export function paintCells(
@@ -170,11 +202,15 @@ export function paintCells(
 export const MapSnapshotSchema = z.object({
   mapId: z.string().min(1),
   name: z.string(),
+  showName: z.boolean(),
   picture: MapPictureSchema,
   grid: MapGridSchema,
   showGrid: z.boolean(),
   /** null = hidden. */
   levels: z.object(levelsShape).nullable(),
+  texts: z.array(MapTextSchema),
+  /** null = hidden, or not on this map. */
+  party: z.object({ marker: PartyMarkerSchema, x: z.number(), y: z.number() }).nullable(),
   audio: AudioPlanSchema,
   fadeSeconds: PictureFadeSchema,
 })
@@ -195,16 +231,20 @@ export function resolveMap(
   map: WorldMap,
   defaults: ShowDefaults,
   tracks: ReadonlyMap<AssetId, TrackSource> = new Map(),
+  party: WorldParty = DEFAULT_WORLD_PARTY,
 ): MapSnapshot | null {
   if (!map.picture) return null
   const { id, name, picture, grid, cells, tints, tintLowest, showGrid, showLevels } = map
   return {
     mapId: id,
     name,
+    showName: map.showName,
     picture,
     grid,
     showGrid: showGrid || showLevels,
     levels: showLevels ? { cells, tints, tintLowest } : null,
+    texts: map.showTexts ? map.texts.filter((text) => text.visible) : [],
+    party: map.showParty ? partyOn(party, id) : null,
     audio: resolveAudio(map.audio, tracks, defaults.musicFadeSeconds),
     fadeSeconds: defaults.fadeSeconds,
   }

@@ -49,6 +49,11 @@ describe('a map goes on air', () => {
     const { unmount } = renderHook(() => useLiveMapRefresh({ library, store }))
     await library.updateMap(map.id, { showLevels: true, cells: { '2,2': 4 } })
     await waitFor(() => expect(shown()?.levels?.cells).toEqual({ '2,2': 4 }))
+    await library.updateWorldParty({ place: { mapId: map.id, x: 5, y: 6 } })
+    await waitFor(() => expect(shown()?.party).toEqual({ marker: 'travellers', x: 5, y: 6 }))
+    // Gone to another map.
+    await library.updateWorldParty({ place: { mapId: 'isole', x: 5, y: 6 } })
+    await waitFor(() => expect(shown()?.party).toBeNull())
     await library.deleteMap(map.id)
     await new Promise((resolve) => setTimeout(resolve, 30))
     expect(shown()?.levels?.cells).toEqual({ '2,2': 4 })

@@ -10,6 +10,7 @@ import {
   SoundSettingsSchema,
   UnitSchema,
   WorldMapSchema,
+  WorldPartySchema,
   upgradeEncounterOutcomes,
   upgradeEncounterParty,
   upgradeOutcomes,
@@ -50,6 +51,8 @@ export const LeafManifestSchema = z.object({
       show: ShowDefaultsSchema,
       /** Missing in the files made before the themes. */
       theme: ThemeSchema.optional(),
+      /** Missing in the files made before the party had a place on the maps. */
+      party: WorldPartySchema.optional(),
     })
     .nullable(),
 })

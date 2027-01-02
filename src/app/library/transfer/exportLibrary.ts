@@ -86,6 +86,7 @@ export async function exportLibrary(
         sounds: await library.getSoundSettings(),
         show: await library.getShowDefaults(),
         theme: useTheme.getState(),
+        party: await library.getWorldParty(),
       }
     : null
   const used = new Set([

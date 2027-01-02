@@ -1,7 +1,14 @@
 import { Dexie } from 'dexie'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { createWorldMap, singleTrack, withPicture } from '@/domain'
+import {
+  createMapText,
+  createWorldMap,
+  DEFAULT_FONT_ID,
+  fontAssetRef,
+  singleTrack,
+  withPicture,
+} from '@/domain'
 import { LibraryDb } from '@/infra/library/libraryDb'
 
 import { createLibrary, type Library } from './library'
@@ -74,6 +81,38 @@ describe('the maps of the library', () => {
       audio: { music: [], defaultMusicId: null },
       cells: { '1,1': 3 },
     })
+  })
+
+  it('a deleted font leaves the texts in the one of the app', async () => {
+    const { map } = await seed()
+    const font = await library.addAsset({
+      name: 'Rune',
+      fileName: 'rune.woff2',
+      blob: new Blob(['f']),
+      role: 'font',
+    })
+    const text = createMapText('t', 'Zefirocca', { x: 1, y: 1, sizePx: 20 })
+    await library.updateMap(map.id, { texts: [{ ...text, fontId: fontAssetRef(font.id) }] })
+    expect(await library.assetUsage(font.id)).toBe(1)
+    await library.deleteAsset(font.id)
+    expect((await library.getMap(map.id))?.texts).toEqual([{ ...text, fontId: DEFAULT_FONT_ID }])
+  })
+
+  it('the party is in one place, which a larger picture keeps and a deleted map loses', async () => {
+    const { map, picture } = await seed()
+    expect(await library.getWorldParty()).toEqual({ marker: 'travellers', place: null })
+    await library.updateWorldParty({ place: { mapId: map.id, x: 100, y: 50 } })
+    await library.updateWorldParty({ marker: 'camp' })
+    const hd = { assetId: picture.id, width: 4096, height: 3072 }
+    await library.updateMap(map.id, (current) => withPicture(current, hd))
+    const place = { mapId: map.id, x: 200, y: 100 }
+    expect(await library.getWorldParty()).toEqual({ marker: 'camp', place })
+
+    const other = await library.addMap(createWorldMap('Isole'))
+    await library.deleteMap(other.id)
+    expect((await library.getWorldParty()).place).toEqual(place)
+    await library.deleteMap(map.id)
+    expect(await library.getWorldParty()).toEqual({ marker: 'camp', place: null })
   })
 
   it('opens a library made before the maps (v10)', async () => {

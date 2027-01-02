@@ -15,9 +15,13 @@ type Deps = { library?: Library; store?: ShowStore }
 
 /** What a map of the library would put on air now; null without a picture, or without the map. */
 async function snapshotOf(mapId: string, library: Library): Promise<MapSnapshot | null> {
-  const [map, defaults] = await Promise.all([library.getMap(mapId), library.getShowDefaults()])
+  const [map, defaults, party] = await Promise.all([
+    library.getMap(mapId),
+    library.getShowDefaults(),
+    library.getWorldParty(),
+  ])
   if (!map) return null
-  return resolveMap(map, defaults, await library.audioSources(map.audio))
+  return resolveMap(map, defaults, await library.audioSources(map.audio), party)
 }
 
 /**
@@ -41,8 +45,9 @@ export async function openMap(
 }
 
 /**
- * Keeps the open map in step with the library: what the GM edits, shows or hides is on the player
- * screen at once. A map deleted meanwhile stays as it was. Runs in the Master shell.
+ * Keeps the open map in step with the library: what the GM edits, shows or hides, and where the
+ * party goes, is on the player screen at once. A map deleted meanwhile stays as it was. Runs in the
+ * Master shell.
  */
 export function useLiveMapRefresh({
   library = defaultLibrary,

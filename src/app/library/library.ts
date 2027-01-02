@@ -23,7 +23,7 @@ export function createLibrary(db: LibraryDb = new LibraryDb(), now: () => number
     ...createUnitLibrary(db, now),
     ...areas,
     ...createClockLibrary(db, now),
-    ...createMapLibrary(db, now),
+    ...createMapLibrary(db, now, settings),
     ...createSceneLibrary(db, now, areas),
     ...createAssetLibrary(db, now, settings),
     ...effects,

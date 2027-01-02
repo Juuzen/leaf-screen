@@ -119,6 +119,10 @@ export function mapWorldMapAssets(worldMap: WorldMap, map: MapAsset): WorldMap {
     ...worldMap,
     picture: worldMap.picture && assetId ? { ...worldMap.picture, assetId } : null,
     audio: refs.audio(worldMap.audio),
+    texts: worldMap.texts.map((text) => ({
+      ...text,
+      fontId: refs.font(text.fontId) ?? DEFAULT_FONT_ID,
+    })),
   })
 }
 

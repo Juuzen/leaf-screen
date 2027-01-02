@@ -181,9 +181,10 @@ export async function importLeaf(
     updatedAt: time,
   }))
 
+  const mapIds = new Map(manifest.maps.map((map) => [map.id, newId()]))
   const newMaps: WorldMap[] = manifest.maps.map((map) => ({
     ...mapWorldMapAssets(map, assetIn(ids)),
-    id: newId(),
+    id: mapIds.get(map.id)!,
     updatedAt: time,
   }))
 
@@ -223,6 +224,12 @@ export async function importLeaf(
             mapShowDefaultsAssets(manifest.settings.show, assetIn(ids)),
           ),
         })
+        const { party } = manifest.settings
+        if (party) {
+          const mapId = party.place && mapIds.get(party.place.mapId)
+          const place = party.place && mapId ? { ...party.place, mapId } : null
+          await library.updateWorldParty({ ...party, place })
+        }
       }
     },
   )

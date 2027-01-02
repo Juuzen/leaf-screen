@@ -463,6 +463,26 @@ describe('import', () => {
     expect((await target.getAsset(copy!.audio.music[0]!.assetId))?.name).toBe('Tema')
   })
 
+  it('a backup brings the place of the party with the other settings, when asked', async () => {
+    const map = await source.addMap(createWorldMap('Terre note'))
+    await source.updateWorldParty({ marker: 'ship', place: { mapId: map.id, x: 7, y: 8 } })
+    const { bytes, manifest } = await exportLibrary({ kind: 'backup' }, { library: source })
+    await importLeaf(unpackLeaf(bytes), {}, { library: target })
+    expect((await target.getWorldParty()).place).toBeNull()
+    await importLeaf(unpackLeaf(bytes), { settings: true }, { library: target })
+    const { marker, place } = await target.getWorldParty()
+    expect(marker).toBe('ship')
+    expect(place).toMatchObject({ x: 7, y: 8 })
+    expect((await target.getMap(place!.mapId))?.name).toBe('Terre note')
+    expect(place!.mapId).not.toBe(map.id)
+
+    // Made before the party had a place: this one's stays.
+    const { party: _, ...settings } = manifest.settings!
+    const old = unpackLeaf(packLeaf({ ...manifest, settings } as never, new Map()))
+    await importLeaf(old, { settings: true }, { library: target })
+    expect((await target.getWorldParty()).place).toEqual(place)
+  })
+
   it('reads a file made before the maps', async () => {
     const { manifest } = await exportLibrary({ kind: 'backup' }, { library: source })
     const { maps: _, ...old } = manifest

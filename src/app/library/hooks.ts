@@ -12,6 +12,7 @@ import {
   type Unit,
   type UnitKind,
   type WorldMap,
+  type WorldParty,
 } from '@/domain'
 
 import { library } from './library'
@@ -68,6 +69,11 @@ export function useClocks(): Clock[] | undefined {
 /** Every map of the world, the oldest first. */
 export function useMaps(): WorldMap[] | undefined {
   return useLiveQuery(() => library.listMaps(), 'maps')
+}
+
+/** Where the party is in the world. */
+export function useWorldParty(): WorldParty | undefined {
+  return useLiveQuery(() => library.getWorldParty(), 'world-party')
 }
 
 /** Every scene and encounter, area by area. */

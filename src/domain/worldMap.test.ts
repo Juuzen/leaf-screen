@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_TRACK_INFO } from './asset'
 import { singleTrack, type SceneAudio } from './audio'
 import { cellAt } from './mapGrid'
+import { createMapText } from './mapText'
 import { WHOLE_MAP } from './mapView'
 import { createNarrativeScene, type NarrativeScene } from './scene'
 import { applyShowCommand, createEmptyShow, resolveLiveScene, type ShowState } from './show'
@@ -72,6 +73,43 @@ describe('a map of the world', () => {
   })
 })
 
+describe('the texts of a map', () => {
+  const sea = {
+    ...createMapText('mare', 'Mare di Ponente', { x: 300, y: 900, sizePx: 40 }),
+    color: '#aaddff',
+    rotation: 20,
+    visible: false,
+  }
+
+  it('a new one looks like the one it follows, but is straight and shown', () => {
+    const next = createMapText('b', 'Zefirocca', { x: 5, y: 6, sizePx: 10 }, sea)
+    expect(next).toEqual({
+      ...sea,
+      id: 'b',
+      text: 'Zefirocca',
+      x: 5,
+      y: 6,
+      rotation: 0,
+      visible: true,
+    })
+  })
+
+  it('grow with a larger copy of the picture, and stay in a smaller first one', () => {
+    const map = worldMap({ texts: [sea] })
+    const larger = withPicture(map, { assetId: 'hd.png', width: 4096, height: 3072 })
+    expect(larger.texts).toMatchObject([{ x: 600, y: 1800, sizePx: 80 }])
+    const none = withPicture(map, null)
+    expect(none.texts).toEqual([sea])
+    const small = withPicture({ ...map, ...none }, { assetId: 's.png', width: 200, height: 1000 })
+    expect(small.texts).toMatchObject([{ x: 200, y: 900, sizePx: 40 }])
+  })
+
+  it('a map saved before them has none, and shows its name', () => {
+    const { texts: _t, showName: _n, showParty: _p, showTexts: _s, ...old } = worldMap()
+    expect(WorldMapSchema.parse(old)).toEqual(worldMap())
+  })
+})
+
 describe('resolveMap', () => {
   it('has nothing to show without a picture', () => {
     expect(resolveMap(worldMap({ picture: null }), DEFAULT_SHOW_DEFAULTS)).toBeNull()
@@ -85,6 +123,23 @@ describe('resolveMap', () => {
     // The levels bring the grid.
     const shown = resolveMap({ ...map, showLevels: true }, DEFAULT_SHOW_DEFAULTS)
     expect(shown).toMatchObject({ levels: { cells: { '0,0': 4 } }, showGrid: true })
+  })
+
+  it('tells them only of the texts they can read', () => {
+    const at = { x: 1, y: 1, sizePx: 20 }
+    const secret = { ...createMapText('b', 'Covo', at), visible: false }
+    const map = worldMap({ texts: [createMapText('a', 'Porto', at), secret] })
+    expect(resolveMap(map, DEFAULT_SHOW_DEFAULTS)?.texts).toEqual([map.texts[0]])
+    expect(resolveMap({ ...map, showTexts: false }, DEFAULT_SHOW_DEFAULTS)?.texts).toEqual([])
+  })
+
+  it('has the party only where it is, when the players see it', () => {
+    const party = { marker: 'ship', place: { mapId: 'terre', x: 10, y: 20 } } as const
+    const on = (patch: Partial<WorldMap>) =>
+      resolveMap(worldMap(patch), DEFAULT_SHOW_DEFAULTS, undefined, party)?.party
+    expect(on({})).toEqual({ marker: 'ship', x: 10, y: 20 })
+    expect(on({ showParty: false })).toBeNull()
+    expect(on({ id: 'isole' })).toBeNull()
   })
 })
 
