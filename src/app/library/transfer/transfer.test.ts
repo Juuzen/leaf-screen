@@ -9,6 +9,8 @@ import {
   createNarrativeScene,
   createTextOverlay,
   createUnit,
+  createWorldMap,
+  withPicture,
   assetsIn,
   customEffectRef,
   DEFAULT_REST,
@@ -437,6 +439,34 @@ describe('import', () => {
       { name: 'della campagna', sceneId: null },
       { name: 'della scena', done: 2, sceneId: scene!.id },
     ])
+  })
+
+  it('a backup brings the maps with their files, an area does not', async () => {
+    const { porto, dawn, theme } = await seedPorto(source)
+    const base = createWorldMap('Terre note')
+    const map = await source.addMap({
+      ...base,
+      ...withPicture(base, { assetId: dawn.id, width: 2048, height: 1536 }),
+      cells: { '1,2': 5 },
+      audio: singleTrack(theme.id),
+    })
+    const part = await exportLibrary({ kind: 'areas', areaIds: [porto.id] }, { library: source })
+    expect(part.manifest.maps).toEqual([])
+
+    const whole = unpackLeaf((await exportLibrary({ kind: 'backup' }, { library: source })).bytes)
+    expect(previewImport(whole).maps).toBe(1)
+    expect((await importLeaf(whole, {}, { library: target })).maps).toBe(1)
+    const [copy] = await target.listMaps()
+    expect(copy).toMatchObject({ name: 'Terre note', cells: { '1,2': 5 } })
+    expect(copy!.id).not.toBe(map.id)
+    expect((await target.getAsset(copy!.picture!.assetId))?.name).toBe('Alba')
+    expect((await target.getAsset(copy!.audio.music[0]!.assetId))?.name).toBe('Tema')
+  })
+
+  it('reads a file made before the maps', async () => {
+    const { manifest } = await exportLibrary({ kind: 'backup' }, { library: source })
+    const { maps: _, ...old } = manifest
+    expect(unpackLeaf(packLeaf(old as never, new Map())).manifest.maps).toEqual([])
   })
 
   it('reads a file made before the clocks', async () => {

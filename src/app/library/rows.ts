@@ -5,10 +5,12 @@ import {
   ClockSchema,
   SceneSchema,
   UnitSchema,
+  WorldMapSchema,
   type Area,
   type Clock,
   type Scene,
   type Unit,
+  type WorldMap,
 } from '@/domain'
 
 /** The rows that hold together; a bad one is reported and left out, never shown. */
@@ -25,6 +27,7 @@ export const validUnits = (rows: unknown[]) => validRows<Unit>(rows, UnitSchema,
 export const validScenes = (rows: unknown[]) => validRows<Scene>(rows, SceneSchema, 'scene')
 export const validAreas = (rows: unknown[]) => validRows<Area>(rows, AreaSchema, 'area')
 export const validClocks = (rows: unknown[]) => validRows<Clock>(rows, ClockSchema, 'clock')
+export const validMaps = (rows: unknown[]) => validRows<WorldMap>(rows, WorldMapSchema, 'map')
 
 export const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name)
 

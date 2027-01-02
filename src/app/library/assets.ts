@@ -10,6 +10,7 @@ import {
   mapShowDefaultsAssets,
   mapSoundAssets,
   mapUnitAssets,
+  mapWorldMapAssets,
   type AssetId,
   type AssetMeta,
   type AssetRole,
@@ -21,7 +22,7 @@ import { mapEffectAssets, StudioEffectSchema } from '@/effects'
 import type { LibraryDb } from '@/infra/library/libraryDb'
 
 import type { SettingsLibrary } from './settings'
-import { validRows, validScenes } from './rows'
+import { validMaps, validRows, validScenes } from './rows'
 
 /** A file the GM is adding, with what the browser could read of it (see probeMedia). */
 export type NewAsset = {
@@ -125,14 +126,15 @@ export function createAssetLibrary(
     },
 
     /**
-     * How many references to a file the sheets, areas, scenes, effects and sound slots hold
+     * How many references to a file the sheets, areas, scenes, maps, effects and sound slots hold
      * (to warn before deleting).
      */
     async assetUsage(id: AssetId): Promise<number> {
-      const [units, areas, scenes, customEffects, sounds, show] = await Promise.all([
+      const [units, areas, scenes, maps, customEffects, sounds, show] = await Promise.all([
         db.units.toArray(),
         db.areas.toArray(),
         db.scenes.toArray(),
+        db.maps.toArray(),
         db.effects.toArray(),
         settings.getSoundSettings(),
         settings.getShowDefaults(),
@@ -141,6 +143,7 @@ export function createAssetLibrary(
         ...units.flatMap((u) => assetsIn(mapUnitAssets, u)),
         ...areas.flatMap((a) => assetsIn(mapAreaAssets, a)),
         ...validScenes(scenes).flatMap((s) => assetsIn(mapSceneAssets, s)),
+        ...validMaps(maps).flatMap((m) => assetsIn(mapWorldMapAssets, m)),
         ...validRows(customEffects, StudioEffectSchema, 'effect').flatMap((e) =>
           assetsIn(mapEffectAssets, e),
         ),
@@ -150,7 +153,7 @@ export function createAssetLibrary(
     },
 
     /**
-     * Deletes a file and every reference to it: sheets, areas and scenes lose that picture,
+     * Deletes a file and every reference to it: sheets, areas, scenes and maps lose that picture,
      * track or font, sound slots go back to none, effects lose the
      * clips that needed it.
      */
@@ -158,7 +161,7 @@ export function createAssetLibrary(
       const drop = (used: AssetId) => (used === id ? null : used)
       await db.transaction(
         'rw',
-        [db.assets, db.assetBlobs, db.units, db.areas, db.scenes, db.effects, db.settings],
+        [db.assets, db.assetBlobs, db.units, db.areas, db.scenes, db.maps, db.effects, db.settings],
         async () => {
           await db.assets.delete(id)
           await db.assetBlobs.delete(id)
@@ -181,6 +184,10 @@ export function createAssetLibrary(
           for (const scene of validScenes(await db.scenes.toArray())) {
             const next = mapSceneAssets(scene, drop)
             if (next !== scene) await db.scenes.put({ ...next, updatedAt: now() })
+          }
+          for (const map of validMaps(await db.maps.toArray())) {
+            const next = mapWorldMapAssets(map, drop)
+            if (next !== map) await db.maps.put({ ...next, updatedAt: now() })
           }
           const sounds = await settings.getSoundSettings()
           const next = mapSoundAssets(sounds, drop)

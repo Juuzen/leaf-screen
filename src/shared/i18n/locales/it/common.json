@@ -201,7 +201,8 @@
       "fonts": "Font",
       "encounters": "Incontri",
       "effects": "Effetti",
-      "clocks": "Orologi"
+      "clocks": "Orologi",
+      "maps": "Mappe"
     },
     "strip": {
       "label": "Comandi della battaglia",
@@ -941,7 +942,8 @@
       "addVideo": "Aggiungi un video",
       "emptyMusic": "Nessuna musica in libreria: carica la prima.",
       "emptyAmbient": "Nessun suono ambientale in libreria: carica il primo.",
-      "full": "Ci sono già {{max}} suoni insieme, il massimo: spegnine uno per aggiungerne altri."
+      "full": "Ci sono già {{max}} suoni insieme, il massimo: spegnine uno per aggiungerne altri.",
+      "untilMapCloses": "Finiscono quando chiudi la mappa."
     },
     "interrupt": {
       "title": "Interrompere la battaglia?",
@@ -1169,7 +1171,8 @@
       "assets_one": "{{count}} file, {{size}}",
       "assets_other": "{{count}} file, {{size}}",
       "effectsLabel": "Effetti",
-      "clocksLabel": "Orologi"
+      "clocksLabel": "Orologi",
+      "mapsLabel": "Mappe"
     },
     "addsHint": "Tutto si aggiunge alla tua libreria: niente viene sovrascritto. I file e le schede che hai già non vengono duplicati.",
     "withSettings": "Sostituisci anche suoni, tempi e aspetto",
@@ -1201,7 +1204,9 @@
       "effects_other": "{{count}} effetti",
       "nothing": "Niente di nuovo da importare.",
       "clocks_one": "{{count}} orologio",
-      "clocks_other": "{{count}} orologi"
+      "clocks_other": "{{count}} orologi",
+      "maps_one": "{{count}} mappa",
+      "maps_other": "{{count}} mappe"
     },
     "scope": {
       "areas": "Aree esportate da una libreria.",
@@ -1898,5 +1903,99 @@
     "save": "Salva",
     "create": "Crea",
     "cancel": "Annulla"
+  },
+  "maps": {
+    "intro": "Le mappe del mondo per i viaggi: un’immagine, la sua griglia e la difficoltà di ogni cella.",
+    "new": "Nuova mappa",
+    "empty": "Ancora nessuna mappa. Creane una e carica la sua immagine: poi la apri dalla Regia, sopra la scena.",
+    "back": "Mappe",
+    "title": "Mappa del mondo",
+    "name": "Nome",
+    "namePlaceholder": "Le terre conosciute",
+    "nameMissing": "Dai un nome alla mappa.",
+    "missing": "Questa mappa non c’è più: forse è stata eliminata.",
+    "actions": "Azioni per {{name}}",
+    "edit": "Modifica",
+    "delete": "Elimina",
+    "deleteTitle": "Eliminare «{{name}}»?",
+    "deleteText": "Sparisce la mappa con la griglia e le difficoltà assegnate. L’immagine resta in libreria. Se la mappa è in onda, resta sullo schermo finché non la chiudi.",
+    "noPicture": "Senza immagine",
+    "legend": "Tiri di Viaggio",
+    "levels": {
+      "minimal": "Minimo",
+      "low": "Basso",
+      "medium": "Medio",
+      "high": "Alto",
+      "veryHigh": "Molto alto",
+      "blocked": "Impraticabile"
+    },
+    "map": "Mappa: {{name}}",
+    "zoom": "Zoom",
+    "zoomIn": "Ingrandisci",
+    "zoomOut": "Riduci",
+    "whole": "Intera",
+    "panHint": "Trascina: sposta. Rotella: zoom.",
+    "paintHint": "Tasto destro o Spazio: sposta. Rotella: zoom.",
+    "cells_one": "{{count}} cella",
+    "cells_other": "{{count}} celle",
+    "editor": {
+      "tabs": {
+        "label": "Parti della mappa",
+        "details": "Dettagli",
+        "grid": "Griglia",
+        "levels": "Difficoltà",
+        "audio": "Audio"
+      },
+      "picture": "Immagine",
+      "pictureSize": "{{width}} × {{height}} px",
+      "noPicture": "Carica un’immagine dalla scheda Dettagli per vedere la mappa.",
+      "description": "Descrizione",
+      "descriptionHint": "La vedi solo tu, nella Regia.",
+      "shape": "Tipo di griglia",
+      "shapes": {
+        "square": "Quadrati",
+        "hexPointy": "Esagoni verticali",
+        "hexFlat": "Esagoni orizzontali"
+      },
+      "shapeHints": {
+        "hexPointy": "punta in alto",
+        "hexFlat": "lato in alto"
+      },
+      "size": "Grandezza della cella",
+      "offsetX": "Spostamento orizzontale",
+      "offsetY": "Spostamento verticale",
+      "line": "Spessore delle linee",
+      "opacity": "Opacità",
+      "lineColor": "Colore delle linee",
+      "light": "Chiare",
+      "dark": "Scure",
+      "paintIntro": "Scegli una difficoltà, poi tieni premuto sulla mappa e passa sopra le celle.",
+      "brush": "Difficoltà da assegnare",
+      "look": "Aspetto: {{level}}",
+      "color": "Colore",
+      "tintLowest": "Colora le celle",
+      "tintLowestHint": "Spento: si vede la mappa com’è.",
+      "blockedHint": "Una X al posto del colore. Usa il colore delle linee della griglia e segue lo stile del tema.",
+      "audioHint": "Se qualcosa qui parte da solo, prende il posto dell’audio della scena finché la mappa è aperta. Altrimenti continua quello della scena."
+    },
+    "regia": {
+      "title": "Mappe",
+      "manage": "Gestisci",
+      "kind": "Mappa del mondo",
+      "expand": "Espandi",
+      "close": "Chiudi",
+      "closeMap": "Chiudi la mappa",
+      "over": "sopra {{scene}}",
+      "mine": "Vedo io",
+      "theirs": "Vedono i giocatori",
+      "grid": "Griglia",
+      "gridWithLevels": "Sempre visibile con la difficoltà.",
+      "levels": "Difficoltà",
+      "levelsHint": "Colori, X e legenda.",
+      "follow": "I giocatori seguono la mia inquadratura",
+      "empty": "Questa mappa non ha ancora un’immagine: aggiungila da Modifica per mandarla in onda.",
+      "battle": "Battaglia in corso",
+      "coversScene": "Con una mappa aperta i testi e gli effetti della scena sono nascosti"
+    }
   }
 }

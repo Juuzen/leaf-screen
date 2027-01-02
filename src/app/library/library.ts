@@ -4,6 +4,7 @@ import { createAreaLibrary } from './areas'
 import { createAssetLibrary } from './assets'
 import { createClockLibrary } from './clocks'
 import { createEffectLibrary } from './effects'
+import { createMapLibrary } from './maps'
 import { createSceneLibrary } from './scenes'
 import { createSettingsLibrary } from './settings'
 import { createUnitLibrary } from './units'
@@ -22,6 +23,7 @@ export function createLibrary(db: LibraryDb = new LibraryDb(), now: () => number
     ...createUnitLibrary(db, now),
     ...areas,
     ...createClockLibrary(db, now),
+    ...createMapLibrary(db, now),
     ...createSceneLibrary(db, now, areas),
     ...createAssetLibrary(db, now, settings),
     ...effects,

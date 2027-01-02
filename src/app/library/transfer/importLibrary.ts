@@ -3,6 +3,7 @@ import {
   mapAreaAssets,
   mapShowDefaultsAssets,
   mapSoundAssets,
+  mapWorldMapAssets,
   ShowDefaultsSchema,
   SoundSettingsSchema,
   type Area,
@@ -10,6 +11,7 @@ import {
   type Clock,
   type Scene,
   type Unit,
+  type WorldMap,
 } from '@/domain'
 import { mapEffectAssets, type StudioEffect } from '@/effects'
 import { setTheme } from '@/shared/theme/themeStore'
@@ -25,6 +27,7 @@ export type ImportPreview = {
   units: number
   effects: number
   clocks: number
+  maps: number
   assets: number
   bytes: number
   hasSettings: boolean
@@ -38,6 +41,7 @@ export function previewImport({ manifest }: LeafContents): ImportPreview {
     units: manifest.units.length,
     effects: manifest.effects.length,
     clocks: manifest.clocks.length,
+    maps: manifest.maps.length,
     assets: manifest.assets.length,
     bytes: manifest.assets.reduce((n, a) => n + a.size, 0),
     hasSettings: manifest.settings !== null,
@@ -52,6 +56,7 @@ export type ImportResult = {
   effects: { added: number; reused: number }
   assets: { added: number; reused: number }
   clocks: number
+  maps: number
   settings: boolean
 }
 
@@ -176,10 +181,26 @@ export async function importLeaf(
     updatedAt: time,
   }))
 
+  const newMaps: WorldMap[] = manifest.maps.map((map) => ({
+    ...mapWorldMapAssets(map, assetIn(ids)),
+    id: newId(),
+    updatedAt: time,
+  }))
+
   const applySettings = withSettings && manifest.settings !== null
   await db.transaction(
     'rw',
-    [db.assets, db.assetBlobs, db.effects, db.units, db.areas, db.scenes, db.clocks, db.settings],
+    [
+      db.assets,
+      db.assetBlobs,
+      db.effects,
+      db.units,
+      db.areas,
+      db.scenes,
+      db.clocks,
+      db.maps,
+      db.settings,
+    ],
     async () => {
       await db.assetBlobs.bulkPut(
         newAssets.map(({ meta, data }) => ({ id: meta.id, data, mime: meta.mime })),
@@ -190,6 +211,7 @@ export async function importLeaf(
       await db.areas.bulkPut(newAreas)
       await db.scenes.bulkPut(newScenes)
       await db.clocks.bulkPut(newClocks)
+      await db.maps.bulkPut(newMaps)
       if (applySettings && manifest.settings) {
         await db.settings.put({
           key: 'sounds',
@@ -214,6 +236,7 @@ export async function importLeaf(
     effects: { added: newEffects.length, reused: effectIds.size - newEffects.length },
     assets: { added: newAssets.length, reused: reusedAssets },
     clocks: newClocks.length,
+    maps: newMaps.length,
     settings: applySettings,
   }
 }

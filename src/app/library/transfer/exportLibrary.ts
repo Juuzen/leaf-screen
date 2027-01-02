@@ -46,8 +46,8 @@ export async function exportLibrary(
   scope: ExportScope,
   { library = defaultLibrary, now = Date.now }: Deps = {},
 ): Promise<ExportedFile> {
-  const [allAreas, allScenes, party, enemies, allEffects, allAssets, allClocks] = await Promise.all(
-    [
+  const [allAreas, allScenes, party, enemies, allEffects, allAssets, allClocks, allMaps] =
+    await Promise.all([
       library.listAreas(),
       library.listScenes(),
       library.listUnits('party'),
@@ -55,8 +55,8 @@ export async function exportLibrary(
       library.listEffects(),
       library.listAssets(),
       library.listClocks(),
-    ],
-  )
+      library.listMaps(),
+    ])
   const allUnits = [...party, ...enemies]
   const backup = scope.kind === 'backup'
   const wantedAreas = backup ? null : new Set(scope.kind === 'areas' ? scope.areaIds : [])
@@ -72,6 +72,9 @@ export async function exportLibrary(
   const clocks = backup
     ? allClocks
     : allClocks.filter((c) => c.sceneId !== null && sceneIds.has(c.sceneId))
+
+  // Nor do the maps.
+  const maps = backup ? allMaps : []
 
   const unitIds = new Set(scenes.flatMap(sceneUnits))
   const units = backup ? allUnits : allUnits.filter((u) => unitIds.has(u.id))
@@ -114,6 +117,7 @@ export async function exportLibrary(
     // A file whose bytes are gone (never expected) is left out rather than half-exported.
     assets: assets.filter((a) => files.has(a.id)),
     clocks,
+    maps,
     settings,
   }
   const fileName = `${fileNameOf(manifest)}${LEAF_EXTENSION}`

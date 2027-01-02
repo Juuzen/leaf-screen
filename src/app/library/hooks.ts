@@ -11,6 +11,7 @@ import {
   type ShowDefaults,
   type Unit,
   type UnitKind,
+  type WorldMap,
 } from '@/domain'
 
 import { library } from './library'
@@ -62,6 +63,11 @@ export function useScene(id: string | null): Scene | undefined {
 /** Every clock, whatever it belongs to. */
 export function useClocks(): Clock[] | undefined {
   return useLiveQuery(() => library.listClocks(), 'clocks')
+}
+
+/** Every map of the world, the oldest first. */
+export function useMaps(): WorldMap[] | undefined {
+  return useLiveQuery(() => library.listMaps(), 'maps')
 }
 
 /** Every scene and encounter, area by area. */

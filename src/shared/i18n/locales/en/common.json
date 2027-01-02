@@ -201,7 +201,8 @@
       "fonts": "Fonts",
       "encounters": "Encounters",
       "effects": "Effects",
-      "clocks": "Clocks"
+      "clocks": "Clocks",
+      "maps": "Maps"
     },
     "strip": {
       "label": "Battle commands",
@@ -941,7 +942,8 @@
       "addVideo": "Add a video",
       "emptyMusic": "No music in the library: upload the first track.",
       "emptyAmbient": "No ambient sounds in the library: upload the first one.",
-      "full": "{{max}} sounds are already playing, the most there can be: turn one off to add others."
+      "full": "{{max}} sounds are already playing, the most there can be: turn one off to add others.",
+      "untilMapCloses": "They end when you close the map."
     },
     "interrupt": {
       "title": "Stop the battle?",
@@ -1169,7 +1171,8 @@
       "assets_one": "{{count}} file, {{size}}",
       "assets_other": "{{count}} files, {{size}}",
       "effectsLabel": "Effects",
-      "clocksLabel": "Clocks"
+      "clocksLabel": "Clocks",
+      "mapsLabel": "Maps"
     },
     "addsHint": "Everything is added to your library: nothing is overwritten. Files and sheets you already have are not duplicated.",
     "withSettings": "Also replace sounds, timings and look",
@@ -1201,7 +1204,9 @@
       "effects_other": "{{count}} effects",
       "nothing": "Nothing new to import.",
       "clocks_one": "{{count}} clock",
-      "clocks_other": "{{count}} clocks"
+      "clocks_other": "{{count}} clocks",
+      "maps_one": "{{count}} map",
+      "maps_other": "{{count}} maps"
     },
     "scope": {
       "areas": "Areas exported from a library.",
@@ -1898,5 +1903,99 @@
     "save": "Save",
     "create": "Create",
     "cancel": "Cancel"
+  },
+  "maps": {
+    "intro": "The maps of the world, for travelling: a picture, its grid and how hard each cell is.",
+    "new": "New map",
+    "empty": "No maps yet. Create one and upload its picture: then open it from the Stage, over the scene.",
+    "back": "Maps",
+    "title": "World map",
+    "name": "Name",
+    "namePlaceholder": "The known lands",
+    "nameMissing": "Give the map a name.",
+    "missing": "This map is no longer here: it may have been deleted.",
+    "actions": "Actions for {{name}}",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteTitle": "Delete “{{name}}”?",
+    "deleteText": "The map goes, with its grid and the difficulties you set. The picture stays in the library. If the map is on air, it stays on the screen until you close it.",
+    "noPicture": "No picture",
+    "legend": "Travel rolls",
+    "levels": {
+      "minimal": "Minimal",
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "veryHigh": "Very high",
+      "blocked": "Impassable"
+    },
+    "map": "Map: {{name}}",
+    "zoom": "Zoom",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "whole": "Whole",
+    "panHint": "Drag to move. Wheel to zoom.",
+    "paintHint": "Right button or Space to move. Wheel to zoom.",
+    "cells_one": "{{count}} cell",
+    "cells_other": "{{count}} cells",
+    "editor": {
+      "tabs": {
+        "label": "Parts of the map",
+        "details": "Details",
+        "grid": "Grid",
+        "levels": "Difficulty",
+        "audio": "Audio"
+      },
+      "picture": "Picture",
+      "pictureSize": "{{width}} × {{height}} px",
+      "noPicture": "Upload a picture in the Details tab to see the map.",
+      "description": "Description",
+      "descriptionHint": "Only you see it, in the Stage.",
+      "shape": "Kind of grid",
+      "shapes": {
+        "square": "Squares",
+        "hexPointy": "Vertical hexagons",
+        "hexFlat": "Horizontal hexagons"
+      },
+      "shapeHints": {
+        "hexPointy": "corner on top",
+        "hexFlat": "side on top"
+      },
+      "size": "Cell size",
+      "offsetX": "Horizontal offset",
+      "offsetY": "Vertical offset",
+      "line": "Line thickness",
+      "opacity": "Opacity",
+      "lineColor": "Line colour",
+      "light": "Light",
+      "dark": "Dark",
+      "paintIntro": "Pick a difficulty, then hold the button on the map and go over the cells.",
+      "brush": "Difficulty to set",
+      "look": "Look: {{level}}",
+      "color": "Colour",
+      "tintLowest": "Colour the cells",
+      "tintLowestHint": "Off: the map shows as it is.",
+      "blockedHint": "A cross in place of the colour. It has the colour of the grid lines and follows the style of the theme.",
+      "audioHint": "If something here starts by itself, it takes the place of the scene’s sound while the map is open. Otherwise the scene’s goes on."
+    },
+    "regia": {
+      "title": "Maps",
+      "manage": "Manage",
+      "kind": "World map",
+      "expand": "Expand",
+      "close": "Close",
+      "closeMap": "Close the map",
+      "over": "over {{scene}}",
+      "mine": "I see",
+      "theirs": "Players see",
+      "grid": "Grid",
+      "gridWithLevels": "Always on with the difficulty.",
+      "levels": "Difficulty",
+      "levelsHint": "Colours, crosses and legend.",
+      "follow": "Players follow my view",
+      "empty": "This map has no picture yet: add one from Edit to send it on air.",
+      "battle": "Battle in progress",
+      "coversScene": "While a map is open, the texts and effects of the scene are hidden"
+    }
   }
 }
