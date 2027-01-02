@@ -2,7 +2,9 @@ import { Eye, EyeOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { library } from '@/app/library/library'
-import type { WorldMap } from '@/domain'
+import { setTravelPath } from '@/app/show/travel'
+import { useShowStore } from '@/app/store'
+import { shownTravel, type WorldMap } from '@/domain'
 import { Toggle } from '@/shared/ui/fields'
 
 import { CellName } from '../maps/CellName'
@@ -132,10 +134,11 @@ export function TextSwitches({ map }: { map: WorldMap }) {
   )
 }
 
-/** Where the party is, and how it looks on the maps. */
+/** Where the party is, and how it looks on the maps. A journey on this one has its own place for it. */
 export function StageParty({ mapId }: { mapId: string }) {
   const placing = useMapStage((s) => s.placing)
-  return <PartyPanel mapId={mapId} placing={placing} onPlacing={setPlacing} />
+  const travelling = useShowStore((s) => s.show.travel?.mapId === mapId)
+  return travelling ? null : <PartyPanel mapId={mapId} placing={placing} onPlacing={setPlacing} />
 }
 
 export function FollowToggle() {
@@ -149,6 +152,8 @@ export function StageMap({ map }: { map: WorldMap }) {
   const { t } = useTranslation()
   const { view, showGrid, showLevels, showTexts, placing } = useMapStage()
   const { party, moveParty } = usePartyOn(map.id)
+  const travel = useShowStore((s) => shownTravel(s.show))
+  const here = travel?.mapId === map.id ? travel : null
   if (!map.picture) return null
   return (
     <MapPad
@@ -162,6 +167,8 @@ export function StageMap({ map }: { map: WorldMap }) {
       frame={SCREEN}
       texts={showTexts ? map.texts : []}
       party={party}
+      travel={here}
+      onPath={here?.phase === 'planning' ? setTravelPath : undefined}
       onPick={
         placing
           ? (place) => {

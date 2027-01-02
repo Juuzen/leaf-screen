@@ -376,6 +376,8 @@ describe('Narrative scene editor', () => {
     await screen.findByRole('article', { name: 'Molo' })
     await user.selectOptions(await screen.findByLabelText('Area'), 'Foresta')
     await waitFor(async () => expect((await library.getScene('molo'))?.areaId).toBe(foresta.id))
+    // The page hears of it a little after: the link goes to the area that the page knows.
+    await waitFor(() => expect(screen.getByLabelText('Area')).toHaveDisplayValue('Foresta'))
 
     await user.click(screen.getByRole('link', { name: 'Torna alla Regia' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/master/stage'))

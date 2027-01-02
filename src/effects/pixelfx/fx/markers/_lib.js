@@ -98,3 +98,13 @@ export const meta = (name, desc, duration, fps, palette, tags) => ({
   name, desc, tags: ["marker", "map", ...tags], size: [SIZE, SIZE], origin: [SIZE / 2, SIZE / 2], duration,
   loop: true, fps, bg: "ground", options: { palette, seed: 1 },
 });
+
+/** A marker on its way: a wider canvas, for what it leaves behind, and the same middle. */
+export const WAY = { size: [76, 56], origin: [46, 34], duration: 1.8, loop: false };
+/** How it goes from a cell to the next, `u` from 0 to 1: its speed, and the pixels gone by. */
+export const run = (u) => ({
+  speed: Math.sin(Math.PI * u) ** 0.7,
+  gone: SIZE * (u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) ** 2),
+});
+/** Chance that is the same at every look, from -1 to 1. */
+export const chance = (i, k) => (Math.sin(i * 127.1 + k * 311.7) * 43758.5453) % 1;

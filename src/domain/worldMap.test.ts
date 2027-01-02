@@ -134,10 +134,10 @@ describe('resolveMap', () => {
   })
 
   it('has the party only where it is, when the players see it', () => {
-    const party = { marker: 'ship', place: { mapId: 'terre', x: 10, y: 20 } } as const
+    const party = { marker: 'ship', place: { mapId: 'terre', x: 10, y: 20 }, left: true } as const
     const on = (patch: Partial<WorldMap>) =>
       resolveMap(worldMap(patch), DEFAULT_SHOW_DEFAULTS, undefined, party)?.party
-    expect(on({})).toEqual({ marker: 'ship', x: 10, y: 20 })
+    expect(on({})).toEqual({ marker: 'ship', x: 10, y: 20, left: true })
     expect(on({ showParty: false })).toBeNull()
     expect(on({ id: 'isole' })).toBeNull()
   })

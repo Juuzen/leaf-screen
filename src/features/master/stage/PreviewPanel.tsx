@@ -11,6 +11,7 @@ import {
   isSceneShown,
   resolveLiveScene,
   resolveMap,
+  shownTravel,
   WHOLE_MAP,
   type Encounter,
   type NarrativeScene as NarrativeSceneData,
@@ -154,13 +155,20 @@ function MapPreview({ map }: { map: WorldMap }) {
     [map, defaults, party],
   )
   const gmView = useMapStage((s) => (s.follow ? s.view : null))
+  const travel = useShowStore((s) => shownTravel(s.show))
   const openView = useShowStore((s) => (s.show.map?.mapId === map.id ? s.show.map.view : null))
 
   return (
     <>
       <div aria-hidden="true" className="pointer-events-none rounded-lg ring-2 ring-accent/70">
         <ScaledStage>
-          {snapshot && <MapScreen map={snapshot} view={gmView ?? openView ?? WHOLE_MAP} />}
+          {snapshot && (
+            <MapScreen
+              map={snapshot}
+              view={gmView ?? openView ?? WHOLE_MAP}
+              travel={travel?.mapId === map.id ? travel : null}
+            />
+          )}
         </ScaledStage>
       </div>
       <SceneFacts scene={map}>{t('maps.regia.kind')}</SceneFacts>

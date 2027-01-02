@@ -16,10 +16,12 @@ import {
   cellsBetween,
   cellsPath,
   MAX_MAP_ZOOM,
+  neighboursOf,
   panMap,
   WHOLE_MAP,
   zoomMap,
   type CellKey,
+  type LiveTravel,
   type MapCell,
   type MapCellValue,
   type MapPicture,
@@ -31,6 +33,8 @@ import {
   type WorldMap,
 } from '@/domain'
 import { MapFrame, MapTexts } from '@/features/display'
+
+import { TravelDays } from './TravelDays'
 
 const ZOOM_STEP = 1.25
 /** How far the arrows move the map: a part of the frame's width. */
@@ -71,6 +75,10 @@ type Props = {
   /** The texts can be taken and moved. */
   textHandles?: TextHandles
   party: PartyOnMap | null
+  /** The journey on this map, if there is one. */
+  travel: LiveTravel | null
+  /** The path can be made longer or shorter: told its cells. */
+  onPath?: (cells: MapPoint[]) => void
   /** The next click picks a cell, whatever else a press does: told its centre. */
   onPick?: (centre: MapPoint) => void
   /** Beside the zoom, under the map: told what the cell under the pointer is. */
@@ -94,6 +102,8 @@ export function MapPad({
   texts,
   textHandles,
   party,
+  travel,
+  onPath,
   onPick,
   children,
 }: Props) {
@@ -101,12 +111,15 @@ export function MapPad({
   const { grid, cells, tints, tintLowest } = map
   const pad = useRef<HTMLDivElement>(null)
   const art = useRef<HTMLDivElement>(null)
-  const drag = useRef<{ kind: 'pan' | 'paint'; x: number; y: number } | null>(null)
+  const drag = useRef<{ kind: 'pan' | 'paint' | 'path'; x: number; y: number } | null>(null)
   /** The text being moved, and where it was taken from its middle. */
   const held = useRef<{ id: string; x: number; y: number } | null>(null)
   const space = useRef(false)
   const [moving, setMoving] = useState(false)
   const [hover, setHover] = useState<MapCell | null>(null)
+  /** The cells the path may go on to. */
+  const last = onPath && travel?.cells.at(-1)
+  const next = useMemo(() => (last ? neighboursOf(grid, picture, last) : []), [grid, picture, last])
   const levels = useMemo(
     () => (showLevels ? { cells, tints, tintLowest } : null),
     [showLevels, cells, tints, tintLowest],
@@ -163,10 +176,34 @@ export function MapPad({
       y: Math.min(Math.max(y, 0), picture.height),
     })
 
+  const cellUnder = (e: PointerEvent) => cellAt(grid, pictureAt(e.clientX, e.clientY))
+
+  /** The path follows the pointer, a cell at a time; back over the last step, it loses it. */
+  const drawPath = (from: MapPoint, to: MapPoint) => {
+    const path = [...travel!.cells]
+    const keyAt = (i: number) => path.at(i) && cellAt(grid, path.at(i)!).key
+    for (const key of cellsBetween(grid, from, to)) {
+      if (key === keyAt(-2)) {
+        path.pop()
+        continue
+      }
+      const step = neighboursOf(grid, picture, path.at(-1)!).find((cell) => cell.key === key)
+      if (step) path.push(step.centre)
+    }
+    if (path.length !== travel!.cells.length) onPath!(path)
+  }
+
   const onPointerDown = (e: PointerEvent) => {
     if (onPick && e.button === 0) {
       const at = pictureAt(e.clientX, e.clientY)
       if (isInside(at)) onPick(cellAt(grid, at).centre)
+      return
+    }
+    const step = e.button === 0 && next.find((cell) => cell.key === cellUnder(e).key)
+    if (step) {
+      e.currentTarget.setPointerCapture(e.pointerId)
+      drag.current = { kind: 'path', x: e.clientX, y: e.clientY }
+      onPath!([...travel!.cells, step.centre])
       return
     }
     const kind = !onPaint || e.button !== 0 || space.current ? 'pan' : 'paint'
@@ -187,6 +224,8 @@ export function MapPad({
       const scale = frame.width / pad.current!.getBoundingClientRect().width
       const by = { x: (e.clientX - from.x) * scale, y: (e.clientY - from.y) * scale }
       onView(panMap(frame, picture, view, by))
+    } else if (from?.kind === 'path') {
+      if (onPath) drawPath(pictureAt(from.x, from.y), at)
     } else if (from) {
       onPaint?.(cellsBetween(grid, pictureAt(from.x, from.y), at))
     }
@@ -199,6 +238,8 @@ export function MapPad({
     held.current = null
     setMoving(false)
   }
+
+  const onNext = hover !== null && next.some((cell) => cell.key === hover.key)
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return
@@ -220,7 +261,11 @@ export function MapPad({
         tabIndex={0}
         aria-label={t('maps.map', { name })}
         className={`relative w-full touch-none overflow-hidden rounded-lg bg-well ring-1 ring-line select-none focus-visible:outline-2 focus-visible:outline-focus ${
-          moving ? 'cursor-grabbing' : onPaint || onPick ? 'cursor-crosshair' : 'cursor-grab'
+          moving
+            ? 'cursor-grabbing'
+            : onPaint || onPick || onNext
+              ? 'cursor-crosshair'
+              : 'cursor-grab'
         }`}
         style={{ aspectRatio: `${frame.width} / ${frame.height}` }}
         onContextMenu={(e) => e.preventDefault()}
@@ -240,6 +285,7 @@ export function MapPad({
           levels={levels}
           view={view}
           party={party}
+          travel={travel}
           frame={frame}
         >
           <MapTexts
@@ -273,6 +319,24 @@ export function MapPad({
                 : undefined
             }
           />
+          {onPath && travel && (
+            <svg
+              viewBox={`0 0 ${picture.width} ${picture.height}`}
+              // Over the line of the journey, which is over everything else here.
+              className="pointer-events-none absolute inset-0 z-10 h-full w-full"
+              aria-hidden="true"
+            >
+              <path
+                data-testid="travel-next"
+                d={cellsPath(grid, next)}
+                fill="white"
+                fillOpacity={0.2}
+                stroke="white"
+                strokeWidth={picture.width / 500 / view.zoom}
+              />
+              <TravelDays travel={travel} size={grid.size} />
+            </svg>
+          )}
           {hover && !moving && (!textHandles || onPick) && (
             <svg
               viewBox={`0 0 ${picture.width} ${picture.height}`}
@@ -281,7 +345,7 @@ export function MapPad({
             >
               <path
                 d={cellsPath(grid, [hover])}
-                fill={onPick ? 'white' : 'none'}
+                fill={onPick || onNext ? 'white' : 'none'}
                 fillOpacity={0.3}
                 stroke="white"
                 strokeWidth={picture.width / 400 / view.zoom}

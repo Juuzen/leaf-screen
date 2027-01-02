@@ -512,7 +512,9 @@ La **finitura** vale per ogni stile. Quella morbida è il resto di questo docume
 - **Mappa intera e bande sfocate** della stessa immagine dove non arriva, mai bande nere.
 - **Legenda** nella finestra di gioco, in basso a sinistra; "Impraticabile" compare solo se c'è.
 - **Nome** in alto al centro, a 60px nel carattere dei titoli, bianco su una fascia che sfuma dal nero, con un filetto per lato. Niente finestra: la mappa resta la protagonista. Sta fermo mentre la mappa si muove sotto.
-- **Party:** un segnaposto in pixel art da 40×40, al centro della sua cella e grande quanto lei, mai sotto gli 80px. Cresce a passi interi, così i quadretti restano quadrati, e quelli con una figura sola ne occupano circa 25 per non coprire la mappa. Per ora sparisce da un posto e riappare nell'altro.
+- **Party:** un segnaposto in pixel art da 40×40, al centro della sua cella e grande quanto lei, mai sotto gli 80px. Cresce a passi interi, così i quadretti restano quadrati, e quelli con una figura sola ne occupano circa 25 per non coprire la mappa. Spostato a mano sparisce da un posto e riappare nell'altro; in viaggio ci va davvero. I Viandanti saltellano e guardano sempre i giocatori; Veliero e Aeronave guardano dove vanno e lasciano una scia.
+- **Viaggio:** trattini bianchi con bordo scuro su una linea curva, quadretti con la finitura pixel; quelli già percorsi al 32%. L'inquadratura segue il party, che resta al centro. La **finestra del tiro** sta a destra, e a sinistra quando il party è vicino al bordo destro; il **banner** dell'esito sta in basso, e in alto quando il party è in basso. Mai sopra il party.
+- **Esiti senza verde, ambra né rosso:** la scoperta è la finestra della vittoria, più piccola; il pericolo è buio che si stringe intorno al party, con una fascia nera dal bordo spezzato; "Nessun imprevisto" è una fascia sfumata.
 - **Testi** sopra griglia e colori, sotto il party. Fanno parte dell'immagine e crescono con lei. Il GM vede sbiaditi quelli nascosti ai giocatori.
 
 ### Named Rules
@@ -638,7 +640,7 @@ Sotto le aree, un'etichetta come "Aree" e un comando per riga, largo quanto la c
 
 ### Mappa (Regia)
 
-Le mappe stanno in un elenco loro sotto le aree, con le stesse righe. Quella scelta prende il posto delle scene, nella forma dello schermo giocatori; "Vedo io" e "Vedono i giocatori" tengono distinti i due schermi. Sotto la mappa un pulsante per testo, con un occhio, lo mostra o lo nasconde ai giocatori. Il riquadro del party dice dov'è ("Il party è qui", "Il party è su…"): "Posiziona qui" aspetta un clic sulla cella, Esc annulla. Il punto rosa passa dalla scena alla mappa finché è aperta. "Chiudi la mappa" sta sopra il monitor, così resta visibile anche su un portatile.
+Le mappe stanno in un elenco loro sotto le aree, con le stesse righe. Quella scelta prende il posto delle scene, nella forma dello schermo giocatori; "Vedo io" e "Vedono i giocatori" tengono distinti i due schermi. Sotto la mappa un pulsante per testo, con un occhio, lo mostra o lo nasconde ai giocatori. Il riquadro del party dice dov'è ("Il party è qui", "Il party è su…"): "Posiziona qui" aspetta un clic sulla cella, Esc annulla. Durante un viaggio il suo posto lo prende il pannello del viaggio: titolo e comandi per proseguire o interrompere sulla prima riga, poi i giorni, poi i tre esiti. La mappa si riduce quanto basta perché restino in vista anche su un portatile. Il punto rosa passa dalla scena alla mappa finché è aperta. "Chiudi la mappa" sta sopra il monitor, così resta visibile anche su un portatile.
 
 ### Riga d'area (Regia)
 

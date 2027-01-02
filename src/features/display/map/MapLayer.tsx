@@ -1,7 +1,7 @@
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react'
 import { useCallback, useEffect, useState } from 'react'
 
-import type { LiveMap } from '@/domain'
+import type { LiveMap, LiveTravel } from '@/domain'
 
 import { READY_TIMEOUT_MS, REDUCED_MOTION_MAX_SECONDS } from '../program/program'
 import { MapScreen } from './MapScreen'
@@ -21,7 +21,15 @@ const variants: Variants = {
   }),
 }
 
-function OpenMap({ map, seconds }: { map: LiveMap; seconds: number }) {
+function OpenMap({
+  map,
+  travel,
+  seconds,
+}: {
+  map: LiveMap
+  travel: LiveTravel | null
+  seconds: number
+}) {
   const [ready, setReady] = useState(false)
   const markReady = useCallback(() => setReady(true), [])
   useEffect(() => {
@@ -42,13 +50,13 @@ function OpenMap({ map, seconds }: { map: LiveMap; seconds: number }) {
       animate={ready ? 'shown' : 'hidden'}
       exit="gone"
     >
-      <MapScreen map={map} view={map.view} onReady={markReady} />
+      <MapScreen map={map} view={map.view} travel={travel} onReady={markReady} />
     </motion.div>
   )
 }
 
 /** The map the GM opened: it hides the scene under it, with its texts and effects. */
-export function MapLayer({ map }: { map: LiveMap | null }) {
+export function MapLayer({ map, travel }: { map: LiveMap | null; travel: LiveTravel | null }) {
   const reducedMotion = useReducedMotion() ?? false
   const [lastFade, setLastFade] = useState(0)
   const fade = map?.fadeSeconds ?? lastFade
@@ -57,7 +65,9 @@ export function MapLayer({ map }: { map: LiveMap | null }) {
   return (
     <div className="absolute inset-0 isolate">
       <AnimatePresence custom={{ seconds, next: map !== null }}>
-        {map && <OpenMap key={`${map.run}:${map.mapId}`} map={map} seconds={seconds} />}
+        {map && (
+          <OpenMap key={`${map.run}:${map.mapId}`} map={map} travel={travel} seconds={seconds} />
+        )}
       </AnimatePresence>
     </div>
   )

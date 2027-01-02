@@ -141,6 +141,7 @@ export const OutcomeMusicSchema = z.object({
   loop: z.boolean(),
 })
 export type OutcomeMusic = z.infer<typeof OutcomeMusicSchema>
+const NO_MUSIC: OutcomeMusic = { assetId: null, loop: false }
 
 /** Which sound plays when, stored once in the library and read by the Display. */
 export const SoundSettingsSchema = z.object({
@@ -162,6 +163,10 @@ export const SoundSettingsSchema = z.object({
   ),
   /** Victory and defeat music; flee and custom endings have none. */
   outcomes: z.object({ victory: OutcomeMusicSchema, defeat: OutcomeMusicSchema }),
+  /** What is heard while the GM tells of a day of travel. Missing in the files made before it. */
+  travel: z
+    .object({ discovery: OutcomeMusicSchema, danger: OutcomeMusicSchema })
+    .default({ discovery: NO_MUSIC, danger: NO_MUSIC }),
 })
 export type SoundSettings = z.infer<typeof SoundSettingsSchema>
 
@@ -177,9 +182,7 @@ export function createDefaultSoundSettings(): SoundSettings {
       light: null,
       shadow: null,
     },
-    outcomes: {
-      victory: { assetId: null, loop: false },
-      defeat: { assetId: null, loop: false },
-    },
+    outcomes: { victory: NO_MUSIC, defeat: NO_MUSIC },
+    travel: { discovery: NO_MUSIC, danger: NO_MUSIC },
   }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { MAX_MAP_ZOOM, panMap, placeMap, WHOLE_MAP, zoomMap } from './mapView'
+import { centreMap, MAX_MAP_ZOOM, panMap, placeMap, WHOLE_MAP, zoomMap } from './mapView'
 
 const frame = { width: 1920, height: 1080 }
 const picture = { width: 2048, height: 1536 }
@@ -25,6 +25,18 @@ describe('the view of a map', () => {
     const view = zoomMap(frame, picture, WHOLE_MAP, 3, at)
     expect(view.zoom).toBe(3)
     partAt(view).forEach((part, i) => expect(part).toBeCloseTo(partAt(WHOLE_MAP)[i]!))
+  })
+
+  it('brings a place to the middle, as far as the edges let it', () => {
+    const middle = { x: 700, y: 500 }
+    const view = centreMap(frame, picture, middle, 3)
+    const { left, top, width, height } = placeMap(frame, picture, view)
+    expect(left + (middle.x / picture.width) * width).toBeCloseTo(960)
+    expect(top + (middle.y / picture.height) * height).toBeCloseTo(540)
+    expect(placeMap(frame, picture, centreMap(frame, picture, { x: 0, y: 0 }, 3))).toMatchObject({
+      left: 0,
+      top: 0,
+    })
   })
 
   it('never shows beyond the edges, and comes back from them at once', () => {

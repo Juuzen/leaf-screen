@@ -1,7 +1,7 @@
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 
-import type { BattleState, LiveScene, ShowState } from '@/domain'
+import { shownTravel, type BattleState, type LiveScene, type ShowState } from '@/domain'
 
 import { TransitionEffect } from '@/effects'
 
@@ -205,7 +205,7 @@ export function ProgramScreen({ battle, show }: Props) {
       <TextOverlayLayer show={show} />
 
       {/* Opaque: it is enough to cover the scene, whose texts and effects go on under it. */}
-      <MapLayer map={show?.map ?? null} />
+      <MapLayer map={show?.map ?? null} travel={show && shownTravel(show)} />
 
       {show && (
         <ClockLayer

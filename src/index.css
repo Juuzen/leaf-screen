@@ -319,6 +319,24 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* The path of a journey: each dash pops up in its place. */
+.travel-dash {
+  animation: travel-dash 0.32s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@keyframes travel-dash {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .travel-dash {
+    animation: none;
+  }
+}
+
 /* Victory banner: one sweep of light across the words, then it rests (no idle glow). */
 .outcome-shine {
   background: linear-gradient(

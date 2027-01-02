@@ -49,6 +49,14 @@ import { SceneMediaSchema, type NarrativeScene } from './scene'
 import { DEFAULT_SHOW_DEFAULTS, type ShowDefaults } from './showDefaults'
 import { LiveStudySchema, studyEntries, type LiveStudy } from './study'
 import { MAX_TEXT_LENGTH, TextOverlaySchema, TextStyleSchema } from './text'
+import {
+  endTelling,
+  LiveTravelSchema,
+  startTelling,
+  todaysOutcome,
+  type LiveTravel,
+  type TravelOutcome,
+} from './travel'
 import { hasOwnSound, LiveMapSchema, type LiveMap, type MapSnapshot } from './worldMap'
 
 /**
@@ -109,6 +117,8 @@ export const ShowStateSchema = z.object({
   audio: LiveAudioSchema,
   /** A map open over the scene, which waits under it with its texts and effects; null = none. */
   map: LiveMapSchema.nullable().default(null),
+  /** The journey of the party, which waits while its map is not open; null = none. */
+  travel: LiveTravelSchema.nullable().default(null),
   /** The party is resting, over everything else on air; null otherwise. */
   rest: LiveRestSchema.nullable().default(null),
   /** The clocks the players may see, and what of them is on screen. */
@@ -119,6 +129,10 @@ export type ShowState = z.infer<typeof ShowStateSchema>
 /** Whether the players are seeing this scene: on air, with no map over it. */
 export const isSceneShown = (show: ShowState, sceneId: string): boolean =>
   show.mode === 'scene' && show.map === null && show.live?.sceneId === sceneId
+
+/** The journey the players are watching: its map is open. */
+export const shownTravel = ({ travel, map }: ShowState): LiveTravel | null =>
+  travel && map?.mapId === travel.mapId ? travel : null
 
 export function createEmptyShow(): ShowState {
   return {
@@ -135,6 +149,7 @@ export function createEmptyShow(): ShowState {
     effectsFadeSeconds: MANUAL_EFFECT_FADE_SECONDS,
     audio: SILENCE,
     map: null,
+    travel: null,
     rest: null,
     clocks: NO_CLOCKS,
   }
@@ -190,6 +205,10 @@ export type ShowCommand =
   | { type: 'REFRESH_MAP'; map: MapSnapshot }
   | { type: 'SET_MAP_VIEW'; view: MapView }
   | { type: 'CLOSE_MAP' }
+  /** The journey starts, goes on or ends (null), and the map moves with the party. */
+  | { type: 'SET_TRAVEL'; travel: LiveTravel | null; view?: MapView }
+  /** The party has arrived: the music of what happens, or none. */
+  | { type: 'TELL_TRAVEL'; outcome: TravelOutcome; track: Track | null }
   /** The party rests: what is on air waits under it, and comes back as it was. */
   | { type: 'START_REST'; rest: LiveRest }
   | { type: 'END_REST' }
@@ -239,6 +258,15 @@ function withMap(
   return { audio: own, map: { ...map, under: under ?? audio } }
 }
 
+/** The music of an outcome is over: what it had covered is heard again. */
+function afterTelling(state: ShowState, env: AudioEnv): ShowState {
+  if (!state.travel?.telling) return state
+  return { ...state, ...endTelling({ audio: state.audio, travel: state.travel }, env) }
+}
+
+/** Another sound has taken over, and nothing is left to give back. */
+const quiet = (travel: LiveTravel | null) => travel && { ...travel, telling: null }
+
 /**
  * Applies a command of the GM to what is on air. Pure; returns the same object when the
  * command changes nothing, so no-op commands are not sent to the Display.
@@ -267,6 +295,7 @@ export function applyShowCommand(
         effects: command.scene.effects,
         effectsFadeSeconds: command.scene.fadeSeconds,
         map: null,
+        travel: quiet(state.travel),
         rest: null,
         clocks: closeClocks(state.clocks),
       }
@@ -361,6 +390,7 @@ export function applyShowCommand(
           intro: command.intro,
         }),
         map: null,
+        travel: quiet(state.travel),
         rest: null,
         clocks: closeClocks(state.clocks),
       }
@@ -388,8 +418,9 @@ export function applyShowCommand(
 
     case 'OPEN_MAP': {
       if (state.mode === 'battle' || isResting(state)) return state
+      const before = afterTelling(state, env)
       const run = (state.map?.run ?? 0) + 1
-      return { ...state, ...withMap(state, { ...command.map, view: command.view, run }, env) }
+      return { ...before, ...withMap(before, { ...command.map, view: command.view, run }, env) }
     }
 
     case 'REFRESH_MAP': {
@@ -404,20 +435,40 @@ export function applyShowCommand(
           : state.audio
         return { ...state, audio, map: { ...map, ...command.map } }
       }
-      return { ...state, ...withMap(state, { ...map, ...command.map }, env) }
+      const settled = afterTelling(state, env)
+      return { ...settled, ...withMap(settled, { ...map, ...command.map }, env) }
     }
 
     case 'SET_MAP_VIEW':
       if (!state.map) return state
       return { ...state, map: { ...state.map, view: command.view } }
 
-    case 'CLOSE_MAP':
+    case 'CLOSE_MAP': {
       if (!state.map) return state
+      const { under } = state.map
+      if (!under) return { ...afterTelling(state, env), map: null }
+      const audio = restoreAudio(state.audio, under, env)
+      return { ...state, map: null, travel: quiet(state.travel), audio }
+    }
+
+    case 'SET_TRAVEL': {
+      const { travel, view } = command
+      // The music of an outcome lasts as long as it is told.
+      const before = travel?.phase === 'outcome' ? state : afterTelling(state, env)
       return {
-        ...state,
-        map: null,
-        audio: state.map.under ? restoreAudio(state.audio, state.map.under, env) : state.audio,
+        ...before,
+        travel: travel && { ...travel, telling: before.travel?.telling ?? null },
+        map: before.map && view ? { ...before.map, view } : before.map,
       }
+    }
+
+    case 'TELL_TRAVEL': {
+      const travel = shownTravel(state)
+      if (!travel || todaysOutcome(travel) !== command.outcome) return state
+      if (!command.track && !travel.telling) return state
+      const { outcome, track } = command
+      return { ...state, ...startTelling({ audio: state.audio, travel }, outcome, track, env) }
+    }
 
     case 'START_REST':
       return { ...state, rest: command.rest }

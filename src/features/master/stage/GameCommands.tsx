@@ -18,6 +18,7 @@ import { useAudioPreview } from '../assets/audioPreview'
 import { FADE_CHOICES, OUTCOME_CHOICES } from '../scenes/secondsChoices'
 import { SecondsSelect } from '../scenes/SecondsSelect'
 import { useSecondsLeft } from '../screen/useSecondsLeft'
+import { TravelCommand } from './TravelCommand'
 
 const formatLength = (seconds: number) =>
   seconds < 60
@@ -187,6 +188,9 @@ export function GameCommands() {
             align="start"
             triggerClassName="control relief inline-flex h-10 w-full items-center justify-center gap-1.5 bg-raised px-4 text-sm font-medium text-ink ring-1 ring-stroke hover:bg-hover focus-visible:outline-muted aria-expanded:bg-hover"
           />
+        </li>
+        <li>
+          <TravelCommand />
         </li>
       </ul>
     </section>

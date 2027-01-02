@@ -3,6 +3,7 @@ export {
   actionLoader,
   ambienceLoader,
   MARKER_SIZE,
+  MARKER_WAY,
   markerLoader,
   TRANSITION_COVERED_AT,
   transitionLoader,

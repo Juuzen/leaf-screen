@@ -7,6 +7,7 @@ import { useClocksOnAir } from '@/app/show/clocks'
 import { useLiveSceneRefresh } from '@/app/show/liveScene'
 import { useRestTimer } from '@/app/show/rest'
 import { useTextAutoHide } from '@/app/show/textAutoHide'
+import { useTravelOnAir } from '@/app/show/travel'
 import { useLiveMapRefresh } from '@/app/show/worldMap'
 
 import { FloatingPreview } from '../preview/FloatingPreview'
@@ -37,6 +38,7 @@ export function MasterLayout() {
   useAutoEnd()
   useRestTimer()
   useClocksOnAir()
+  useTravelOnAir()
   useTextAutoHide()
   useCloseGuard()
   const hasPreview = useHasPreview()

@@ -142,14 +142,16 @@ export function mapSoundAssets(sounds: SoundSettings, map: MapAsset): SoundSetti
     Object.fromEntries(
       Object.entries<AssetId | null>(all).map(([slot, id]) => [slot, ref(id)]),
     ) as Record<K, AssetId | null>
-  const { victory, defeat } = sounds.outcomes
+  const music = (own: OutcomeMusic) => ({ ...own, assetId: ref(own.assetId) })
+  const { outcomes, travel } = sounds
   return result(sounds, {
     system: slots(sounds.system),
     effects: slots(sounds.effects),
     outcomes: {
-      victory: { ...victory, assetId: ref(victory.assetId) },
-      defeat: { ...defeat, assetId: ref(defeat.assetId) },
+      victory: music(outcomes.victory),
+      defeat: music(outcomes.defeat),
     },
+    travel: { discovery: music(travel.discovery), danger: music(travel.danger) },
   })
 }
 
