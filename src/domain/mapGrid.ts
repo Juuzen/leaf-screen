@@ -27,7 +27,8 @@ export type MapGrid = z.infer<typeof MapGridSchema>
 export type MapSize = { width: number; height: number }
 export type MapPoint = { x: number; y: number }
 /** "column,row", either of which may be negative: the offset moves the first cell. */
-export type CellKey = string
+export const CellKeySchema = z.string().regex(/^-?\d+,-?\d+$/)
+export type CellKey = z.infer<typeof CellKeySchema>
 export type MapCell = { key: CellKey; centre: MapPoint }
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max)

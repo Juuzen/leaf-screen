@@ -96,6 +96,13 @@ const follow = (store: ShowStore, picture: MapPicture, travel: LiveTravel): MapV
     store.getState().show.map?.view.zoom ?? WHOLE_MAP.zoom,
   )
 
+/** Where the party goes through is known from then on: the fog can stay away from it. */
+async function visit({ library = defaultLibrary }: Deps, map: WorldMap, at: MapPoint) {
+  const { key } = cellAt(map.grid, at)
+  if (map.visited[key]) return
+  await library.updateMap(map.id, ({ visited }) => ({ visited: { ...visited, [key]: true } }))
+}
+
 /** The players agree on the path: the first roll. */
 export async function approveTravel(deps: Deps = {}): Promise<void> {
   const { store = defaultShowStore } = deps
@@ -104,6 +111,7 @@ export async function approveTravel(deps: Deps = {}): Promise<void> {
   const travel = startDay(now.travel, 1, now.map)
   const view = follow(store, now.picture, travel)
   store.getState().dispatch({ type: 'SET_TRAVEL', travel, view })
+  await visit(deps, now.map, travelPlace(travel))
 }
 
 /** How the roll went: the party walks into the cell of today, and there it happens. */
@@ -120,6 +128,7 @@ export async function tellTravel(outcome: TravelOutcome, deps: Deps = {}): Promi
   const { x, y } = travelPlace(travel)
   const place = { mapId: now.map.id, x, y }
   await library.updateWorldParty({ place, left: looksLeft(travel) })
+  await visit(deps, now.map, place)
 }
 
 /** The next roll, or the end: the path goes and the map stays. */

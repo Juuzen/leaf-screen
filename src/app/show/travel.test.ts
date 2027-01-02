@@ -73,6 +73,19 @@ const depart = async () => {
   await approveTravel(deps())
 }
 
+describe('the cells of a journey', () => {
+  it('are known to the fog from when the party is in them', async () => {
+    const visited = async () => Object.keys((await library.getMap(map.id))!.visited).sort()
+    await depart()
+    expect(await visited()).toEqual(['5,5'])
+    await tellTravel('none', deps())
+    expect(await visited()).toEqual(['4,5', '5,5'])
+    // Another outcome for the same day is no other cell.
+    await tellTravel('danger', deps())
+    expect(await visited()).toEqual(['4,5', '5,5'])
+  })
+})
+
 describe('a journey begins', () => {
   it('on the map the party is on, around it', async () => {
     expect(await beginTravel(deps())).toBe(true)
