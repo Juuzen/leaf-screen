@@ -1,5 +1,12 @@
 // Public API of the effects module. It knows nothing of the game: no domain, no store, no library.
-export { actionLoader, ambienceLoader, TRANSITION_COVERED_AT, transitionLoader } from './catalog'
+export {
+  actionLoader,
+  ambienceLoader,
+  MARKER_SIZE,
+  markerLoader,
+  TRANSITION_COVERED_AT,
+  transitionLoader,
+} from './catalog'
 export { addClip, clampTime, clipFor, newEffect, roundTime, TIME_STEP_MS } from './core/compose'
 export { READY_EFFECTS, readyEffect, type ReadyEffectId } from './core/ready'
 export { mapEffectAssets } from './core/assets'
@@ -39,3 +46,4 @@ export { AmbientEffect } from './render/AmbientEffect'
 export { EffectPlayer, type EffectClock } from './render/EffectPlayer'
 export { EffectsFpsContext, FULL_FPS } from './render/effectsFps'
 export { TransitionEffect } from './render/TransitionEffect'
+export { PixelCanvas } from './render/PixelCanvas'

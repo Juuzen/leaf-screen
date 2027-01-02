@@ -14,6 +14,7 @@ const ambience = byName(
 const transitions = byName(
   import.meta.glob<EffectModule>(['./pixelfx/fx/transitions/*.js', '!**/_lib.js']),
 )
+const markers = byName(import.meta.glob<EffectModule>(['./pixelfx/fx/markers/*.js', '!**/_lib.js']))
 
 // Effects that go on a timeline, by category and name (`fire/meteor`).
 const actions: ReadonlyMap<string, Loader> = new Map(
@@ -22,6 +23,7 @@ const actions: ReadonlyMap<string, Loader> = new Map(
       './pixelfx/fx/*/*.js',
       '!**/_lib.js',
       '!**/ambience/*.js',
+      '!**/markers/*.js',
       '!**/transitions/*.js',
     ]),
   ).map(([path, load]) => [path.replace(/^.*\/fx\/|\.js$/g, ''), load] as const),
@@ -30,6 +32,9 @@ const actions: ReadonlyMap<string, Loader> = new Map(
 export const actionLoader = (id: string): Loader | undefined => actions.get(id)
 /** Looping effects as big as the screen; undefined for a name that is not one. */
 export const ambienceLoader = (name: string): Loader | undefined => ambience.get(name)
+/** Small looping pictures, MARKER_SIZE pixels a side, that mark a place on a map. */
+export const markerLoader = (name: string): Loader | undefined => markers.get(name)
+export const MARKER_SIZE = 40
 /** Effects that cover the screen, then open it again on something else. */
 export const transitionLoader = (name: string): Loader | undefined => transitions.get(name)
 
