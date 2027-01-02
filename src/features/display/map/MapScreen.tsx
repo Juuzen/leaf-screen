@@ -31,13 +31,13 @@ export function MapScreen({
         levels={map.levels}
         view={view}
         party={map.party}
+        fog={map.fog}
+        texts={<MapTexts texts={map.texts} picture={map.picture} />}
         travel={travel}
         frame={STAGE}
         smooth
         onReady={onReady}
-      >
-        <MapTexts texts={map.texts} picture={map.picture} />
-      </MapFrame>
+      />
       {map.showName && <MapName name={map.name} />}
       {map.levels && (
         // It makes way for the banner of an outcome, which would cross it.
