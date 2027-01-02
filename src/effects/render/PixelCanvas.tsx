@@ -21,6 +21,8 @@ type Props = {
   /** The pixels it is drawn on: those of the stage, unless the effect is smaller. */
   width?: number
   height?: number
+  /** Where its own middle is on them; its own choice when left out. */
+  origin?: readonly [number, number]
   className?: string
   /** A one-shot effect has come to its end (or cannot be shown). */
   onDone?: () => void
@@ -33,6 +35,7 @@ export function PixelCanvas({
   options,
   width = 320,
   height = 180,
+  origin,
   className = 'absolute inset-0 h-full w-full',
   onDone,
 }: Props) {
@@ -40,7 +43,7 @@ export function PixelCanvas({
   const still = useReducedMotion() ?? false
   const done = useEffectEvent(() => onDone?.())
   const create = useEffectEvent((module: EffectModule) => {
-    const [x, y] = module.meta.origin
+    const [x, y] = origin ?? module.meta.origin
     return createFx(module, { ...options, x, y })
   })
 
@@ -52,8 +55,8 @@ export function PixelCanvas({
       const context = canvas.current?.getContext('2d')
       if (stopped) return
       if (!context) return done()
-      const frame = createFrame(...module.meta.size)
-      const image = context.createImageData(...module.meta.size)
+      const frame = createFrame(canvas.current!.width, canvas.current!.height)
+      const image = context.createImageData(frame.w, frame.h)
       const fx = create(module)
       const paint = (seconds: number) => {
         fx.update(seconds)

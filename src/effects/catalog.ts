@@ -32,9 +32,14 @@ const actions: ReadonlyMap<string, Loader> = new Map(
 export const actionLoader = (id: string): Loader | undefined => actions.get(id)
 /** Looping effects as big as the screen; undefined for a name that is not one. */
 export const ambienceLoader = (name: string): Loader | undefined => ambience.get(name)
-/** Small looping pictures, MARKER_SIZE pixels a side, that mark a place on a map. */
+/**
+ * Small pictures, MARKER_SIZE pixels a side, that mark a place on a map. They loop; those that end
+ * in `-going` cross a cell to the right, once, on the wider canvas of MARKER_WAY. Some are not in
+ * use now: banner, camp, crystal, lantern.
+ */
 export const markerLoader = (name: string): Loader | undefined => markers.get(name)
 export const MARKER_SIZE = 40
+export const MARKER_WAY = { width: 76, height: 56, origin: [46, 34] } as const
 /** Effects that cover the screen, then open it again on something else. */
 export const transitionLoader = (name: string): Loader | undefined => transitions.get(name)
 
