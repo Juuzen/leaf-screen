@@ -152,8 +152,8 @@ export function MapFrame({
   const smooth = glides && !walking
   const travelling = travel !== null
   useEffect(() => {
-    // Ready before the first step.
-    if (travelling && marker) void markerLoader(`${marker}-going`)?.()
+    // Ready before the first step. A file that does not load is told when it is drawn.
+    if (travelling && marker) markerLoader(`${marker}-going`)?.().catch(() => {})
   }, [travelling, marker])
   const whole = placeMap(frame, picture, WHOLE_MAP)
   const placed = placeMap(frame, picture, view)
