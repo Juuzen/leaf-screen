@@ -140,7 +140,7 @@ Libreria: **Motion** (`motion/react`). `MotionConfig reducedMotion="user"` rispe
 
 Si usa l'hash routing, che funziona offline e su qualsiasi host statico:
 
-- `#/master` è la plancia del GM e apre la **Regia** (`#/master/stage`). Le altre sezioni: `battle`, `party`, `enemies`, `audio`, `video`, `settings`; l'editor di una scena è `scenes/:sceneId` (`?new=1` mette il cursore sul nome). I vecchi indirizzi `screen` e `scenes` portano a `battle` e a `stage`;
+- `#/master` è la plancia del GM e apre la **Regia** (`#/master/stage`). Le altre sezioni: `battle`, `maps`, `party`, `enemies`, `audio`, `video`, `settings`; l'editor di una scena è `scenes/:sceneId` (`?new=1` mette il cursore sul nome). I vecchi indirizzi `screen` e `scenes` portano a `battle` e a `stage`;
 - `#/display` è lo schermo dei giocatori, aperto dal Master con `window.open` (vedi [Schermo giocatori nel browser](#schermo-giocatori-nel-browser)). Aperto dalla plancia l'audio parte da solo; aperto a mano lo sblocca il primo clic. `?demo=1` mostra una battaglia di prova, `?demo=scene` le transizioni tra scene.
 
 ## Sincronizzazione Master → Display (fase 4)
@@ -370,7 +370,7 @@ La home del Master (`features/master/stage/`): tre colonne da 1024 px di contenu
 - **Scorciatoie**: le frecce scorrono la griglia (le colonne si leggono da `grid-template-columns`), Invio manda in onda la scena selezionata, B mette o toglie lo schermo nero, A apre "Aggiungi al volo". Sono spente mentre si scrive, in un menu o in un dialogo. Sono elencate nel popover "?".
 - **Editor** (`scenes/SceneEditorPage`): `EditorHeader` tiene insieme "Torna alla Regia", i comandi (Duplica, Elimina, "Manda in onda") e, sotto, nome, area della scena (cambiarla la sposta in fondo all'altra) e stato del salvataggio. Lo disegna l'editor e non la pagina, perché "Manda in onda" usa la bozza. Poi le parti in schede (`EditorTabs`: quelle non scelte restano montate, nascoste). Tutto si salva da solo. Una scena narrativa ha l'anteprima accanto, o in un dialogo quando manca lo spazio; scegliere un testo lì apre la sua scheda. Per gli incontri, "Carica in Battaglia" porta alla pagina Battaglia.
 - **Impostazioni** (`settings/`): la dissolvenza predefinita delle scene e, nell'app desktop, il monitor dello schermo giocatori (con un solo monitor lo dice, invece di nascondere la scelta).
-- **Sidebar**: Dal vivo (Regia, Battaglia), Preparazione (Incontri, Party, Nemici, Effetti, Orologi), Libreria (Audio, Immagini e video, Font), Sistema (Impostazioni, Informazioni); Alt+1…9 e Alt+0, tranne Orologi e Informazioni: le cifre sono dieci.
+- **Sidebar**: Dal vivo (Regia, Battaglia), Preparazione (Mappe, Incontri, Party, Nemici, Effetti, Orologi), Libreria (Audio, Immagini e video, Font), Sistema (Impostazioni, Informazioni); Alt+1…9 e Alt+0, tranne Mappe, Orologi e Informazioni: le cifre sono dieci.
 
 ## Audio di scena (fase 14)
 
@@ -619,6 +619,19 @@ Il progetto si chiama **Leaf Screen**: "Fable" era troppo vicino a "Fabula", che
 
 Le sezioni sopra che parlano di preparazione, "Inizia battaglia", "Termina scena" e richiamo rapido descrivono le fasi in cui sono nate.
 
+## Mappe del mondo (fase 44)
+
+- **Modello** (`domain/worldMap.ts`): `WorldMap` ha nome e descrizione (solo per il GM), immagine con le sue misure, griglia, celle, colori, ciò che vedono i giocatori e audio. `cells` tiene solo le celle che non sono di difficoltà minima: 1–4 sono le altre difficoltà, 5 (`BLOCKED_CELL`) è una cella impraticabile. Le mappe non appartengono a un'area.
+- **Griglia** (`domain/mapGrid.ts`): quadrati ed esagoni con punta o lato in alto. Ogni misura, spessore delle linee compreso, è in pixel dell'immagine: la griglia pesa uguale a ogni zoom e su ogni schermo. `cellsBetween` riempie i vuoti di un trascinamento veloce. La cella più piccola è quella che ne fa circa 5000 (`MAX_MAP_CELLS`): ogni messaggio porta lo stato intero.
+- **Cambiare griglia** (`withGrid`): ogni cella nuova prende ciò che c'era sotto il suo centro. L'editor riparte sempre da com'era dopo l'ultima pennellata: provare altre misure e tornare indietro non perde nulla. Un'altra immagine scala la griglia in proporzione alla larghezza (`withPicture`).
+- **Inquadratura** (`domain/mapView.ts`): `MapView` è zoom e punto centrale, da 0 a 1, quindi vale per ogni riquadro 16:9. Non si salva nella mappa.
+- **In onda** (`ShowState.map`): la mappa sta sopra la scena, che resta `live` sotto di lei con testi ed effetti. `resolveMap` toglie ciò che i giocatori non devono avere: con la difficoltà spenta le celle non arrivano al Display. `GO_LIVE` ed `ENTER_BATTLE` la chiudono; non si apre durante una battaglia o un riposo (`app/show/worldMap.ts`). `useLiveMapRefresh` la tiene aggiornata con la libreria.
+- **Audio**: se della mappa qualcosa parte da solo (`hasOwnSound`), il suo audio prende il posto di quello della scena e `map.under` ricorda ciò che suonava; altrimenti la scena continua. Alla chiusura `restoreAudio` lo rimette, aggiunte al volo comprese: una traccia in comune non si interrompe, le altre ripartono da capo. Il suono del video della scena tace (`hush`) senza staccarsi: un elemento si collega a Web Audio una volta sola.
+- **Disegno** (`features/display/map`): `MapFrame` è lo stesso per Display, anteprime e mappe su cui lavora il GM. Un solo SVG con un tracciato per difficoltà e uno per le linee; le X (`MapCross`, una forma per stile e finitura) sono copie di un simbolo. Lo zoom muove il riquadro e non ridisegna niente.
+- **Plancia** (`master/maps`): elenco ed editor, con salvataggio automatico; `updateMap` scrive solo i campi di chi lo chiama, così editor e Regia non si cancellano a vicenda. `MapPad` è la superficie su cui si sposta, si ingrandisce e si dipinge. L'anteprima flottante non c'è nell'editor, dove coprirebbe l'elenco delle difficoltà.
+- **Regia** (`master/stage`): `MapColumn` sotto le aree, `MapPanel` al posto delle scene, "Espandi" con gli stessi comandi in un dialogo. `mapStage` tiene ciò che inquadra e vede il GM, e lo manda ai giocatori al massimo dieci volte al secondo; il Display raccorda il movimento. Con una mappa aperta Testi ed Effetti sono spenti.
+- **Versioni**: Dexie v11, protocollo v11. I file `.leaf` hanno `maps`, facoltativo e solo nel backup: `LEAF_VERSION` resta 2. Allo show basta il valore predefinito.
+
 ## Roadmap
 
 | Fase | Contenuto                                                                                                                                                                        | Stato |
@@ -666,3 +679,4 @@ Le sezioni sopra che parlano di preparazione, "Inizia battaglia", "Termina scena
 | 41   | Disposizione del party una volta per tutti gli incontri, dalla pagina Party, e chi scende in campo di default                                                                    | ✅    |
 | 42   | Incontri di soli nemici: chi scende in campo si sceglie a "Manda in onda"; tabella con filtri ed etichette, anteprima dell'ingresso                                              | ✅    |
 | 43   | Orologi della campagna, delle scene e degli incontri: torte a spicchi per ogni stile, finestra e avvisi sullo schermo giocatori, gestione da Regia, Battaglia e sezione propria  | ✅    |
+| 44   | Mappe del mondo sopra la scena: griglia, difficoltà dei Tiri di Viaggio dipinte sulle celle, audio proprio, zoom della Regia che i giocatori seguono                             | ✅    |
