@@ -298,6 +298,20 @@ export function enterPlan(
     )
 }
 
+/**
+ * What was playing before something covered it is heard again, live additions included. Music that
+ * went on meanwhile, shared with what covered it, is not interrupted; any other starts over.
+ */
+export function restoreAudio(current: LiveAudio, before: LiveAudio, env: AudioEnv): LiveAudio {
+  const { music, ambient } = before
+  const wentOn =
+    music !== null && current.music?.run === music.run && current.music.assetId === music.assetId
+  const back = { ...current, intro: null, ambient }
+  if (wentOn || music === null) return { ...back, music }
+  if (isFinished(music, env.now())) return { ...back, music: null }
+  return startMusic({ ...back, music: null }, music, music.byDefault, env)
+}
+
 const sameTrack = (a: Track, b: Track) => JSON.stringify(a) === JSON.stringify(b)
 
 /**

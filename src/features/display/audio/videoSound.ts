@@ -15,9 +15,10 @@ const UNMOUNT_FADE_SECONDS = 0.2
 /**
  * A scene video with its sound on: once the element exists it plays through the music
  * channel, rising over the scene's fade; when its layer starts leaving the screen it sinks
- * over the same fade, while the picture crossfades. `fade` null keeps the video muted.
+ * over the same fade, while the picture crossfades. `fade` null keeps the video muted; `hushed`
+ * silences it for a while.
  */
-export function useVideoSound(fade: number | null) {
+export function useVideoSound(fade: number | null, hushed = false) {
   const engine = useContext(VideoSoundContext)
   const present = useIsPresent()
   const [element, setElement] = useState<HTMLVideoElement | null>(null)
@@ -25,9 +26,11 @@ export function useVideoSound(fade: number | null) {
   const on = engine !== null && fade !== null
   const seconds = fade ?? 0
   // The fade of the moment the video starts; a later edit does not restart it.
-  const attach = useEffectEvent((to: AudioEngine, video: HTMLVideoElement) =>
-    to.attachElement(video, seconds),
-  )
+  const attach = useEffectEvent((to: AudioEngine, video: HTMLVideoElement) => {
+    const attached = to.attachElement(video, seconds)
+    if (hushed) attached.hush(true)
+    return attached
+  })
 
   useEffect(() => {
     if (!on || !engine || !element) return
@@ -38,6 +41,12 @@ export function useVideoSound(fade: number | null) {
       sound.current = null
     }
   }, [on, engine, element])
+
+  useEffect(() => {
+    if (!hushed) return
+    sound.current?.hush(true)
+    return () => sound.current?.hush(false)
+  }, [hushed])
 
   useEffect(() => {
     if (!present) sound.current?.release(seconds)

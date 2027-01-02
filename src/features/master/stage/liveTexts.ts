@@ -6,14 +6,17 @@ import {
   type TextOverlay,
 } from '@/domain'
 
+/** Whether the scene is what the players see: no battle, and no map over it. */
+const sceneShown = (show: ShowState) => show.mode === 'scene' && show.map === null
+
 /** Texts the GM can toggle now: those of the scene on air, while it is on the screen. */
 export function liveTexts(show: ShowState): TextOverlay[] {
-  return show.mode === 'scene' ? (show.live?.texts ?? []) : []
+  return sceneShown(show) ? (show.live?.texts ?? []) : []
 }
 
 /** The title block the GM can toggle now, if the scene on air has one. */
 export function liveHeading(show: ShowState): LiveHeading | null {
-  return show.mode === 'scene' ? (show.live?.heading ?? null) : null
+  return sceneShown(show) ? (show.live?.heading ?? null) : null
 }
 
 const toggleableIds = (show: ShowState): string[] => [

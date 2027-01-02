@@ -125,7 +125,7 @@ describe('Regia', () => {
     expect(await card('Taverna')).toHaveAccessibleDescription('IN ONDA nessuna immagine')
     expect(await card('Molo')).toHaveAccessibleDescription('nessuna immagine')
     expect(screen.getByRole('button', { name: /In onda ora/ })).toBeDisabled()
-    expect(screen.getByText('Qui c’è la scena in onda')).toBeInTheDocument()
+    expect(await screen.findByText('Qui c’è la scena in onda')).toBeInTheDocument()
   })
 
   it('double click and Enter on a card send it on air', async () => {

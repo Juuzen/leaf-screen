@@ -1,7 +1,6 @@
 import { Maximize, MonitorCheck, MonitorOff, MonitorUp, PictureInPicture2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useMatch } from 'react-router'
 
 import { isDesktop } from '@/app/platform/desktop'
 import { openPlayerScreen } from '@/app/platform/displayWindow'
@@ -10,6 +9,7 @@ import { Button } from '@/shared/ui/Button'
 
 import { ErrorBanner } from '../controls/ErrorBanner'
 import { usePreviewWindow } from '../preview/previewWindowStore'
+import { useHasPreview } from '../preview/useHasPreview'
 import { DesktopControls } from './DesktopControls'
 import { ShortcutHelp } from './ShortcutHelp'
 
@@ -18,8 +18,7 @@ function PreviewToggle() {
   const { t } = useTranslation()
   const open = usePreviewWindow((s) => s.open)
   const toggle = usePreviewWindow((s) => s.toggle)
-  // The Regia shows the player screen in its own monitor.
-  if (useMatch('/master/stage')) return null
+  if (!useHasPreview()) return null
   return (
     <Button aria-pressed={open} onClick={toggle} title={t('master.preview.toggleHint')}>
       <PictureInPicture2 className="h-4 w-4" aria-hidden="true" />

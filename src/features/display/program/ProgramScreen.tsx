@@ -8,17 +8,22 @@ import { TransitionEffect } from '@/effects'
 import { ClockLayer } from '../clock/ClockLayer'
 import { hasTurnTracker } from '../hud/hudLayout'
 import { BattleField, BattleHud } from '../scene/BattleScene'
+import { MapLayer } from '../map/MapLayer'
 import { StudyWindow } from '../study/StudyWindow'
 import { TextOverlayLayer } from '../text/TextOverlayLayer'
 import { AmbienceLayer, type AmbienceTiming } from './AmbienceLayer'
 import { NarrativeScene } from './NarrativeScene'
-import { changeDelayOf, fadeSecondsOf, programOf, REDUCED_MOTION_MAX_SECONDS } from './program'
+import {
+  changeDelayOf,
+  fadeSecondsOf,
+  programOf,
+  READY_TIMEOUT_MS,
+  REDUCED_MOTION_MAX_SECONDS,
+} from './program'
 import { RestLayer } from './RestLayer'
 
 /** The blackout fades in and out over this time. */
 export const BLACKOUT_FADE_SECONDS = 0.8
-/** A picture slow to load does not hold the crossfade back longer than this. */
-export const READY_TIMEOUT_MS = 1500
 
 /**
  * The outgoing picture stays, fully visible, under the incoming one until that one is opaque
@@ -98,10 +103,13 @@ function SceneLayer({
   scene,
   order,
   timing,
+  hushed,
 }: {
   scene: LiveScene
   order: number
   timing: AmbienceTiming
+  /** Its video makes no sound for now. */
+  hushed: boolean
 }) {
   const [ready, setReady] = useState(false)
   const markReady = useCallback(() => setReady(true), [])
@@ -113,7 +121,7 @@ function SceneLayer({
 
   return (
     <ProgramLayer order={order} timing={timing} ready={ready} testId="program-scene">
-      <NarrativeScene scene={scene} onReady={markReady} />
+      <NarrativeScene scene={scene} onReady={markReady} hushed={hushed} />
     </ProgramLayer>
   )
 }
@@ -127,7 +135,7 @@ type Props = {
 
 /**
  * Everything on the player screen: the scene on air, the battle or black, crossfading from
- * one to the next, the texts and the clocks over them, the rest of the party, and the blackout over all of it.
+ * one to the next, the texts over them, a map over those, the clocks, the rest of the party, and the blackout over all of it.
  */
 export function ProgramScreen({ battle, show }: Props) {
   const reducedMotion = useReducedMotion() ?? false
@@ -148,7 +156,14 @@ export function ProgramScreen({ battle, show }: Props) {
       <div className="absolute inset-0 isolate">
         <AnimatePresence initial={false} custom={timing}>
           {program.kind === 'scene' ? (
-            <SceneLayer key={program.key} scene={program.scene} order={order} timing={timing} />
+            <SceneLayer
+              key={program.key}
+              scene={program.scene}
+              order={order}
+              timing={timing}
+              // Covered by a map with a sound of its own.
+              hushed={show?.map?.under != null}
+            />
           ) : (
             <ProgramLayer
               key={program.key}
@@ -188,6 +203,9 @@ export function ProgramScreen({ battle, show }: Props) {
       />
 
       <TextOverlayLayer show={show} />
+
+      {/* Opaque: it is enough to cover the scene, whose texts and effects go on under it. */}
+      <MapLayer map={show?.map ?? null} />
 
       {show && (
         <ClockLayer

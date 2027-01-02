@@ -4,6 +4,7 @@ import {
   Clapperboard,
   Film,
   Info,
+  Map as MapIcon,
   Music,
   Settings,
   Skull,
@@ -22,6 +23,7 @@ export type SectionId =
   | 'enemies'
   | 'effects'
   | 'clocks'
+  | 'maps'
   | 'audio'
   | 'video'
   | 'fonts'
@@ -38,6 +40,7 @@ export type Section = { id: SectionId; group: SectionGroup; icon: LucideIcon }
 export const SECTIONS: readonly Section[] = [
   { id: 'stage', group: 'live', icon: Clapperboard },
   { id: 'battle', group: 'live', icon: Swords },
+  { id: 'maps', group: 'prep', icon: MapIcon },
   { id: 'encounters', group: 'prep', icon: BookOpenText },
   { id: 'party', group: 'prep', icon: Users },
   { id: 'enemies', group: 'prep', icon: Skull },
@@ -51,11 +54,11 @@ export const SECTIONS: readonly Section[] = [
 ]
 
 /**
- * The sections reached with Alt+1…9, then Alt+0, in this order. There are ten digits: the clocks,
- * which open from the Regia and the Battle too, and the page about the app have none.
+ * The sections reached with Alt+1…9, then Alt+0, in this order. There are ten digits: the maps
+ * and the clocks, which open from the Regia too, and the page about the app have none.
  */
 export const NUMBERED_SECTIONS = SECTIONS.filter(
-  (section) => section.id !== 'clocks' && section.id !== 'about',
+  ({ id }) => id !== 'maps' && id !== 'clocks' && id !== 'about',
 )
 
 /** The digit that opens a section with Alt, if it has one. */
@@ -70,5 +73,7 @@ export const sectionPath = (id: SectionId) => `/master/${id}`
 
 /** The editor of one scene (narrative or battle), reached from the Regia. */
 export const scenePath = (sceneId: string) => `/master/scenes/${sceneId}`
+
+export const mapPath = (mapId: string) => `/master/maps/${mapId}`
 
 export const effectPath = (effectId: string) => `/master/effects/${effectId}`

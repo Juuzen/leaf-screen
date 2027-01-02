@@ -9,6 +9,8 @@ import {
   ShowDefaultsSchema,
   SoundSettingsSchema,
   UnitSchema,
+  WorldMapSchema,
+  WorldPartySchema,
   upgradeEncounterOutcomes,
   upgradeEncounterParty,
   upgradeOutcomes,
@@ -41,12 +43,16 @@ export const LeafManifestSchema = z.object({
   assets: z.array(AssetMetaSchema),
   /** Missing in the files made before the clocks. */
   clocks: z.array(ClockSchema).default([]),
+  /** Only in a backup; missing in the files made before the maps. */
+  maps: z.array(WorldMapSchema).default([]),
   settings: z
     .object({
       sounds: SoundSettingsSchema,
       show: ShowDefaultsSchema,
       /** Missing in the files made before the themes. */
       theme: ThemeSchema.optional(),
+      /** Missing in the files made before the party had a place on the maps. */
+      party: WorldPartySchema.optional(),
     })
     .nullable(),
 })

@@ -72,7 +72,7 @@ type Added = { key: string; icon: LucideIcon; name: string; what: LiveAddition; 
 /** What is on air now and is not of the scene, or of the encounter. */
 function useAdditions(): Added[] {
   const { t } = useTranslation()
-  const { audio, effects } = useShowStore((s) => s.show)
+  const { audio, effects, map } = useShowStore((s) => s.show)
   const dispatch = useShowStore((s) => s.dispatch)
   const chosen = useChosenEffects()
   const onAir = useOnAir()
@@ -105,7 +105,8 @@ function useAdditions(): Added[] {
         what: { kind: 'ambient', id: a.id } as const,
         off: () => dispatch({ type: 'STOP_AMBIENT', id: a.id }),
       })),
-    ...effects
+    // Under a map they are not seen: they can wait.
+    ...(map ? [] : effects)
       .filter((e) => !chosen.some((c) => c.effect === e.effect))
       .map(({ effect }) => ({
         key: effect,
@@ -131,7 +132,9 @@ function Additions({
   onGone: () => void
 }) {
   const { t } = useTranslation()
-  const scene = useShowStore((s) => (s.show.mode === 'scene' ? (s.show.live?.name ?? null) : null))
+  const overMap = useShowStore((s) => s.show.map?.under != null)
+  const sceneName = useShowStore((s) => (s.show.mode === 'scene' ? s.show.live?.name : null))
+  const scene = overMap ? null : (sceneName ?? null)
   const keep = async ({ what, name }: Added) => {
     onNote(null)
     onGone()
@@ -184,7 +187,13 @@ function Additions({
         ))}
       </ul>
       <p className="text-xs text-muted">
-        {t(scene === null ? 'stage.quickAdd.untilNext' : 'stage.quickAdd.untilNextScene')}
+        {t(
+          overMap
+            ? 'stage.quickAdd.untilMapCloses'
+            : scene === null
+              ? 'stage.quickAdd.untilNext'
+              : 'stage.quickAdd.untilNextScene',
+        )}
       </p>
     </section>
   )
@@ -193,7 +202,7 @@ function Additions({
 /** Music, ambient sounds and effects of the library, or new ones: a press and they are on air. */
 function QuickAddPanel() {
   const { t } = useTranslation()
-  const { audio, effects, cue } = useShowStore((s) => s.show)
+  const { audio, effects, cue, map } = useShowStore((s) => s.show)
   const [tab, setTab] = useState<'music' | 'ambient' | 'effects'>('music')
   const [note, setNote] = useState<Note | null>(null)
   const panel = useRef<HTMLDivElement>(null)
@@ -247,7 +256,7 @@ function QuickAddPanel() {
       </p>
       <EditorTabs
         label={t('stage.quickAdd.kinds')}
-        value={tab}
+        value={map && tab === 'effects' ? 'music' : tab}
         onChange={setTab}
         tabs={[
           {
@@ -297,6 +306,8 @@ function QuickAddPanel() {
           },
           {
             key: 'effects',
+            // A map covers them.
+            hidden: map !== null,
             label: t('stage.onAir.effects'),
             content: content(
               <>

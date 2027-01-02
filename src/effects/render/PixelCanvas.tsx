@@ -18,12 +18,24 @@ type Props = {
   load: () => Promise<EffectModule>
   fps: number
   options?: Record<string, unknown>
+  /** The pixels it is drawn on: those of the stage, unless the effect is smaller. */
+  width?: number
+  height?: number
+  className?: string
   /** A one-shot effect has come to its end (or cannot be shown). */
   onDone?: () => void
 }
 
-/** A pixel-art effect over the whole stage: drawn at 320×180, shown six times as big. */
-export function PixelCanvas({ load, fps, options, onDone }: Props) {
+/** A pixel-art effect, over the whole stage (drawn at 320×180, shown six times as big) or not. */
+export function PixelCanvas({
+  load,
+  fps,
+  options,
+  width = 320,
+  height = 180,
+  className = 'absolute inset-0 h-full w-full',
+  onDone,
+}: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const still = useReducedMotion() ?? false
   const done = useEffectEvent(() => onDone?.())
@@ -40,9 +52,8 @@ export function PixelCanvas({ load, fps, options, onDone }: Props) {
       const context = canvas.current?.getContext('2d')
       if (stopped) return
       if (!context) return done()
-      const [width, height] = module.meta.size
-      const frame = createFrame(width, height)
-      const image = context.createImageData(width, height)
+      const frame = createFrame(...module.meta.size)
+      const image = context.createImageData(...module.meta.size)
       const fx = create(module)
       const paint = (seconds: number) => {
         fx.update(seconds)
@@ -87,10 +98,10 @@ export function PixelCanvas({ load, fps, options, onDone }: Props) {
   return (
     <canvas
       ref={canvas}
-      width={320}
-      height={180}
+      width={width}
+      height={height}
       aria-hidden="true"
-      className="absolute inset-0 h-full w-full"
+      className={className}
       style={{ imageRendering: 'pixelated' }}
     />
   )

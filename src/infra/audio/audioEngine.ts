@@ -16,6 +16,8 @@ export const VOLUME_RAMP_SECONDS = 0.3
 
 /** How fast an intro stops when the GM gives the encounter up. */
 const CUT_SECONDS = 0.5
+/** How long the sound of a covered video takes to sink, and to come back. */
+const HUSH_SECONDS = 1
 const PLAY_ONCE = { loop: false, loopStart: 0, loopEnd: null, pauses: null, linkId: null, id: '' }
 
 const secondsSince = (startedAt: number) => (Date.now() - startedAt) / 1000
@@ -35,8 +37,14 @@ export type AudioLevels = {
   muted: boolean
 }
 
-/** A media element playing through the music channel; release() fades it out and lets go. */
-export type AttachedSound = { release: (fadeSeconds: number) => void }
+/**
+ * A media element playing through the music channel. hush() silences it while it plays on, and
+ * lets it be heard again; release() fades it out and lets go.
+ */
+export type AttachedSound = {
+  hush: (hushed: boolean) => void
+  release: (fadeSeconds: number) => void
+}
 
 export type AudioEngine = {
   /** Call from a click: browsers only let a page make sound after a user gesture. */
@@ -397,6 +405,9 @@ export function createAudioEngine({
       play(element)
       let released = false
       return {
+        hush(hushed) {
+          if (!released) ramp(gain.gain, hushed ? 0 : 1, HUSH_SECONDS)
+        },
         release(fadeSeconds) {
           if (released) return
           released = true

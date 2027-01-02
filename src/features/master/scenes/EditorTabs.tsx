@@ -9,16 +9,17 @@ import { TabList } from '@/shared/ui/TabList'
  */
 export function EditorTabs<K extends string>({
   label,
-  tabs,
+  tabs: all,
   value,
   onChange,
 }: {
   label: string
-  tabs: readonly { key: K; label: string; content: ReactNode }[]
+  tabs: readonly { key: K; label: string; content: ReactNode; hidden?: boolean }[]
   value: K
   onChange: (key: K) => void
 }) {
   const id = useId()
+  const tabs = all.filter((tab) => !tab.hidden)
   return (
     <div className="flex min-w-0 flex-col gap-5">
       <TabList id={id} label={label} tabs={tabs} value={value} onChange={onChange} />

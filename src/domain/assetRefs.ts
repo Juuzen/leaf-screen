@@ -6,6 +6,7 @@ import { isEncounter, type Scene } from './scene'
 import type { ShowDefaults } from './showDefaults'
 import { DEFAULT_FONT_ID, fontAssetId, fontAssetRef, type FontId } from './text'
 import type { Unit } from './unit'
+import type { WorldMap } from './worldMap'
 
 /**
  * Every place that refers to a library file, one function per entity. Counting uses, deleting
@@ -107,6 +108,20 @@ export function mapSceneAssets(scene: Scene, map: MapAsset): Scene {
       ...text,
       // A text whose font is gone keeps its words, in the default font.
       style: { ...text.style, fontId: refs.font(text.style.fontId) ?? DEFAULT_FONT_ID },
+    })),
+  })
+}
+
+export function mapWorldMapAssets(worldMap: WorldMap, map: MapAsset): WorldMap {
+  const refs = tracked(map)
+  const assetId = refs.ref(worldMap.picture?.assetId)
+  return refs.result(worldMap, {
+    ...worldMap,
+    picture: worldMap.picture && assetId ? { ...worldMap.picture, assetId } : null,
+    audio: refs.audio(worldMap.audio),
+    texts: worldMap.texts.map((text) => ({
+      ...text,
+      fontId: refs.font(text.fontId) ?? DEFAULT_FONT_ID,
     })),
   })
 }

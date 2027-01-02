@@ -201,7 +201,8 @@
       "fonts": "Font",
       "encounters": "Incontri",
       "effects": "Effetti",
-      "clocks": "Orologi"
+      "clocks": "Orologi",
+      "maps": "Mappe"
     },
     "strip": {
       "label": "Comandi della battaglia",
@@ -941,7 +942,8 @@
       "addVideo": "Aggiungi un video",
       "emptyMusic": "Nessuna musica in libreria: carica la prima.",
       "emptyAmbient": "Nessun suono ambientale in libreria: carica il primo.",
-      "full": "Ci sono già {{max}} suoni insieme, il massimo: spegnine uno per aggiungerne altri."
+      "full": "Ci sono già {{max}} suoni insieme, il massimo: spegnine uno per aggiungerne altri.",
+      "untilMapCloses": "Finiscono quando chiudi la mappa."
     },
     "interrupt": {
       "title": "Interrompere la battaglia?",
@@ -1064,7 +1066,7 @@
     "title": "Licenza di Fabula Ultima",
     "notice": "$t(app.title) è una produzione indipendente di Michele Rega e non è affiliata a Need Games né a Rooster Games. È pubblicata secondo la Fabula Ultima Third-Party Tabletop License 1.0. Fabula Ultima è un gioco di ruolo creato da Emanuele Galletto e pubblicato da Need Games. Fabula Ultima è © Need Games e Rooster Games.",
     "requires": "$t(app.title) richiede il Manuale Base di Fabula Ultima.",
-    "ai": "Questa app contiene materiale generato con l’intelligenza artificiale: codice, testi dell’interfaccia, icone, cornici e motivi degli stili.",
+    "ai": "Questa app contiene materiale generato con l’intelligenza artificiale: codice, testi dell’interfaccia, icone, segnaposto, cornici e motivi degli stili.",
     "read": "Testo della licenza:",
     "components": "Testi completi delle licenze",
     "componentsFailed": "Licenze non disponibili."
@@ -1169,11 +1171,12 @@
       "assets_one": "{{count}} file, {{size}}",
       "assets_other": "{{count}} file, {{size}}",
       "effectsLabel": "Effetti",
-      "clocksLabel": "Orologi"
+      "clocksLabel": "Orologi",
+      "mapsLabel": "Mappe"
     },
     "addsHint": "Tutto si aggiunge alla tua libreria: niente viene sovrascritto. I file e le schede che hai già non vengono duplicati.",
     "withSettings": "Sostituisci anche suoni, tempi e aspetto",
-    "withSettingsHint": "I suoni di sistema, le musiche di vittoria e sconfitta e i tempi predefiniti delle scene prendono quelli del backup, e così i colori dell'app se il backup li contiene.",
+    "withSettingsHint": "I suoni di sistema, le musiche di vittoria e sconfitta e i tempi predefiniti delle scene prendono quelli del backup, e così i colori dell'app e la posizione del party sulle mappe se il backup li contiene.",
     "import": "Importa",
     "importing": "Importo…",
     "problems": {
@@ -1201,7 +1204,9 @@
       "effects_other": "{{count}} effetti",
       "nothing": "Niente di nuovo da importare.",
       "clocks_one": "{{count}} orologio",
-      "clocks_other": "{{count}} orologi"
+      "clocks_other": "{{count}} orologi",
+      "maps_one": "{{count}} mappa",
+      "maps_other": "{{count}} mappe"
     },
     "scope": {
       "areas": "Aree esportate da una libreria.",
@@ -1898,5 +1903,143 @@
     "save": "Salva",
     "create": "Crea",
     "cancel": "Annulla"
+  },
+  "maps": {
+    "intro": "Le mappe del mondo per i viaggi: un’immagine, la sua griglia, la difficoltà di ogni cella e i nomi dei luoghi.",
+    "new": "Nuova mappa",
+    "empty": "Ancora nessuna mappa. Creane una e carica la sua immagine: poi la apri dalla Regia, sopra la scena.",
+    "back": "Mappe",
+    "title": "Mappa del mondo",
+    "name": "Nome",
+    "namePlaceholder": "Le terre conosciute",
+    "nameMissing": "Dai un nome alla mappa.",
+    "missing": "Questa mappa non c’è più: forse è stata eliminata.",
+    "actions": "Azioni per {{name}}",
+    "edit": "Modifica",
+    "delete": "Elimina",
+    "deleteTitle": "Eliminare «{{name}}»?",
+    "deleteText": "Spariscono la mappa, la griglia, le difficoltà e i testi. Se il party è qui, resta senza una posizione. L’immagine resta in libreria. Se la mappa è in onda, resta sullo schermo finché non la chiudi.",
+    "noPicture": "Senza immagine",
+    "legend": "Tiri di Viaggio",
+    "levels": {
+      "minimal": "Minimo",
+      "low": "Basso",
+      "medium": "Medio",
+      "high": "Alto",
+      "veryHigh": "Molto alto",
+      "blocked": "Impraticabile"
+    },
+    "map": "Mappa: {{name}}",
+    "zoom": "Zoom",
+    "zoomIn": "Ingrandisci",
+    "zoomOut": "Riduci",
+    "whole": "Intera",
+    "panHint": "Trascina: sposta. Rotella: zoom.",
+    "paintHint": "Tasto destro o Spazio: sposta. Rotella: zoom.",
+    "cells_one": "{{count}} cella",
+    "cells_other": "{{count}} celle",
+    "editor": {
+      "tabs": {
+        "label": "Parti della mappa",
+        "details": "Dettagli",
+        "grid": "Griglia",
+        "levels": "Difficoltà",
+        "texts": "Testi",
+        "audio": "Audio"
+      },
+      "picture": "Immagine",
+      "pictureSize": "{{width}} × {{height}} px",
+      "noPicture": "Carica un’immagine dalla scheda Dettagli per vedere la mappa.",
+      "description": "Descrizione",
+      "descriptionHint": "La vedi solo tu, nella Regia.",
+      "shape": "Tipo di griglia",
+      "shapes": {
+        "square": "Quadrati",
+        "hexPointy": "Esagoni verticali",
+        "hexFlat": "Esagoni orizzontali"
+      },
+      "shapeHints": {
+        "hexPointy": "punta in alto",
+        "hexFlat": "lato in alto"
+      },
+      "size": "Grandezza della cella",
+      "offsetX": "Spostamento orizzontale",
+      "offsetY": "Spostamento verticale",
+      "line": "Spessore delle linee",
+      "opacity": "Opacità",
+      "lineColor": "Colore delle linee",
+      "light": "Chiare",
+      "dark": "Scure",
+      "paintIntro": "Scegli una difficoltà, poi tieni premuto sulla mappa e passa sopra le celle.",
+      "brush": "Difficoltà da assegnare",
+      "look": "Aspetto: {{level}}",
+      "color": "Colore",
+      "tintLowest": "Colora le celle",
+      "tintLowestHint": "Spento: si vede la mappa com’è.",
+      "blockedHint": "Una X al posto del colore. Usa il colore delle linee della griglia e segue lo stile del tema.",
+      "audioHint": "Se qualcosa qui parte da solo, prende il posto dell’audio della scena finché la mappa è aperta. Altrimenti continua quello della scena."
+    },
+    "regia": {
+      "title": "Mappe",
+      "manage": "Gestisci",
+      "kind": "Mappa del mondo",
+      "expand": "Espandi",
+      "close": "Chiudi",
+      "closeMap": "Chiudi la mappa",
+      "over": "sopra {{scene}}",
+      "mine": "Vedo io",
+      "theirs": "Vedono i giocatori",
+      "grid": "Griglia",
+      "gridWithLevels": "Sempre visibile con la difficoltà.",
+      "levels": "Difficoltà",
+      "follow": "I giocatori seguono la mia inquadratura",
+      "empty": "Questa mappa non ha ancora un’immagine: aggiungila da Modifica per mandarla in onda.",
+      "battle": "Battaglia in corso",
+      "coversScene": "Con una mappa aperta i testi e gli effetti della scena sono nascosti",
+      "name": "Nome",
+      "party": "Party",
+      "texts": "Testi"
+    },
+    "texts": {
+      "handle": "Testo: {{text}}. Trascina, o usa le frecce, per spostarlo.",
+      "intro": "Trascinali sulla mappa.",
+      "full": "Hai raggiunto il massimo di {{count}} testi.",
+      "empty": "Nessun testo: aggiungi il primo, per esempio il nome di un mare o di una città.",
+      "list": "Testi della mappa",
+      "new": "Nuovo testo",
+      "visible": "I giocatori vedono: {{text}}",
+      "seen": "I giocatori lo vedono",
+      "hidden": "Nascosto ai giocatori",
+      "delete": "Elimina: {{text}}",
+      "size": "Grandezza",
+      "opacity": "Opacità",
+      "outlineColor": "Colore contorno",
+      "spacing": "Spazio tra le lettere",
+      "rotation": "Rotazione",
+      "curve": "Curvatura",
+      "forPlayers": "Testi per i giocatori"
+    },
+    "party": {
+      "title": "Party",
+      "marker": "Segnaposto del party",
+      "changeMarker": "Cambia segnaposto",
+      "markers": {
+        "travellers": "Viandanti",
+        "banner": "Stendardo",
+        "crystal": "Cristallo",
+        "camp": "Accampamento",
+        "lantern": "Lanterna",
+        "ship": "Veliero",
+        "airship": "Aeronave"
+      },
+      "here": "Il party è qui",
+      "elsewhere": "Il party è su {{name}}",
+      "nowhere": "Il party non è su nessuna mappa",
+      "pick": "Clicca la cella in cui si trova",
+      "place": "Posiziona qui",
+      "move": "Sposta",
+      "cancel": "Annulla",
+      "remove": "Togli"
+    }
   }
 }

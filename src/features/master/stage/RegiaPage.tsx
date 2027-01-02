@@ -4,11 +4,11 @@ import { useEffect, useEffectEvent, useRef, useState, type RefObject } from 'rea
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 
-import { useAreas, useAreaScenes, useScene, useSceneCounts } from '@/app/library/hooks'
+import { useAreas, useAreaScenes, useMaps, useScene, useSceneCounts } from '@/app/library/hooks'
 import { library } from '@/app/library/library'
 import { useOnAirId } from '@/app/show/onAir'
 import { readLastArea } from '@/app/show/session'
-import { showStore } from '@/app/store'
+import { showStore, useShowStore } from '@/app/store'
 import { createEncounter, createNarrativeScene, type Area, type Scene } from '@/domain'
 import { Button } from '@/shared/ui/Button'
 
@@ -17,6 +17,9 @@ import { scenePath, sectionPath } from '../shell/sections'
 import { AreaColumn } from './AreaColumn'
 import { GameCommands } from './GameCommands'
 import { toggleAllTexts, toggleHeading, toggleTextAt } from './liveTexts'
+import { MapColumn } from './MapColumn'
+import { MapPanel } from './MapPanel'
+import { sendMap } from './mapStage'
 import { OnAirPanel } from './OnAirPanel'
 import { PreviewPanel } from './PreviewPanel'
 import { defaultSelection, NO_AREA, stepInGrid, type GridStep } from './regiaModel'
@@ -55,13 +58,13 @@ function useGoLive() {
  */
 function useRegiaShortcuts(
   scenes: Scene[],
-  selected: Scene | null,
+  selectedId: string | null,
+  /** What Enter does, with something selected. */
+  send: (() => void) | null,
   gridRef: RefObject<HTMLUListElement | null>,
   addRef: RefObject<HTMLDivElement | null>,
 ) {
   const select = useRegia((s) => s.select)
-  const act = useGoLive()
-  const selectedId = selected?.id ?? null
   const onKeyDown = useEffectEvent((e: KeyboardEvent) => {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return
     const target = e.target instanceof HTMLElement ? e.target : null
@@ -80,9 +83,9 @@ function useRegiaShortcuts(
       e.preventDefault()
       select(scene.id)
       focusCard(scene.id)
-    } else if (e.key === 'Enter' && (target === null || target === document.body) && selected) {
+    } else if (e.key === 'Enter' && (target === null || target === document.body) && send) {
       e.preventDefault()
-      act(selected)
+      send()
     } else if (e.key.toLowerCase() === 'b' && !e.shiftKey && !e.repeat) {
       e.preventDefault()
       const { show, dispatch } = showStore.getState()
@@ -248,7 +251,8 @@ function NoAreas() {
 }
 
 /**
- * The Regia, home of the Master: areas on the left, the open area's scenes in the middle,
+ * The Regia, home of the Master: areas and maps on the left, the open area's scenes or the
+ * selected map in the middle,
  * and on the right the selected scene before it goes on air and what the players see now.
  */
 export function RegiaPage() {
@@ -257,7 +261,10 @@ export function RegiaPage() {
   const counts = useSceneCounts() ?? {}
   const liveId = useOnAirId()
   const liveAreaId = useScene(liveId)?.areaId ?? null
-  const { areaId, sceneId, openArea } = useRegia()
+  const maps = useMaps()
+  const mapOpen = useShowStore((s) => s.show.map !== null)
+  const { areaId, sceneId, mapId, openArea } = useRegia()
+  const act = useGoLive()
   const gridRef = useRef<HTMLUListElement>(null)
   const addRef = useRef<HTMLDivElement>(null)
   const loose = useAreaScenes(null)
@@ -277,14 +284,18 @@ export function RegiaPage() {
   const scenes = useAreaScenes(area && area.id !== NO_AREA ? area.id : null)
   const selected = scenes?.find((s) => s.id === sceneId) ?? defaultSelection(scenes ?? [], liveId)
 
-  useRegiaShortcuts(scenes ?? [], selected, gridRef, addRef)
+  /** In place of the area and its scenes, until one of them is opened. */
+  const map = maps?.find((m) => m.id === mapId) ?? null
+  const send = map ? () => sendMap(map.id) : selected && (() => act(selected))
 
-  if (areas === undefined || loose === undefined) return null
+  useRegiaShortcuts(map ? [] : (scenes ?? []), selected?.id ?? null, send, gridRef, addRef)
+
+  if (areas === undefined || loose === undefined || maps === undefined) return null
 
   return (
     <div className="flex flex-col gap-4 @5xl:h-[calc(100dvh-7rem)]">
       <h1 className="sr-only">{t('master.nav.stage')}</h1>
-      {areas.length === 0 && loose.length === 0 ? (
+      {areas.length === 0 && loose.length === 0 && maps.length === 0 ? (
         <NoAreas />
       ) : (
         <div className="grid min-h-0 flex-1 gap-6 @5xl:grid-cols-[13.5rem_minmax(0,1fr)_21rem] @7xl:grid-cols-[15rem_minmax(0,1fr)_25rem]">
@@ -294,27 +305,35 @@ export function RegiaPage() {
               areas={areas}
               counts={counts}
               looseCount={loose.length}
-              openAreaId={area?.id ?? null}
-              liveAreaId={liveAreaId}
+              openAreaId={map ? null : (area?.id ?? null)}
+              // Under a map the scene is not what the players see.
+              liveAreaId={mapOpen ? null : liveAreaId}
               onOpen={openArea}
             />
+            <MapColumn maps={maps} selectedId={map?.id ?? null} />
             <GameCommands />
           </div>
 
-          {area && scenes && (
-            <SceneColumn
-              area={area}
-              areas={areas}
-              scenes={scenes}
-              selectedId={selected?.id ?? null}
-              liveId={liveId}
-              gridRef={gridRef}
-            />
+          {map ? (
+            <MapPanel key={map.id} map={map} />
+          ) : area === null ? (
+            <NoAreas />
+          ) : (
+            scenes && (
+              <SceneColumn
+                area={area}
+                areas={areas}
+                scenes={scenes}
+                selectedId={selected?.id ?? null}
+                liveId={mapOpen ? null : liveId}
+                gridRef={gridRef}
+              />
+            )
           )}
 
           {/* The padding keeps the monitor's ring inside: a scrolling column clips its sides. */}
           <div className="-mx-2 flex min-h-0 flex-col gap-5 overflow-y-auto px-2 pb-1 short:gap-2.5">
-            <PreviewPanel scene={selected} />
+            <PreviewPanel scene={selected} map={map} />
             <OnAirPanel addRef={addRef} />
           </div>
         </div>

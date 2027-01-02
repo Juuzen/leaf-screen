@@ -11,6 +11,7 @@ import {
   DEFAULT_SHOW_DEFAULTS,
   HEADING_ID,
   isResting,
+  isSceneShown,
   NarrativeSceneSchema,
   resolveLiveScene,
   type NarrativeScene as NarrativeSceneData,
@@ -74,7 +75,7 @@ export function NarrativeSceneEditor({ scene, autoFocusName }: Props) {
     () => resolveLiveScene({ ...scene, ...draft }, defaults),
     [scene, draft, defaults],
   )
-  const onAir = useShowStore((s) => s.show.mode === 'scene' && s.show.live?.sceneId === scene.id)
+  const onAir = useShowStore((s) => isSceneShown(s.show, scene.id))
   const resting = useShowStore((s) => isResting(s.show))
 
   /** Picking something on the stage opens its controls; the focus stays on the stage. */

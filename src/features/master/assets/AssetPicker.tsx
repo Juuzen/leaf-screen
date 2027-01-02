@@ -41,6 +41,7 @@ export function PreviewButton({ asset }: { asset: Pick<AssetMeta, 'id' | 'name'>
 export function LibraryChooser({
   role,
   use = 'music',
+  imagesOnly = false,
   value,
   full = false,
   empty,
@@ -49,6 +50,8 @@ export function LibraryChooser({
   role: AssetRole
   /** On the music shelf: music, or ambient sounds. */
   use?: 'music' | 'ambient'
+  /** Videos of the shelf are left out. */
+  imagesOnly?: boolean
   /** The file chosen, or all of them where there may be more. */
   value: string | null | readonly string[]
   /** No room for others: only those chosen can be pressed. */
@@ -59,7 +62,9 @@ export function LibraryChooser({
 }) {
   const { t } = useTranslation()
   const shelf = useAssets(role)
-  const assets = role === 'music' ? shelf?.filter((a) => a.track[use]) : shelf
+  const assets = shelf?.filter(
+    (a) => (role !== 'music' || a.track[use]) && (!imagesOnly || a.kind === 'image'),
+  )
   const [query, setQuery] = useState('')
   const visual = !ROLE_KINDS[role].includes('audio')
   if (!assets) return null
@@ -133,6 +138,8 @@ type Props = {
   size?: 'md' | 'sm' | 'lg'
   /** false when a file is required (e.g. a custom effect's video): it can be replaced only. */
   removable?: boolean
+  /** Videos of the shelf are left out. */
+  imagesOnly?: boolean
   /** What else can be done with the file, under its commands. */
   children?: ReactNode
 }
@@ -148,6 +155,7 @@ export function AssetPicker({
   onChange,
   size = 'md',
   removable = true,
+  imagesOnly = false,
   children,
 }: Props) {
   const { t } = useTranslation()
@@ -159,9 +167,15 @@ export function AssetPicker({
   const [dragging, setDragging] = useState(false)
   const message = useUploadMessage()
   const audio = ROLE_KINDS[role].includes('audio')
+  /** The shelf that takes the same files: that of the art holds images alone. */
+  const accepted = imagesOnly ? 'art' : role
 
   const upload = async (file: File | undefined) => {
     if (!file) return
+    if (imagesOnly && file.type.startsWith('video/')) {
+      setProblem('wrongShelf')
+      return
+    }
     setBusy(true)
     setProblem(null)
     const result = await uploadAsset(file, role)
@@ -214,7 +228,7 @@ export function AssetPicker({
             <input
               ref={input}
               type="file"
-              accept={ACCEPT[role]}
+              accept={ACCEPT[accepted]}
               className="sr-only"
               tabIndex={-1}
               aria-label={`${label}: ${t('assets.upload')}`}
@@ -243,6 +257,7 @@ export function AssetPicker({
               {(close) => (
                 <LibraryChooser
                   role={role}
+                  imagesOnly={imagesOnly}
                   value={value}
                   onPick={(id) => {
                     onChange(id)
@@ -270,7 +285,7 @@ export function AssetPicker({
       </div>
       {problem && (
         <p role="alert" className="text-sm text-danger-ink">
-          {message(problem, role)}
+          {message(problem, accepted)}
         </p>
       )}
     </div>

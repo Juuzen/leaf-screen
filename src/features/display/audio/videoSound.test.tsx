@@ -7,8 +7,14 @@ import {
   createEmptyShow,
   DEFAULT_FRAMING,
   createNarrativeScene,
+  createWorldMap,
   DEFAULT_SHOW_DEFAULTS,
+  DEFAULT_TRACK_INFO,
   resolveLiveScene,
+  resolveMap,
+  singleTrack,
+  WHOLE_MAP,
+  withPicture,
   type NarrativeScene,
   type ShowState,
 } from '@/domain'
@@ -41,8 +47,9 @@ function videoScene(id: string, videoAudio: boolean) {
 
 function fakeEngine() {
   const release = vi.fn<(seconds: number) => void>()
-  const attachElement = vi.fn<AudioEngine['attachElement']>(() => ({ release }))
-  return { engine: { attachElement } as unknown as AudioEngine, attachElement, release }
+  const hush = vi.fn<(hushed: boolean) => void>()
+  const attachElement = vi.fn<AudioEngine['attachElement']>(() => ({ hush, release }))
+  return { engine: { attachElement } as unknown as AudioEngine, attachElement, hush, release }
 }
 
 function renderWith(engine: AudioEngine | null, show: ShowState) {
@@ -75,6 +82,36 @@ describe('scene video sound', () => {
       update(applyShowCommand(onAir, { type: 'GO_LIVE', scene: videoScene('bosco', false) })),
     )
     expect(release).toHaveBeenCalledWith(3)
+  })
+
+  it('is hushed while a map with its own sound covers the scene', () => {
+    const { engine, attachElement, hush } = fakeEngine()
+    const onAir = applyShowCommand(createEmptyShow(), {
+      type: 'GO_LIVE',
+      scene: videoScene('mare', true),
+    })
+    const update = renderWith(engine, onAir)
+    expect(hush).not.toHaveBeenCalled()
+
+    const base = createWorldMap('Terre note')
+    const map = resolveMap(
+      {
+        ...base,
+        ...withPicture(base, { assetId: 'terre.png', width: 2048, height: 1536 }),
+        id: 'terre',
+        createdAt: 0,
+        updatedAt: 0,
+        audio: singleTrack('viaggio'),
+      },
+      DEFAULT_SHOW_DEFAULTS,
+      new Map([['viaggio', { durationMs: 60_000, track: DEFAULT_TRACK_INFO }]]),
+    )!
+    const open = applyShowCommand(onAir, { type: 'OPEN_MAP', map, view: WHOLE_MAP })
+    act(() => update(open))
+    expect(hush).toHaveBeenLastCalledWith(true)
+    act(() => update(applyShowCommand(open, { type: 'CLOSE_MAP' })))
+    expect(hush).toHaveBeenLastCalledWith(false)
+    expect(attachElement).toHaveBeenCalledOnce()
   })
 
   it('stays muted when the scene does not ask for it, and in the Master previews', () => {

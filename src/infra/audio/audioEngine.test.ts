@@ -385,6 +385,21 @@ describe('video sound and blackout', () => {
     expect(gain(0).lastRamp).toEqual(['ramp', 0, 11])
   })
 
+  it('hushes a video under something with its own sound, and lets it be heard again', () => {
+    const { engine, gain } = setup()
+    const video = {
+      play: vi.fn<() => Promise<void>>(() => Promise.resolve()),
+    } as unknown as HTMLMediaElement
+    const sound = engine.attachElement(video, 2)
+    sound.hush(true)
+    expect(gain(0).lastRamp).toEqual(['ramp', 0, 11])
+    sound.hush(false)
+    expect(gain(0).lastRamp).toEqual(['ramp', 1, 11])
+    sound.release(3)
+    sound.hush(false) // on its way out: nothing brings it back
+    expect(gain(0).lastRamp).toEqual(['ramp', 0, 13])
+  })
+
   it('silences the background for the blackout, and brings it back', () => {
     const { engine, silence } = setup()
     engine.setSilenced(true, 0.8)

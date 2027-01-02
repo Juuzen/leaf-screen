@@ -7,6 +7,7 @@ import { Popover } from '@/shared/ui/Popover'
 
 import { Mixer } from '../audio/Mixer'
 import { useSetAudio } from '../screen/useSetAudio'
+import { useChosenAudio } from './onAirContent'
 import { QUICK_COMMAND, WINDOW_OFF, WINDOW_ON } from './windowButton'
 
 /**
@@ -16,16 +17,18 @@ import { QUICK_COMMAND, WINDOW_OFF, WINDOW_ON } from './windowButton'
 export function LiveSoundButton() {
   const { t } = useTranslation()
   const muted = useBattleStore((s) => s.battle.presentation.audio.muted)
-  const { mode, live, blackout, audio } = useShowStore((s) => s.show)
+  const { mode, live, map, blackout, audio } = useShowStore((s) => s.show)
   const dispatch = useShowStore((s) => s.dispatch)
   const setAudio = useSetAudio()
+  const chosen = useChosenAudio()
   const playing = audio.intro !== null || audio.music !== null || audio.ambient.length > 0
   const silent =
     mode === 'scene' &&
     !playing &&
-    !live?.audio.music.length &&
-    !live?.audio.ambient.length &&
-    !live?.media?.videoAudio
+    !chosen?.music.length &&
+    !chosen?.ambient.length &&
+    // Under a map with a sound of its own the video is not heard.
+    (map?.under != null || !live?.media?.videoAudio)
   const Speaker = muted ? VolumeX : Volume2
   return (
     <Popover

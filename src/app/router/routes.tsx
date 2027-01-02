@@ -71,6 +71,18 @@ export const routes: RouteObject[] = [
         }),
       },
       {
+        path: 'maps',
+        lazy: async () => ({
+          Component: (await import('@/features/master/maps/MapsPage')).MapsPage,
+        }),
+      },
+      {
+        path: 'maps/:mapId',
+        lazy: async () => ({
+          Component: (await import('@/features/master/maps/MapEditorPage')).MapEditorPage,
+        }),
+      },
+      {
         path: 'clocks',
         lazy: async () => ({
           Component: (await import('@/features/master/clocks/ClocksPage')).ClocksPage,

@@ -9,6 +9,8 @@ import {
   createNarrativeScene,
   createTextOverlay,
   createUnit,
+  createWorldMap,
+  withPicture,
   assetsIn,
   customEffectRef,
   DEFAULT_REST,
@@ -437,6 +439,54 @@ describe('import', () => {
       { name: 'della campagna', sceneId: null },
       { name: 'della scena', done: 2, sceneId: scene!.id },
     ])
+  })
+
+  it('a backup brings the maps with their files, an area does not', async () => {
+    const { porto, dawn, theme } = await seedPorto(source)
+    const base = createWorldMap('Terre note')
+    const map = await source.addMap({
+      ...base,
+      ...withPicture(base, { assetId: dawn.id, width: 2048, height: 1536 }),
+      cells: { '1,2': 5 },
+      audio: singleTrack(theme.id),
+    })
+    const part = await exportLibrary({ kind: 'areas', areaIds: [porto.id] }, { library: source })
+    expect(part.manifest.maps).toEqual([])
+
+    const whole = unpackLeaf((await exportLibrary({ kind: 'backup' }, { library: source })).bytes)
+    expect(previewImport(whole).maps).toBe(1)
+    expect((await importLeaf(whole, {}, { library: target })).maps).toBe(1)
+    const [copy] = await target.listMaps()
+    expect(copy).toMatchObject({ name: 'Terre note', cells: { '1,2': 5 } })
+    expect(copy!.id).not.toBe(map.id)
+    expect((await target.getAsset(copy!.picture!.assetId))?.name).toBe('Alba')
+    expect((await target.getAsset(copy!.audio.music[0]!.assetId))?.name).toBe('Tema')
+  })
+
+  it('a backup brings the place of the party with the other settings, when asked', async () => {
+    const map = await source.addMap(createWorldMap('Terre note'))
+    await source.updateWorldParty({ marker: 'ship', place: { mapId: map.id, x: 7, y: 8 } })
+    const { bytes, manifest } = await exportLibrary({ kind: 'backup' }, { library: source })
+    await importLeaf(unpackLeaf(bytes), {}, { library: target })
+    expect((await target.getWorldParty()).place).toBeNull()
+    await importLeaf(unpackLeaf(bytes), { settings: true }, { library: target })
+    const { marker, place } = await target.getWorldParty()
+    expect(marker).toBe('ship')
+    expect(place).toMatchObject({ x: 7, y: 8 })
+    expect((await target.getMap(place!.mapId))?.name).toBe('Terre note')
+    expect(place!.mapId).not.toBe(map.id)
+
+    // Made before the party had a place: this one's stays.
+    const { party: _, ...settings } = manifest.settings!
+    const old = unpackLeaf(packLeaf({ ...manifest, settings } as never, new Map()))
+    await importLeaf(old, { settings: true }, { library: target })
+    expect((await target.getWorldParty()).place).toEqual(place)
+  })
+
+  it('reads a file made before the maps', async () => {
+    const { manifest } = await exportLibrary({ kind: 'backup' }, { library: source })
+    const { maps: _, ...old } = manifest
+    expect(unpackLeaf(packLeaf(old as never, new Map())).manifest.maps).toEqual([])
   })
 
   it('reads a file made before the clocks', async () => {

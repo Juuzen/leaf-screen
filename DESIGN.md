@@ -504,6 +504,17 @@ La **finitura** vale per ogni stile. Quella morbida è il resto di questo docume
 - **Movimento senza lampi:** uno spicchio cresce dal centro o vi rientra (in pixel, a fasce). Al completamento gli spicchi respirano di bianco tre volte e resta un alone tenue nel colore della cornice.
 - **In plancia** stanno su un riquadro del colore della finestra, così si leggono anche sullo sfondo chiaro.
 
+### Mappe del mondo
+
+- **Difficoltà in una tinta sola,** dal viola chiaro allo scuro: verde, ambra e rosso sono di PV, Crisi e KO. Il GM può cambiare ogni colore e la sua opacità, mappa per mappa. La difficoltà minima lascia vedere la mappa com'è.
+- **Impraticabile è una X, mai un colore:** nel colore delle linee (chiare o scure, a scelta) e nella forma dello stile, con un disegno suo per la finitura pixel.
+- **La griglia fa parte dell'immagine:** si ingrandisce con lei.
+- **Mappa intera e bande sfocate** della stessa immagine dove non arriva, mai bande nere.
+- **Legenda** nella finestra di gioco, in basso a sinistra; "Impraticabile" compare solo se c'è.
+- **Nome** in alto al centro, a 60px nel carattere dei titoli, bianco su una fascia che sfuma dal nero, con un filetto per lato. Niente finestra: la mappa resta la protagonista. Sta fermo mentre la mappa si muove sotto.
+- **Party:** un segnaposto in pixel art da 40×40, al centro della sua cella e grande quanto lei, mai sotto gli 80px. Cresce a passi interi, così i quadretti restano quadrati, e quelli con una figura sola ne occupano circa 25 per non coprire la mappa. Per ora sparisce da un posto e riappare nell'altro.
+- **Testi** sopra griglia e colori, sotto il party. Fanno parte dell'immagine e crescono con lei. Il GM vede sbiaditi quelli nascosti ai giocatori.
+
 ### Named Rules
 
 **La Regola del Semaforo.** Verde, ambra e rosso appartengono a PV, Crisi e KO. Non si usano per nient'altro sullo schermo dei giocatori, salvo il cuore rosso accanto a "PV" (la scritta resta chiara), così il colore di una barra si legge da tre metri senza leggere il numero.
@@ -624,6 +635,10 @@ I comandi della battaglia (nella pagina Battaglia, mai nella barra in alto): dur
 ### Comandi di gioco (Regia)
 
 Sotto le aree, un'etichetta come "Aree" e un comando per riga, largo quanto la colonna. **Riposo** è un pulsante diviso: chiede conferma in un `ConfirmDialog` con comando in indaco, che dice cosa vedranno i giocatori o cosa manca per poter riposare. Mentre il party riposa il pulsante è spento e conta il tempo che resta ("Riposo: 5 s"); con lo schermo al nero ogni "Manda in onda" è spento e dice "Riposo in corso".
+
+### Mappa (Regia)
+
+Le mappe stanno in un elenco loro sotto le aree, con le stesse righe. Quella scelta prende il posto delle scene, nella forma dello schermo giocatori; "Vedo io" e "Vedono i giocatori" tengono distinti i due schermi. Sotto la mappa un pulsante per testo, con un occhio, lo mostra o lo nasconde ai giocatori. Il riquadro del party dice dov'è ("Il party è qui", "Il party è su…"): "Posiziona qui" aspetta un clic sulla cella, Esc annulla. Il punto rosa passa dalla scena alla mappa finché è aperta. "Chiudi la mappa" sta sopra il monitor, così resta visibile anche su un portatile.
 
 ### Riga d'area (Regia)
 

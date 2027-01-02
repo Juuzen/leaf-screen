@@ -15,6 +15,7 @@ import {
   type Scene,
   type SceneSprite,
   type Unit,
+  type WorldMap,
 } from '@/domain'
 import { upgradeVideoEffect, type StudioEffect } from '@/effects'
 import { LIBRARY_DB_NAME } from '@/shared/lib/storageKeys'
@@ -39,7 +40,7 @@ export const LEGACY_SCENES_AREA_NAME = 'Battaglie'
 /**
  * Preparation libraries in IndexedDB: unit sheets (party and bestiary), scenes, and (since
  * v2) the GM's files, custom effects and sound settings, (since v4) the areas grouping the
- * scenes, (since v10) the clocks. Rows are validated with Zod
+ * scenes, (since v10) the clocks, (since v11) the maps of the world. Rows are validated with Zod
  * when read (see app/library), so a bad row never reaches the UI. The Display reads the same
  * database (same origin), so files never travel through the sync channel.
  */
@@ -52,6 +53,7 @@ export class LibraryDb extends Dexie {
   effects!: Table<StudioEffect, string>
   settings!: Table<SettingRow, string>
   clocks!: Table<Clock, string>
+  maps!: Table<WorldMap, string>
 
   constructor(name = LIBRARY_DB_NAME) {
     super(name)
@@ -146,6 +148,8 @@ export class LibraryDb extends Dexie {
     })
     // v10: the clocks.
     this.version(10).stores({ clocks: 'id, sceneId' })
+    // v11: the maps of the world.
+    this.version(11).stores({ maps: 'id' })
   }
 }
 
